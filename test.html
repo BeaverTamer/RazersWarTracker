@@ -286,7 +286,7 @@
             <button type="button" class="toggle-btn" id="ffsKeyShowBtn" onclick="toggleFfsKeyVisibility()">Show</button>
             <button type="button" class="nego-btn" id="ffsPullBtn" onclick="pullAndSaveFfscouterStats()">Pull FFScouter</button>
           </div>
-          <span id="negoScoutStatus" style="color:#8fa1b3;font-size:0.72rem;font-weight:500;">Saved in DB after pull</span>
+          <span id="negoScoutStatus" style="color:#8fa1b3;font-size:0.72rem;font-weight:500;">Saved in DB til war end</span>
         </div>
         <div class="nego-stat-list" id="negoTop3List"></div>
         <div class="nego-tier-summary" id="negoTierCounts" style="display:none;"></div>
@@ -325,7 +325,6 @@
           </button>
           <button class="master-alarm-btn" id="allyMasterBtn" onclick="toggleFactionMasterAlarm('ally')" title="Toggle All Ally Alarms">🔔 All</button>
           <button class="clear-flags-btn" onclick="clearFactionFlags('ally')" title="Clear your flags on this faction only">+⚔ Clear</button>
-          <button class="clear-flags-btn" id="bspOpenBtn" onclick="openBspView(true)" title="Open Battle Stats Predictor for this war">BSP</button>
           <button class="clear-flags-btn" id="masterClearBtn" style="display:none" onclick="masterClearAllFlags()" title="Clear every flag on both factions visible on this page">⚔ All</button>
         </div>
         <span class="chain-badge" id="allyChain">⛓️ --</span>
@@ -652,8 +651,6 @@
     function updateMasterClearVisibility() {
       const btn = document.getElementById("masterClearBtn");
       if (btn) btn.style.display = canMasterClear() ? "inline-flex" : "none";
-      const bspBtn = document.getElementById("bspOpenBtn");
-      if (bspBtn) bspBtn.style.display = canViewBspTab() ? "inline-flex" : "none";
       if (typeof renderTermsPanel === "function") renderTermsPanel({ keepText: true, keepGoal: true });
       if (typeof syncNegotiationCardVisibility === "function") syncNegotiationCardVisibility();
       const logBtn = tabContainer.querySelector('button[data-id="' + LOG_TAB_ID + '"]');
@@ -702,7 +699,7 @@
     }
 
     /* =========================================================================
-       NEGOTIATION PROFILE CARD + ONE-TIME DB CACHE + STAT TIERS + BSP TAB
+       NEGOTIATION PROFILE CARD + WAR-PERSISTENT DB CACHE + STAT TIERS + BSP
        ========================================================================= */
     function initFfsLimitedKeyInput() {
       const el = document.getElementById("ffsLimitedKey");
@@ -745,7 +742,17 @@
       const fKey = String(typeof selectedFactionId === "number" ? selectedFactionId : OUR_FACTIONS[0].id);
       const hist = warStateHistory[fKey];
       if (hist && hist.oppId) return Number(hist.oppId);
+      if (latestBspRecord && latestBspRecord.oppId) return Number(latestBspRecord.oppId);
       return 0;
+    }
+    function getCurrentWarKey(oppId) {
+      if (activeWarInfo && activeWarInfo.oppId) {
+        return String(activeWarInfo.type || "war") + "_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0);
+      }
+      const fKey = String(typeof selectedFactionId === "number" ? selectedFactionId : OUR_FACTIONS[0].id);
+      const hist = warStateHistory[fKey];
+      if (hist && hist.warKey) return String(hist.warKey);
+      return oppId ? ("opp_" + Number(oppId)) : "";
     }
     function syncNegotiationCardVisibility() {
       const card = document.getElementById("negoCard");
@@ -833,27 +840,31 @@
         wonByOpp
       };
     }
-    async function loadCachedFfscouterRecord(oppId) {
+    async function loadCachedFfscouterRecord(oppId, expectedWarKey) {
       const base = getDbBaseUrl();
       if (!base || !oppId) return null;
       try {
         const res = await fetch(base + "/negoScouts/" + encodeURIComponent(String(oppId)) + ".json");
         if (!res.ok) return null;
         const data = await res.json();
-        if (data && Array.isArray(data.top3) && data.top3.some(p => Number(p.estStats || 0) > 0)) {
-          latestBspRecord = data;
-          renderBspTable();
-          return data;
+        if (!data || !Array.isArray(data.allStats) || !data.allStats.length) return null;
+        if (expectedWarKey && data.warKey && String(data.warKey) !== String(expectedWarKey)) {
+          return null;
         }
+        latestBspRecord = data;
+        renderBspTable();
+        return data;
       } catch (e) {}
       return null;
     }
     async function saveFfscouterRecord(oppId, oppName, payload) {
       const base = getDbBaseUrl();
       if (!base || !oppId) return;
+      const warKey = getCurrentWarKey(oppId);
       const recordObj = {
         oppId: Number(oppId),
         oppName: String(oppName || ""),
+        warKey: String(warKey || ""),
         top3: payload.top3,
         allStats: payload.allStats || payload.top3,
         over1T: Number(payload.over1T || 0),
@@ -864,10 +875,24 @@
       latestBspRecord = recordObj;
       renderBspTable();
       try {
+        await fetch(base + "/negoScouter/" + encodeURIComponent(String(oppId)) + ".json", { method: "DELETE" }).catch(() => {});
         await fetch(base + "/negoScouts/" + encodeURIComponent(String(oppId)) + ".json", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(recordObj)
+        });
+      } catch (e) {}
+    }
+    async function deleteFfscouterRecord(oppId) {
+      const base = getDbBaseUrl();
+      if (!base || !oppId) return;
+      if (latestBspRecord && Number(latestBspRecord.oppId) === Number(oppId)) {
+        latestBspRecord = null;
+        renderBspTable();
+      }
+      try {
+        await fetch(base + "/negoScouts/" + encodeURIComponent(String(oppId)) + ".json", {
+          method: "DELETE"
         });
       } catch (e) {}
     }
@@ -895,8 +920,8 @@
       tiersEl.style.display = "flex";
       tiersEl.innerHTML =
         '<span>1T+: <b>' + Number(record.over1T || 0) + '</b></span>' +
-        '<span>1B+: <b>' + Number(record.over1B || 0) + '</b></span>' +
-        '<span>100M+: <b>' + Number(record.over100M || 0) + '</b></span>';
+        '<span>1B–999M: <b>' + Number(record.over1B || 0) + '</b></span>' +
+        '<span>100M–999M: <b>' + Number(record.over100M || 0) + '</b></span>';
     }
     function renderBspTable() {
       const bodyEl = document.getElementById("bspFullBody");
@@ -912,7 +937,7 @@
         ? rec.allStats
         : ((rec && Array.isArray(rec.top3)) ? rec.top3 : []);
       if (!rows.length) {
-        bodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">No BSP stats stored yet.</td></tr>';
+        bodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">No BSP stats stored yet for this war.</td></tr>';
         return;
       }
       bodyEl.innerHTML = rows.map((p, idx) =>
@@ -968,7 +993,9 @@
       return 0;
     }
     function parseFfscouterPayload(rawData, roster) {
-      const byId = new Map((roster || []).map(m => [String(m.id), m]));
+      const rosterList = Array.isArray(roster) ? roster : [];
+      const byId = new Map(rosterList.map(m => [String(m.id), m]));
+      const seenIds = new Set();
       const entries = [];
       const container = (rawData && typeof rawData === "object" && !Array.isArray(rawData) && rawData.data && typeof rawData.data === "object")
         ? rawData.data
@@ -976,13 +1003,18 @@
 
       const pushRow = (uidVal, item) => {
         if (!item || typeof item !== "object") return;
-        const uid = String(item.player_id ?? item.user_id ?? item.id ?? uidVal ?? "");
-        const mem = uid ? byId.get(uid) : null;
+        const uid = String(item.player_id ?? item.user_id ?? item.id ?? uidVal ?? "").trim();
+        if (!uid) return;
+        if (byId.size > 0 && !byId.has(uid)) return;
+        if (seenIds.has(uid)) return;
+        seenIds.add(uid);
+
+        const mem = byId.get(uid);
         const estNum = extractNumericEstimate(item);
         if (estNum <= 0) return;
         entries.push({
           id: uid,
-          name: (mem && mem.name) || item.name || item.player_name || (uid ? ("ID " + uid) : "Player"),
+          name: (mem && mem.name) || item.name || item.player_name || ("ID " + uid),
           level: (mem && mem.level) || item.level || "",
           estStats: estNum
         });
@@ -1002,8 +1034,8 @@
       for (let i = 0; i < entries.length; i++) {
         const s = Number(entries[i].estStats || 0);
         if (s >= 1e12) over1T++;
-        if (s >= 1e9) over1B++;
-        if (s >= 1e8) over100M++;
+        else if (s >= 1e9) over1B++;
+        else if (s >= 1e8) over100M++;
       }
 
       return {
@@ -1015,7 +1047,8 @@
       };
     }
     async function requestFfscouterData(limitedKey, memberIds) {
-      const targetsParam = encodeURIComponent(memberIds.join(","));
+      const uniqueIds = Array.from(new Set((memberIds || []).map(id => String(id).trim()).filter(Boolean)));
+      const targetsParam = encodeURIComponent(uniqueIds.join(","));
       const keyParam = encodeURIComponent(limitedKey);
       const url = "https://ffscouter.com/api/v1/get-stats?key=" + keyParam + "&targets=" + targetsParam;
       const res = await fetch(url);
@@ -1054,7 +1087,7 @@
       ffsBusy = true;
       renderSavedFfscouterStats(null, "Pulling FFScouter...");
       try {
-        const ids = roster.map(m => String(m.id));
+        const ids = Array.from(new Set(roster.map(m => String(m.id))));
         const raw = await requestFfscouterData(limitedKey, ids);
         const parsed = parseFfscouterPayload(raw, roster);
         if (!parsed.top3.length) {
@@ -1063,7 +1096,7 @@
         }
         const enemyName = (cachedData.enemy && cachedData.enemy.name) || (activeWarInfo && activeWarInfo.enemyName) || ("Faction " + oppId);
         await saveFfscouterRecord(oppId, enemyName, parsed);
-        renderSavedFfscouterStats(parsed, "Saved to DB (" + new Date().toLocaleTimeString() + ")");
+        renderSavedFfscouterStats(parsed, "Saved in DB til war end (" + new Date().toLocaleTimeString() + ")");
       } catch (err) {
         renderSavedFfscouterStats(null, "FFScouter error: " + (err && err.message ? err.message : "Failed"));
       } finally {
@@ -1138,11 +1171,12 @@
         badgeEl.textContent = "Term Likelihood: " + termPct + "% (" + labelText + ")";
         badgeEl.className = "nego-pill " + (termPct >= 60 ? "nego-pill-high" : (termPct >= 35 ? "nego-pill-med" : "nego-pill-low"));
 
-        const cachedRecord = await loadCachedFfscouterRecord(oppId);
+        const expectedWarKey = getCurrentWarKey(oppId);
+        const cachedRecord = await loadCachedFfscouterRecord(oppId, expectedWarKey);
         if (cachedRecord && Array.isArray(cachedRecord.top3) && cachedRecord.top3.length) {
-          renderSavedFfscouterStats(cachedRecord, "Loaded from DB (" + new Date(cachedRecord.at * 1000).toLocaleTimeString() + ")");
+          renderSavedFfscouterStats(cachedRecord, "Shared DB cache (" + new Date(cachedRecord.at * 1000).toLocaleTimeString() + ")");
         } else {
-          renderSavedFfscouterStats(null, "Not pulled yet — click Pull FFScouter");
+          renderSavedFfscouterStats(null, "Not pulled yet for this war — click Pull FFScouter");
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = "War history error: " + (err && err.message ? err.message : "API error");
@@ -1534,14 +1568,18 @@
       }
     }
 
-    async function autoClearPostWarState(memberIds, factionId) {
+    async function autoClearPostWarState(memberIds, factionId, oppIdToClear) {
       const idSet = new Set((memberIds || []).map(String));
-      if (!idSet.size) return;
-
-      const flagKeysToDelete = Object.keys(targetFlags).filter(k => idSet.has(splitFlagKey(k).uid));
+      const flagKeysToDelete = idSet.size
+        ? Object.keys(targetFlags).filter(k => idSet.has(splitFlagKey(k).uid))
+        : [];
       const clearedPlayers = new Set(flagKeysToDelete.map(k => splitFlagKey(k).uid)).size;
-      const reviveIdsToDelete = Object.keys(reviveCache).filter(uid => idSet.has(String(uid)));
-      const flightIdsToDelete = Object.keys(flightStarts).filter(uid => idSet.has(String(uid)));
+      const reviveIdsToDelete = idSet.size
+        ? Object.keys(reviveCache).filter(uid => idSet.has(String(uid)))
+        : [];
+      const flightIdsToDelete = idSet.size
+        ? Object.keys(flightStarts).filter(uid => idSet.has(String(uid)))
+        : [];
 
       if (flagKeysToDelete.length) setSuppressWipeLog(8000);
       flagKeysToDelete.forEach(k => { delete targetFlags[k]; });
@@ -1557,12 +1595,17 @@
       if (reviveIdsToDelete.length) saveLocalRevives();
       if (flightIdsToDelete.length) saveFlightStarts();
 
-      if (flagKeysToDelete.length || reviveIdsToDelete.length || flightIdsToDelete.length) {
-        await Promise.all([
-          ...flagKeysToDelete.map(k => pushFlagToRemote(k, null, true)),
-          ...reviveIdsToDelete.map(uid => pushReviveToRemote(uid, null)),
-          ...flightIdsToDelete.map(uid => pushFlightToRemote(uid, null))
-        ]);
+      const tasks = [
+        ...flagKeysToDelete.map(k => pushFlagToRemote(k, null, true)),
+        ...reviveIdsToDelete.map(uid => pushReviveToRemote(uid, null)),
+        ...flightIdsToDelete.map(uid => pushFlightToRemote(uid, null))
+      ];
+      if (oppIdToClear) {
+        tasks.push(deleteFfscouterRecord(oppIdToClear));
+      }
+
+      if (tasks.length) {
+        await Promise.all(tasks);
         if (clearedPlayers > 0) {
           await appendFlagAuditLog("war_end_clear", clearedPlayers, factionId);
         }
@@ -1595,15 +1638,16 @@
       if (isOngoingWar) {
         if (prev && prev.active && prev.warKey && prev.warKey !== warKey) {
           const oldIds = Array.from(new Set([...allyMemberIds, ...(prev.oppMembers || [])]));
-          await autoClearPostWarState(oldIds, factionId);
+          await autoClearPostWarState(oldIds, factionId, prev.oppId || 0);
         }
         warStateHistory[fKey] = { active: true, warKey, oppId: Number(warInfo.oppId), oppMembers: enemyMemberIds };
         saveWarStateHistory();
       } else if (warEndedNow) {
-        const shouldClean = Boolean((prev && prev.active) || Object.keys(targetFlags).length > 0 || Object.keys(reviveCache).length > 0 || Object.keys(flightStarts).length > 0);
+        const prevOppId = Number((prev && prev.oppId) || (warInfo && warInfo.oppId) || 0);
+        const shouldClean = Boolean((prev && prev.active) || prevOppId || Object.keys(targetFlags).length > 0 || Object.keys(reviveCache).length > 0 || Object.keys(flightStarts).length > 0);
         if (shouldClean && (!prev || prev.cleanedForWarKey !== (warKey || prev.warKey || "ended"))) {
           const allWarMemberIds = Array.from(new Set([...allyMemberIds, ...enemyMemberIds]));
-          await autoClearPostWarState(allWarMemberIds, factionId);
+          await autoClearPostWarState(allWarMemberIds, factionId, prevOppId);
           warStateHistory[fKey] = {
             active: false,
             warKey: warKey || (prev && prev.warKey) || "",
@@ -1612,7 +1656,7 @@
             oppMembers: []
           };
           saveWarStateHistory();
-          statusBarEl.textContent = "War ended • Auto-cleared Med/On-It, Flight & Revive flags";
+          statusBarEl.textContent = "War ended • Auto-cleared Med/On-It, Flight, Revive & BSP cache";
         }
       }
     }
@@ -2155,7 +2199,7 @@
         switchTab(parsedId);
       }
     });
-    function switchTab(id) {
+    async function switchTab(id) {
       if (id === LOG_TAB_ID && !canViewFlagLog()) {
         id = OUR_FACTIONS[0].id;
       }
@@ -2171,6 +2215,8 @@
       if (selectedFactionId === LOG_TAB_ID) {
         loadFlagAuditLog(true);
       } else if (selectedFactionId === BSP_TAB_ID) {
+        const oppId = getTargetOpponentId();
+        if (oppId) await loadCachedFfscouterRecord(oppId, getCurrentWarKey(oppId));
         renderBspTable();
       } else {
         fetchAllData();
@@ -2400,6 +2446,8 @@
           updateFlightTrackers(enemyData, false);
           setFactionTitle(enemyTitleLinkEl, enemyData.name, enemyData.ID, enemyData.tagImage, enemyData.tag);
           updateWarBanner(warInfo, enemyData);
+          const warKeyNow = String(warInfo.type || "war") + "_" + Number(warInfo.oppId) + "_" + Number(warInfo.start || 0);
+          await loadCachedFfscouterRecord(warInfo.oppId, warKeyNow);
         } else {
           cachedData.enemy = null;
           setFactionTitle(enemyTitleLinkEl, "No Active War", null, "", "—");
@@ -2650,7 +2698,7 @@
         verifyTimer = setTimeout(runVerify, 30 * 60 * 1000);
       }
     }
-    function openBoard(key) {
+    async function openBoard(key) {
       document.getElementById("lockScreen").hidden = true;
       document.getElementById("app").style.display = "";
       keyInput.value = key;
@@ -2659,8 +2707,11 @@
       homeDetected = false;
       updateActiveTab();
       if (selectedFactionId === LOG_TAB_ID) loadFlagAuditLog(false);
-      else if (selectedFactionId === BSP_TAB_ID) renderBspTable();
-      else fetchAllData();
+      else if (selectedFactionId === BSP_TAB_ID) {
+        const oppId = getTargetOpponentId();
+        if (oppId) await loadCachedFfscouterRecord(oppId, getCurrentWarKey(oppId));
+        renderBspTable();
+      } else fetchAllData();
       scheduleVerify();
     }
     async function tryUnlock(raw) {
