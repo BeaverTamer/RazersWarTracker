@@ -92,7 +92,7 @@
     .faction-title-link:hover { opacity: 0.85; }
     .faction-tag { height: 22px; width: auto; max-width: 88px; object-fit: contain; display: block; }
     .faction-short-tag { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
-    .master-alarm-btn, .clear-flags-btn, .med-scan-btn {
+    .master-alarm-btn, .clear-flags-btn, .med-scan-btn, .my-flags-btn {
       background: #252525;
       border: 1px solid #383838;
       color: #aaa;
@@ -108,7 +108,8 @@
       box-sizing: border-box;
       flex-shrink: 0;
     }
-    .master-alarm-btn:hover, .clear-flags-btn:hover, .med-scan-btn:hover { background: #333; color: #fff; }
+    .master-alarm-btn:hover, .clear-flags-btn:hover, .med-scan-btn:hover, .my-flags-btn:hover { background: #333; color: #fff; }
+    .my-flags-btn.filter-active { background: rgba(144, 202, 249, 0.2); color: #90caf9; border-color: #64b5f6; }
     .med-scan-btn.scanning { border-color: #ef5350; color: #fff; background: rgba(239, 83, 80, 0.22); }
     .med-scan-icon { width: 15px; height: 15px; display: block; flex-shrink: 0; }
     .master-alarm-btn.alarm-active { background: rgba(253, 216, 53, 0.2); color: #fdd835; border-color: #fdd835; }
@@ -330,6 +331,7 @@
             </svg>
           </button>
           <button class="master-alarm-btn" id="allyMasterBtn" onclick="toggleFactionMasterAlarm('ally')" title="Toggle All Ally Alarms">🔔 All</button>
+          <button class="my-flags-btn" id="allyMyFlagsBtn" onclick="toggleMyFlagsFilter('ally')" title="Show only targets you have flagged Medding or On It">👁 My Flags</button>
           <button class="clear-flags-btn" onclick="clearFactionFlags('ally')" title="Clear your flags on this faction only">+⚔ Clear</button>
           <button class="clear-flags-btn" id="masterClearBtn" style="display:none" onclick="masterClearAllFlags()" title="Clear every flag on both factions visible on this page">⚔ All</button>
         </div>
@@ -363,6 +365,7 @@
             </svg>
           </button>
           <button class="master-alarm-btn" id="enemyMasterBtn" onclick="toggleFactionMasterAlarm('enemy')" title="Toggle All Enemy Alarms">🔔 All</button>
+          <button class="my-flags-btn" id="enemyMyFlagsBtn" onclick="toggleMyFlagsFilter('enemy')" title="Show only targets you have flagged Medding or On It">👁 My Flags</button>
           <button class="clear-flags-btn" onclick="clearFactionFlags('enemy')" title="Clear your flags on this faction only">+⚔ Clear</button>
         </div>
         <span class="chain-badge" id="enemyChain">⛓️ --</span>
@@ -464,6 +467,10 @@
     let apiIntervalId = null;
     let reviveScanBusySide = null;
     let playerQuery = "";
+    let myFlagsOnlyState = {
+      ally: localStorage.getItem("razers_ally_my_flags_only") === "true",
+      enemy: localStorage.getItem("razers_enemy_my_flags_only") === "true"
+    };
     let sortState = {
       ally: { col: "status", dir: "asc" },
       enemy: { col: "status", dir: "asc" }
@@ -1961,6 +1968,20 @@
       localStorage.setItem("razers_alarms", JSON.stringify(activeAlarms));
       renderTables();
     }
+    function applyMyFlagsFilterState(side) {
+      const active = Boolean(myFlagsOnlyState[side]);
+      const btn = document.getElementById(side === "enemy" ? "enemyMyFlagsBtn" : "allyMyFlagsBtn");
+      if (!btn) return;
+      btn.classList.toggle("filter-active", active);
+      btn.textContent = active ? "👁 My Flags" : "👁 All";
+    }
+    function toggleMyFlagsFilter(side) {
+      if (side !== "ally" && side !== "enemy") return;
+      myFlagsOnlyState[side] = !myFlagsOnlyState[side];
+      localStorage.setItem("razers_" + side + "_my_flags_only", String(myFlagsOnlyState[side]));
+      applyMyFlagsFilterState(side);
+      renderTables();
+    }
     function updateMasterButtonStates() {
       if (cachedData.ally && cachedData.ally.members && cachedData.ally.members.length > 0) {
         const allAllyActive = cachedData.ally.members.every(m => activeAlarms[m.id]);
@@ -2629,6 +2650,7 @@
     }
     function renderRoster(factionData, tbodyEl, isAlly) {
       const side = isAlly ? "ally" : "enemy";
+      applyMyFlagsFilterState(side);
       updateSortHeaders(side);
       if (!factionData || !factionData.members) {
         tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
@@ -2643,6 +2665,12 @@
         }
         return m;
       });
+      if (myFlagsOnlyState[side]) {
+        list = list.filter(m => {
+          const mine = getCalls(m.id).find(c => c.by === currentUserName);
+          return Boolean(mine && (mine.type === "med" || mine.type === "on_it"));
+        });
+      }
       if (playerQuery) list = list.filter(m => (m.name || "").toLowerCase().indexOf(playerQuery) !== -1);
       const activeSort = sortState[side] || { col: "status", dir: "asc" };
       const mult = activeSort.dir === "desc" ? -1 : 1;
@@ -2669,6 +2697,13 @@
         if (cmp !== 0) return cmp * mult;
         return compareDefaultStatus(a, b, now);
       });
+      if (!list.length) {
+        const emptyMsg = myFlagsOnlyState[side]
+          ? "No players flagged Medding or On It by you on this faction."
+          : "No matching players.";
+        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(emptyMsg) + '</td></tr>';
+        return;
+      }
       tbodyEl.innerHTML = list.map(m => {
         const diff = m.until > 0 ? m.until - now : 0;
         let timerText = "-", alertClass = "", dataAttrs = "";
@@ -2781,6 +2816,8 @@
       if (keyInput.value.trim() && verifiedAge() >= VERIFY_MS) runVerify();
     });
     applyCollapseStates();
+    applyMyFlagsFilterState("ally");
+    applyMyFlagsFilterState("enemy");
     applyNegoCollapseState();
     initFfsLimitedKeyInput();
     updateActiveTab();
