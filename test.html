@@ -920,8 +920,8 @@
       tiersEl.style.display = "flex";
       tiersEl.innerHTML =
         '<span>1T+: <b>' + Number(record.over1T || 0) + '</b></span>' +
-        '<span>1B–999M: <b>' + Number(record.over1B || 0) + '</b></span>' +
-        '<span>100M–999M: <b>' + Number(record.over100M || 0) + '</b></span>';
+        '<span>1B-1T: <b>' + Number(record.over1B || 0) + '</b></span>' +
+        '<span>100M-1B: <b>' + Number(record.over100M || 0) + '</b></span>';
     }
     function renderBspTable() {
       const bodyEl = document.getElementById("bspFullBody");
