@@ -56,10 +56,6 @@
     .nego-card:not(.collapsed) .nego-header { margin-bottom: 8px; }
     .nego-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .nego-title { margin: 0; font-size: 0.88rem; font-weight: 800; color: #e3f2fd; }
-    .nego-pill { font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 4px; font-family: monospace; }
-    .nego-pill-high { background: rgba(46, 125, 50, 0.3); color: #a5d6a7; border: 1px solid #4caf50; }
-    .nego-pill-med { background: rgba(251, 192, 45, 0.22); color: #ffe082; border: 1px solid #fbc02d; }
-    .nego-pill-low { background: rgba(198, 40, 40, 0.28); color: #ef9a9a; border: 1px solid #e53935; }
     .nego-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .nego-btn { padding: 3px 9px; font-size: 0.74rem; border-radius: 4px; background: #223044; border: 1px solid #385070; color: #bbdefb; }
     .nego-btn:hover { background: #2c405c; color: #fff; }
@@ -259,7 +255,6 @@
     <div class="nego-header">
       <div class="nego-title-group">
         <h3 class="nego-title" id="negoTitle">Negotiation Profile</h3>
-        <span class="nego-pill nego-pill-med" id="negoTermBadge">Term Likelihood: --</span>
       </div>
       <div class="nego-actions">
         <button type="button" class="nego-btn" id="negoScoutBtn" onclick="refreshNegotiationProfile()">Refresh War History</button>
@@ -276,12 +271,12 @@
         <div class="nego-metric">
           <div class="nego-metric-label">Avg. Duration</div>
           <div class="nego-metric-val" id="negoAvgDur">--</div>
-          <div class="nego-metric-sub" id="negoDurationHint">Decay &amp; pace signal</div>
+          <div class="nego-metric-sub" id="negoDurationHint">War duration reference</div>
         </div>
         <div class="nego-metric">
           <div class="nego-metric-label">Avg. Losing Score</div>
           <div class="nego-metric-val" id="negoLoseRatio">--</div>
-          <div class="nego-metric-sub" id="negoWarsSampled">0 wars scored</div>
+          <div class="nego-metric-sub" id="negoWarsSampled">0 wars sampled</div>
         </div>
       </div>
 
@@ -853,18 +848,10 @@
       if (n >= 1e3) return (n / 1e3).toFixed(1) + "k";
       return String(Math.round(n));
     }
-    function scoreSingleWarForTerm(warObj, oppId) {
+    function summarizeWarForReference(warObj, oppId) {
       const start = Number(warObj.start || (warObj.war && warObj.war.start) || 0);
       const end = Number(warObj.end || (warObj.war && warObj.war.end) || 0);
       const durationSec = (end > start && start > 0) ? (end - start) : 0;
-      const durationHours = durationSec / 3600;
-
-      let durPts = 0;
-      if (durationSec > 0) {
-        if (durationHours >= 24 && durationHours <= 123) durPts = 40;
-        else if (durationHours >= 12 && durationHours < 24) durPts = 28;
-        else if (durationHours > 0) durPts = 15;
-      }
 
       const factionsArr = Array.isArray(warObj.factions)
         ? warObj.factions
@@ -874,21 +861,16 @@
       const oppScore = Number(oppFac.score || 0);
       const otherScore = Number(otherFac.score || 0);
 
-      let ratioPts = 0;
       let loseRatio = null;
       const highScore = Math.max(oppScore, otherScore);
       const lowScore = Math.min(oppScore, otherScore);
       if (highScore > 0) {
         loseRatio = lowScore / highScore;
-        if (loseRatio >= 0.35) ratioPts = 25;
-        else if (loseRatio >= 0.20) ratioPts = 18;
-        else if (loseRatio >= 0.10) ratioPts = 10;
       }
 
       const wonByOpp = Number(warObj.winner || 0) === Number(oppId) || oppScore > otherScore;
 
       return {
-        basePts: durPts + ratioPts,
         durationSec,
         loseRatio,
         wonByOpp
@@ -1217,33 +1199,21 @@
 
         let wins = 0;
         let losses = 0;
-        const scoredWars = warsList.map(w => {
-          const sc = scoreSingleWarForTerm(w, oppId);
-          if (sc.wonByOpp) wins++;
+        const summaries = warsList.map(w => {
+          const s = summarizeWarForReference(w, oppId);
+          if (s.wonByOpp) wins++;
           else losses++;
-          return sc;
+          return s;
         });
 
-        const totalWars = scoredWars.length;
+        const totalWars = summaries.length;
         const winRatePct = totalWars > 0 ? Math.round((wins / totalWars) * 100) : 0;
 
-        let winPts = 0;
-        if (totalWars > 0) {
-          if (winRatePct >= 40 && winRatePct <= 60) winPts = 35;
-          else if (winRatePct >= 25 && winRatePct <= 75) winPts = 25;
-          else winPts = 12;
-        }
-
-        const avgWarPts = totalWars > 0
-          ? (scoredWars.reduce((acc, s) => acc + s.basePts, 0) / totalWars)
-          : 0;
-        const termPct = Math.min(100, Math.round(avgWarPts + winPts));
-
-        const durList = scoredWars.map(s => s.durationSec).filter(d => d > 0);
+        const durList = summaries.map(s => s.durationSec).filter(d => d > 0);
         const avgDurSec = durList.length ? durList.reduce((a, b) => a + b, 0) / durList.length : 0;
         const avgDurHours = avgDurSec / 3600;
 
-        const loseList = scoredWars.map(s => s.loseRatio).filter(v => typeof v === "number" && !Number.isNaN(v));
+        const loseList = summaries.map(s => s.loseRatio).filter(v => typeof v === "number" && !Number.isNaN(v));
         const avgLosePct = loseList.length ? Math.round((loseList.reduce((a, b) => a + b, 0) / loseList.length) * 100) + "%" : "--";
 
         document.getElementById("negoRecord").textContent = wins + "W - " + losses + "L";
@@ -1253,12 +1223,7 @@
           ? "Decay-window pace (24h+)"
           : (avgDurSec > 0 ? "Sub-24h avg (pre-decay)" : "No duration data");
         document.getElementById("negoLoseRatio").textContent = avgLosePct;
-        document.getElementById("negoWarsSampled").textContent = totalWars + " wars scored";
-
-        const badgeEl = document.getElementById("negoTermBadge");
-        const labelText = termPct >= 60 ? "Likely to Term" : (termPct >= 35 ? "Possible Terms" : "Low Signal");
-        badgeEl.textContent = "Term Likelihood: " + termPct + "% (" + labelText + ")";
-        badgeEl.className = "nego-pill " + (termPct >= 60 ? "nego-pill-high" : (termPct >= 35 ? "nego-pill-med" : "nego-pill-low"));
+        document.getElementById("negoWarsSampled").textContent = totalWars + " wars sampled";
 
         const expectedWarKey = getCurrentWarKey(oppId);
         const cachedRecord = await loadCachedFfscouterRecord(oppId, expectedWarKey);
