@@ -74,7 +74,7 @@
     .nego-ffs-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .nego-ffs-controls input { width: 165px; padding: 4px 8px; font-size: 0.76rem; }
     .nego-stat-list { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-family: monospace; font-size: 0.8rem; }
-    .nego-stat-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 6px; background: #181c22; border-radius: 4px; }
+    .nego-stat-row { display: flex; justify-content: flex-start; align-items: center; gap: 14px; padding: 3px 6px; background: #181c22; border-radius: 4px; width: fit-content; min-width: 220px; }
     .nego-stat-est { color: #ef5350; font-weight: 700; }
     .nego-tier-summary { margin-top: 8px; padding-top: 6px; border-top: 1px solid #262d38; font-family: monospace; font-size: 0.78rem; color: #cfd8dc; display: flex; flex-wrap: wrap; gap: 12px; }
 
@@ -381,7 +381,6 @@
       { id: 48628, name: "OccamsRazers" },
       { id: 40385, name: "RazerResistance" }
     ];
-    // Optional numeric user ID overrides (0 = match by username)
     const OVERRIDE_USER_IDS = { beavertamer: 0, trex: 0 };
     const LOG_TAB_ID = "flag_log";
     const FLAGS_DB_URL = "https://razerswartracker-default-rtdb.firebaseio.com";
@@ -800,7 +799,7 @@
         const res = await fetch(base + "/negoScouts/" + encodeURIComponent(String(oppId)) + ".json");
         if (!res.ok) return null;
         const data = await res.json();
-        if (data && Array.isArray(data.top3)) return data;
+        if (data && Array.isArray(data.top3) && data.top3.some(p => Number(p.estStats || 0) > 0)) return data;
       } catch (e) {}
       return null;
     }
@@ -850,6 +849,23 @@
         '<span>1B+: <b>' + Number(record.over1B || 0) + '</b></span>' +
         '<span>100M+: <b>' + Number(record.over100M || 0) + '</b></span>';
     }
+    function extractNumericEstimate(item) {
+      if (!item || typeof item !== "object") return 0;
+      const candidates = [
+        item.bs_estimate,
+        item.stats_estimate,
+        item.battle_stat_estimate,
+        item.battle_stats,
+        item.stat_estimate,
+        item.estimate,
+        item.est
+      ];
+      for (let i = 0; i < candidates.length; i++) {
+        const val = parseStatNumber(candidates[i]);
+        if (val > 0) return val;
+      }
+      return 0;
+    }
     function parseFfscouterPayload(rawData, roster) {
       const byId = new Map((roster || []).map(m => [String(m.id), m]));
       const entries = [];
@@ -861,8 +877,8 @@
         if (!item || typeof item !== "object") return;
         const uid = String(item.player_id ?? item.user_id ?? item.id ?? uidVal ?? "");
         const mem = uid ? byId.get(uid) : null;
-        const rawEst = item.bs_estimate ?? item.stats_estimate ?? item.battle_stat_estimate ?? item.battle_stats ?? item.estimate ?? item.est ?? 0;
-        const estNum = parseStatNumber(rawEst);
+        const estNum = extractNumericEstimate(item);
+        if (estNum <= 0) return;
         entries.push({
           id: uid,
           name: (mem && mem.name) || item.name || item.player_name || (uid ? ("ID " + uid) : "Player"),
@@ -876,13 +892,14 @@
         Object.entries(container).forEach(([k, item]) => pushRow(k, item));
       }
 
-      entries.sort((a, b) => b.estStats - a.estStats);
+      // Sort all members by estimated battle stats descending before taking top 3
+      entries.sort((a, b) => Number(b.estStats) - Number(a.estStats));
 
       let over1T = 0;
       let over1B = 0;
       let over100M = 0;
       for (let i = 0; i < entries.length; i++) {
-        const s = entries[i].estStats;
+        const s = Number(entries[i].estStats || 0);
         if (s >= 1e12) over1T++;
         if (s >= 1e9) over1B++;
         if (s >= 1e8) over100M++;
@@ -898,12 +915,14 @@
     async function requestFfscouterData(limitedKey, memberIds) {
       const idsParam = encodeURIComponent(memberIds.join(","));
       const keyParam = encodeURIComponent(limitedKey);
-      const endpoints = [
-        "https://ffscouter.com/api/v1/stats?key=" + keyParam + "&ids=" + idsParam,
-        "https://www.ffscouter.com/api/v1/stats?key=" + keyParam + "&ids=" + idsParam
+      const directUrl = "https://ffscouter.com/api/v1/stats?key=" + keyParam + "&ids=" + idsParam;
+      const urls = [
+        directUrl,
+        "https://corsproxy.io/?" + encodeURIComponent(directUrl),
+        "https://api.allorigins.win/raw?url=" + encodeURIComponent(directUrl)
       ];
       let lastErr = null;
-      for (const url of endpoints) {
+      for (const url of urls) {
         try {
           const res = await fetch(url);
           const text = await res.text();
@@ -950,7 +969,7 @@
         const raw = await requestFfscouterData(limitedKey, ids);
         const parsed = parseFfscouterPayload(raw, roster);
         if (!parsed.top3.length) {
-          renderSavedFfscouterStats(null, "No stat estimates returned by FFScouter.");
+          renderSavedFfscouterStats(null, "No stat estimates returned (not cached).");
           return;
         }
         const enemyName = (cachedData.enemy && cachedData.enemy.name) || (activeWarInfo && activeWarInfo.enemyName) || ("Faction " + oppId);
