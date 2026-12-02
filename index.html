@@ -35,7 +35,21 @@
     .war-end-countdown { color: #90caf9; font-family: monospace; font-size: 0.8rem; font-weight: 700; }
     .war-bar-track { width: 100%; height: 7px; background: #2a2a2a; border-radius: 4px; overflow: hidden; display: flex; }
     .war-bar-ally { background: #43a047; height: 100%; transition: width 0.4s ease; }
+    .war-bar-ally.terms-slow { animation: flashYellow 1.6s infinite; }
+    .war-bar-ally.terms-fast { animation: flashRed 0.55s infinite; }
     .war-bar-enemy { background: #e53935; height: 100%; transition: width 0.4s ease; }
+    .terms-panel { background: #1a1a1a; border: 1px solid #303030; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
+    .terms-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .termed-pill { height: 22px; padding: 2px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; background: #252525; color: #888; border: 1px solid #383838; }
+    .termed-pill.is-termed { background: rgba(198, 40, 40, 0.35); color: #ffcdd2; border-color: #e53935; }
+    .termed-pill:disabled { cursor: default; opacity: 1; }
+    .terms-goal-inline { color: #aaa; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+    .terms-panel .terms-goal-inline input { width: 90px; padding: 2px 6px; height: 22px; }
+    .terms-panel textarea { display: block; width: 100%; margin-top: 6px; resize: none; overflow: hidden; min-height: 28px; max-height: 96px; background: #141414; color: #eee; border: 1px solid #333; border-radius: 4px; font-size: 0.82rem; font-weight: 500; padding: 4px 8px; line-height: 1.35; }
+    .terms-panel textarea:disabled, .terms-panel input:disabled { color: #ddd; opacity: 1; }
+    .terms-meta, #termsGoalReadout { color: #bbb; font-size: 0.75rem; font-family: monospace; }
+    .score-stop { display: none; margin: 0 0 6px; text-align: center; font-weight: 900; letter-spacing: 0.03em; font-size: 0.92rem; color: #fff; background: #b71c1c; border-radius: 4px; padding: 6px 8px; }
+    .score-stop.show { display: block; }
     .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; touch-action: pan-y; }
     @media (max-width: 850px) { .board { grid-template-columns: 1fr; } }
     .panel { background: #181818; border-radius: 6px; padding: 10px; border: 1px solid #2a2a2a; overflow-x: auto; contain: content; }
@@ -190,6 +204,18 @@
       <span class="loc-badge" id="myLocBadge">Your Location: --</span>
     </div>
   </div>
+  <div class="terms-panel" id="termsPanel">
+    <div class="terms-head">
+      <button type="button" id="termedToggle" class="termed-pill" onclick="toggleTermed()" disabled>Not Termed</button>
+      <button type="button" id="termsLockBtn" class="clear-flags-btn" style="display:none" onclick="toggleTermsLock()">Unlock</button>
+      <label class="terms-goal-inline">Score goal
+        <input id="termsGoal" type="number" min="0" step="1" value="0" disabled />
+      </label>
+      <span id="termsGoalReadout">No score terms</span>
+      <span class="terms-meta" id="termsMeta">Locked</span>
+    </div>
+    <textarea id="termsText" rows="1" maxlength="400" placeholder="What the terms are" disabled></textarea>
+  </div>
   <div class="war-banner" id="warBanner">
     <div class="war-scores-row">
       <span class="war-team-ally" id="warAllyScore">Razers: 0</span>
@@ -200,6 +226,7 @@
       </div>
       <span class="war-team-enemy" id="warEnemyScore">0 :Opponent</span>
     </div>
+    <div class="score-stop" id="scoreStopBanner">SCORE REACHED STOP MAKING HITS!</div>
     <div class="war-bar-track">
       <div class="war-bar-ally" id="warBarAlly" style="width: 50%;"></div>
       <div class="war-bar-enemy" id="warBarEnemy" style="width: 50%;"></div>
@@ -355,7 +382,6 @@
       try { localStorage.setItem("razers_revive_cache", JSON.stringify(reviveCache)); } catch(e) {}
     }
 
-    // TCT is UTC+0; epoch seconds are timezone-invariant across all clients
     function nowTctEpochSec() {
       return Math.floor(Date.now() / 1000);
     }
@@ -396,11 +422,11 @@
     }
 
     function callerKey(uid, by) {
-      return String(uid) + "\~" + encodeURIComponent(String(by || ""));
+      return String(uid) + "~" + encodeURIComponent(String(by || ""));
     }
     function splitFlagKey(key) {
       const s = String(key);
-      const i = s.indexOf("\~");
+      const i = s.indexOf("~");
       if (i === -1) return { uid: s, personal: false };
       return { uid: s.slice(0, i), personal: true };
     }
@@ -496,6 +522,7 @@
     function updateMasterClearVisibility() {
       const btn = document.getElementById("masterClearBtn");
       if (btn) btn.style.display = canMasterClear() ? "inline-flex" : "none";
+      if (typeof renderTermsPanel === "function") renderTermsPanel({ keepText: true, keepGoal: true });
       const logBtn = tabContainer.querySelector('button[data-id="' + LOG_TAB_ID + '"]');
       if (logBtn) {
         const allowed = canViewFlagLog();
@@ -525,6 +552,172 @@
     }
     function getDbBaseUrl() {
       return FLAGS_DB_URL.trim().replace(/\/+$/, "");
+    }
+
+    let warTerms = { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
+    let lastTermsJson = "";
+    let termsFactionId = 0;
+    let termsSaveTimer = null;
+    function blankTerms() {
+      return { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
+    }
+    function termsFactionNumeric() {
+      const n = Number(selectedFactionId);
+      return OUR_FACTIONS.some(f => f.id === n) ? n : 0;
+    }
+    function termsKey() {
+      return "_terms_" + termsFactionNumeric();
+    }
+    function growTermsBox() {
+      const text = document.getElementById("termsText");
+      if (!text) return;
+      text.style.height = "auto";
+      text.style.height = Math.min(text.scrollHeight, 96) + "px";
+    }
+    function paintTermsBar() {
+      const bar = document.getElementById("warBarAlly");
+      const stop = document.getElementById("scoreStopBanner");
+      const readout = document.getElementById("termsGoalReadout");
+      const goal = Number(warTerms.scoreGoal) || 0;
+      const score = activeWarInfo ? Number(activeWarInfo.allyScore) || 0 : 0;
+      if (bar) bar.classList.remove("terms-slow", "terms-fast");
+      if (stop) stop.classList.remove("show");
+      if (!readout) return;
+      if (goal <= 0) {
+        readout.textContent = "No score terms";
+        return;
+      }
+      const pct = (score / goal) * 100;
+      readout.textContent = score.toLocaleString() + " / " + goal.toLocaleString() + " (" + Math.floor(pct) + "%)";
+      if (!warTerms.termed || !bar) return;
+      if (pct >= 100) {
+        if (stop && document.getElementById("warBanner").style.display !== "none") stop.classList.add("show");
+      } else if (pct >= 90) bar.classList.add("terms-fast");
+      else if (pct >= 75) bar.classList.add("terms-slow");
+    }
+    function renderTermsPanel(opts) {
+      opts = opts || {};
+      const pill = document.getElementById("termedToggle");
+      const lockBtn = document.getElementById("termsLockBtn");
+      const text = document.getElementById("termsText");
+      const goal = document.getElementById("termsGoal");
+      const meta = document.getElementById("termsMeta");
+      if (!pill || !text || !goal) return;
+      const can = canMasterClear();
+      const locked = warTerms.locked !== false;
+      const editable = can && !locked;
+      pill.textContent = warTerms.termed ? "TERMED" : "Not Termed";
+      pill.className = "termed-pill" + (warTerms.termed ? " is-termed" : "");
+      pill.disabled = !editable;
+      if (lockBtn) {
+        lockBtn.style.display = can ? "inline-flex" : "none";
+        lockBtn.textContent = locked ? "Unlock" : "Lock";
+      }
+      text.disabled = !editable;
+      goal.disabled = !editable;
+      if (!opts.keepText && document.activeElement !== text) text.value = warTerms.terms || "";
+      if (!opts.keepGoal && document.activeElement !== goal) goal.value = String(Number(warTerms.scoreGoal) || 0);
+      if (meta) meta.textContent = (locked ? "Locked" : "Unlocked") + (warTerms.by ? " · " + warTerms.by : "");
+      growTermsBox();
+      paintTermsBar();
+    }
+    async function syncTermsFromRemote() {
+      const base = getDbBaseUrl();
+      const fid = termsFactionNumeric();
+      if (!base || !fid) return;
+      if (termsFactionId !== fid) {
+        termsFactionId = fid;
+        lastTermsJson = "";
+        warTerms = blankTerms();
+        renderTermsPanel();
+      }
+      try {
+        const res = await fetch(base + "/flags/" + termsKey() + ".json");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const remote = await res.json();
+        const next = remote && typeof remote === "object" ? {
+          termed: !!remote.termed,
+          terms: String(remote.terms || "").slice(0, 400),
+          scoreGoal: Math.max(0, Math.floor(Number(remote.scoreGoal) || 0)),
+          locked: remote.locked !== false,
+          by: String(remote.by || ""),
+          at: Number(remote.at) || 0
+        } : blankTerms();
+        const json = JSON.stringify(next);
+        if (json === lastTermsJson) { paintTermsBar(); return; }
+        warTerms = next;
+        lastTermsJson = json;
+        renderTermsPanel();
+      } catch (err) {
+        statusBarEl.textContent = "Terms sync error: " + (err && err.message ? err.message : "Network error");
+      }
+    }
+    async function saveTerms() {
+      if (!canMasterClear()) return;
+      const base = getDbBaseUrl();
+      const fid = termsFactionNumeric();
+      if (!base || !fid) return;
+      warTerms.by = currentUserName;
+      warTerms.at = nowTctEpochSec();
+      const payload = {
+        termed: !!warTerms.termed,
+        terms: String(warTerms.terms || "").slice(0, 400),
+        scoreGoal: Math.max(0, Math.floor(Number(warTerms.scoreGoal) || 0)),
+        locked: warTerms.locked !== false,
+        by: String(warTerms.by || ""),
+        at: Number(warTerms.at) || 0
+      };
+      warTerms = payload;
+      lastTermsJson = JSON.stringify(payload);
+      const body = {
+        type: "med",
+        by: payload.by,
+        at: payload.at,
+        byFactionId: fid,
+        termed: payload.termed,
+        terms: payload.terms,
+        scoreGoal: payload.scoreGoal,
+        locked: payload.locked
+      };
+      try {
+        const res = await fetch(base + "/flags/" + termsKey() + ".json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        statusBarEl.textContent = "Terms synced (" + new Date().toLocaleTimeString() + ")";
+      } catch (err) {
+        statusBarEl.textContent = "Terms sync write error: " + (err && err.message ? err.message : "Network error");
+      }
+    }
+    function scheduleTermsSave() {
+      if (termsSaveTimer) clearTimeout(termsSaveTimer);
+      termsSaveTimer = setTimeout(saveTerms, 400);
+    }
+    function toggleTermed() {
+      if (!canMasterClear() || warTerms.locked) return;
+      warTerms.termed = !warTerms.termed;
+      renderTermsPanel({ keepText: true, keepGoal: true });
+      saveTerms();
+    }
+    function toggleTermsLock() {
+      if (!canMasterClear()) return;
+      warTerms.locked = !warTerms.locked;
+      renderTermsPanel({ keepText: true, keepGoal: true });
+      saveTerms();
+    }
+    function onTermsInput() {
+      if (!canMasterClear() || warTerms.locked) return;
+      warTerms.terms = document.getElementById("termsText").value;
+      growTermsBox();
+      scheduleTermsSave();
+    }
+    function onGoalInput() {
+      if (!canMasterClear() || warTerms.locked) return;
+      warTerms.scoreGoal = Math.max(0, Math.floor(Number(document.getElementById("termsGoal").value) || 0));
+      paintTermsBar();
+      scheduleTermsSave();
     }
 
     async function appendFlagAuditLog(action, clearedCount, factionId) {
@@ -610,6 +803,7 @@
         const next = {};
         if (remote && typeof remote === "object") {
           for (const [uid, f] of Object.entries(remote)) {
+            if (String(uid).indexOf("_terms") === 0) continue;
             if (f && (f.type === "med" || f.type === "on_it") && f.by) {
               next[String(uid)] = {
                 type: f.type,
@@ -1185,7 +1379,7 @@
       if (flagsIntervalId) clearInterval(flagsIntervalId);
       flagsIntervalId = setInterval(async () => {
         if (document.hidden || !keyInput.value.trim()) return;
-        await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote()]);
+        await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
         const currentFlagsJson = JSON.stringify(targetFlags);
         const currentRevivesJson = JSON.stringify(reviveCache);
         const currentFlightsJson = JSON.stringify(flightStarts);
@@ -1249,7 +1443,6 @@
         const hadPriorState = Object.prototype.hasOwnProperty.call(lastKnownStates, prevKey);
         if (state === "Traveling") {
           const route = m.label;
-          // Only mark exact if we observed a non-traveling -> traveling transition on this client
           const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling");
           const existing = flightStarts[id];
 
@@ -1364,6 +1557,7 @@
       selectedFactionId = id === LOG_TAB_ID ? LOG_TAB_ID : Number(id);
       sessionStorage.setItem("razers_tab", String(selectedFactionId));
       lastKnownStates = {};
+      termsFactionId = 0;
       updateActiveTab();
       if (selectedFactionId === LOG_TAB_ID) {
         loadFlagAuditLog(true);
@@ -1485,7 +1679,7 @@
       return null;
     }
     function updateWarBanner(warInfo, enemyFactionData) {
-      if (!warInfo) { warBannerEl.style.display = "none"; activeWarInfo = null; return; }
+      if (!warInfo) { warBannerEl.style.display = "none"; activeWarInfo = null; paintTermsBar(); return; }
       activeWarInfo = warInfo;
       const enemyName = (enemyFactionData && enemyFactionData.name) ? enemyFactionData.name : warInfo.enemyName;
       const diff = warInfo.allyScore - warInfo.enemyScore;
@@ -1501,6 +1695,7 @@
       warBarAllyEl.style.width = allyPct + "%";
       warBarEnemyEl.style.width = (100 - allyPct) + "%";
       warBannerEl.style.display = "block";
+      paintTermsBar();
     }
     function formatDurationDHMS(totalSec) {
       if (totalSec <= 0) return "00:00:00";
@@ -1562,7 +1757,7 @@
       if (!key) return;
       statusBarEl.textContent = "Syncing live data...";
       try {
-        await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote()]);
+        await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
         const userData = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
         const detectedName = (userData.profile && userData.profile.name) || userData.name;
         const detectedId = (userData.profile && (userData.profile.id || userData.profile.player_id)) || userData.id || userData.player_id || 0;
@@ -1598,7 +1793,8 @@
         renderTables();
         updateChains();
         updateMasterButtonStates();
-        if (!statusBarEl.textContent.startsWith("War ended")) {
+        await syncTermsFromRemote();
+        if (!statusBarEl.textContent.startsWith("War ended") && !statusBarEl.textContent.startsWith("Terms sync")) {
           statusBarEl.textContent = "Live • " + (currentRefreshInterval / 1000) + "s sync (3 calls) • Updated " + new Date().toLocaleTimeString();
         }
       } catch (err) {
@@ -1671,7 +1867,7 @@
         let timerText = "-", alertClass = "", dataAttrs = "";
         if (m.rawState === "Traveling" && flightStarts[m.id]) {
           const fInfo = flightStarts[m.id];
-          const prefix = fInfo.exact ? "+" : "\~+";
+          const prefix = fInfo.exact ? "+" : "~+";
           timerText = prefix + formatElapsedFlight(Math.max(0, now - fInfo.start));
           alertClass = fInfo.exact ? "timer-flight-exact" : "timer-flight-approx";
           dataAttrs = ' data-flight-start="' + fInfo.start + '" data-flight-prefix="' + prefix + '" data-id="' + m.id + '" data-ally="' + (isAlly ? "1" : "0") + '"';
@@ -1768,7 +1964,7 @@
         }
       }
       if (needsFullResort) renderTables();
-      if (cachedData.ally || cachedData.enemy) { updateChains(); if (activeWarInfo) refreshWarBannerDynamic(activeWarInfo); }
+      if (cachedData.ally || cachedData.enemy) { updateChains(); if (activeWarInfo) refreshWarBannerDynamic(activeWarInfo); paintTermsBar(); }
     }
     updateClocks();
     setInterval(tickTimers, 1000);
@@ -1871,6 +2067,8 @@
       else { lockKeyInput.type = "password"; this.textContent = "Show"; }
     };
     lockForm.addEventListener("submit", function (e) { e.preventDefault(); tryUnlock(lockKeyInput.value); });
+    document.getElementById("termsText").addEventListener("input", onTermsInput);
+    document.getElementById("termsGoal").addEventListener("input", onGoalInput);
     const savedKey = loadSavedApiKey();
     if (savedKey) {
       lockKeyInput.value = savedKey;
