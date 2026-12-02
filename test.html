@@ -2274,4 +2274,184 @@
           const nameCls = isOutsider
             ? "flag-by flag-by-outsider"
             : ("flag-by" + (i === 0 ? " flag-by-latest" : ""));
-          const suffix =
+          const suffix = isOutsider ? " (outsider)" : "";
+          return '<span class="' + nameCls + '" title="' + escHtml(c.by + suffix) + '">· ' + escHtml(c.by) + " " + (c.type === "on_it" ? "⚔" : "+") + '</span>';
+        }).join("");
+        const subLineHtml = flagType
+          ? '<div class="flag-subline flag-' + flagType + '"><span class="flag-arrow">↳</span><span>' + (flagType === "med" ? "+ Medding" : "⚔ On It") + '</span>' + namesHtml + '</div>'
+          : "";
+
+        let flagElapsedHtml = "";
+        if (latest && latest.at) {
+          const elapsed = Math.max(0, now - Number(latest.at));
+          const em = Math.floor(elapsed / 60);
+          const es = elapsed % 60;
+          const eText = em > 0 ? em + "m" + (es < 10 ? "0" : "") + es + "s" : es + "s";
+          flagElapsedHtml = '<span class="flag-elapsed" data-at="' + latest.at + '">' + eText + '</span>';
+        }
+
+        return '<tr class="' + rowFlagClass + '"><td><div class="player-stack"><div class="player-cell"><button class="' + (activeAlarms[m.id] ? "alarm-btn alarm-active" : "alarm-btn") + '" onclick="toggleAlarm(\'' + m.id + '\', this)">' + (activeAlarms[m.id] ? "🔔" : "🔕") + '</button><span class="dot dot-' + m.onlineState + '"></span><a class="' + nameClass + '" href="https://www.torn.com/profiles.php?XID=' + m.id + '" target="_blank" title="' + nameTitle + '">' + m.name + '</a><span class="last-act">' + m.lastAct + '</span><button class="' + flagBtnClass + '" onclick="cycleTargetFlag(\'' + m.id + '\')" title="' + flagTitle + '">' + flagIcon + '</button></div>' + subLineHtml + '</div></td><td>' + m.level + '</td><td class="' + m.rawState + '">' + m.label + '</td><td><span class="timer ' + alertClass + '"' + dataAttrs + '>' + timerText + '</span>' + flagElapsedHtml + '</td>' + actionCell + '</tr>';
+      }).join("");
+    }
+    function renderTables() {
+      renderRoster(cachedData.ally, allyBodyEl, true);
+      renderRoster(cachedData.enemy, enemyBodyEl, false);
+      liveCountdownNodes = Array.from(document.querySelectorAll(".timer[data-until]"));
+      liveFlightNodes = Array.from(document.querySelectorAll(".timer[data-flight-start]"));
+      updateMasterButtonStates();
+    }
+    function tickTimers() {
+      if (document.hidden) return;
+      updateClocks();
+      const now = nowTctEpochSec();
+      let needsFullResort = false;
+      for (let i = 0; i < liveFlightNodes.length; i++) {
+        const el = liveFlightNodes[i];
+        el.textContent = el.dataset.flightPrefix + formatElapsedFlight(now - Number(el.dataset.flightStart));
+      }
+      document.querySelectorAll(".flag-elapsed").forEach(el => {
+        const at = Number(el.dataset.at);
+        if (!at) return;
+        const elapsed = Math.max(0, now - at);
+        const em = Math.floor(elapsed / 60);
+        const es = elapsed % 60;
+        el.textContent = em > 0 ? em + "m" + (es < 10 ? "0" : "") + es + "s" : es + "s";
+      });
+      for (let i = 0; i < liveCountdownNodes.length; i++) {
+        const el = liveCountdownNodes[i];
+        const diff = Number(el.dataset.until) - now;
+        const state = el.dataset.state;
+        if ((state === "Hospital" || state === "Jail") && diff <= 15 && diff > 0 && activeAlarms[el.dataset.id]) {
+          const stayKey = el.dataset.id + "_" + el.dataset.until;
+          if (!triggeredAlarms.has(stayKey)) { triggeredAlarms.add(stayKey); playSustainedAlarm(el.dataset.ally === "1"); }
+        }
+        if (diff <= -8) { needsFullResort = true; break; }
+        el.textContent = formatHHMMSS(diff);
+        if (diff <= 0) el.className = "timer ";
+        else if (diff <= 120) el.className = "timer timer-red-fast";
+        else if (diff <= 300) el.className = "timer timer-yellow-slow";
+        else if (diff <= 600) el.className = "timer timer-yellow-solid";
+        else el.className = state === "Hospital" ? "timer timer-hospital" : "timer ";
+        if (diff <= 20 && diff > 0) {
+          const atkBtn = el.parentElement.nextElementSibling && el.parentElement.nextElementSibling.firstElementChild;
+          if (atkBtn && !atkBtn.classList.contains("atk-ready") && isAttackReady(state, diff, el.dataset.city)) atkBtn.classList.add("atk-ready");
+        }
+      }
+      if (needsFullResort) renderTables();
+      if (cachedData.ally || cachedData.enemy) { updateChains(); if (activeWarInfo) refreshWarBannerDynamic(activeWarInfo); paintTermsBar(); }
+    }
+    updateClocks();
+    setInterval(tickTimers, 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      tickTimers();
+      if (keyInput.value.trim() && verifiedAge() >= VERIFY_MS) runVerify();
+    });
+    applyCollapseStates();
+    applyNegoCollapseState();
+    applyNegoThreatsCollapseState();
+    updateActiveTab();
+    const lockKeyInput = document.getElementById("lockKey");
+    const lockError = document.getElementById("lockError");
+    const lockForm = document.getElementById("lockForm");
+    let boardStarted = false;
+    const VERIFY_MS = 12 * 60 * 60 * 1000;
+    let verifyTimer = null;
+    function verifiedAge() {
+      const at = Number(localStorage.getItem("razers_verified_at") || 0);
+      return at ? Date.now() - at : VERIFY_MS;
+    }
+    function clearSavedKey() {
+      localStorage.removeItem("torn_pub_key");
+      localStorage.removeItem("razers_verified_at");
+      document.cookie = "torn_pub_key=; Max-Age=0; path=/; SameSite=Lax";
+    }
+    function scheduleVerify() {
+      if (verifyTimer) clearTimeout(verifyTimer);
+      verifyTimer = setTimeout(runVerify, Math.max(1000, VERIFY_MS - verifiedAge()));
+    }
+    async function readOwner(key) {
+      const data = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
+      const faction = data.faction || {};
+      const profile = data.profile || {};
+      const pName = profile.name || data.name;
+      const pId = profile.id || profile.player_id || data.id || data.player_id || 0;
+      const fId = Number(faction.id || faction.faction_id || profile.faction_id || 0);
+      const pos = String(faction.position || profile.position || "");
+      if (pName || pId || fId || pos) rememberUser(pName, pId, fId, pos);
+      return { factionId: fId, factionName: faction.name || faction.faction_name || "no faction", playerName: pName || "This key" };
+    }
+    function lockBoard(message) {
+      clearSavedKey();
+      keyInput.value = "";
+      if (apiIntervalId) { clearInterval(apiIntervalId); apiIntervalId = null; }
+      if (verifyTimer) { clearTimeout(verifyTimer); verifyTimer = null; }
+      boardStarted = false;
+      document.getElementById("app").style.display = "none";
+      document.getElementById("lockScreen").hidden = false;
+      lockError.textContent = message || "";
+    }
+    async function runVerify() {
+      const key = keyInput.value.trim();
+      if (!key) return;
+      try {
+        const who = await readOwner(key);
+        if (!OUR_FACTIONS.some(f => f.id === who.factionId)) { lockBoard(who.playerName + " is no longer in a Razer faction."); return; }
+        localStorage.setItem("razers_verified_at", String(Date.now()));
+        if (typeof selectedFactionId === "number" && who.factionId !== selectedFactionId) {
+          selectedFactionId = who.factionId;
+          sessionStorage.setItem("razers_tab", String(selectedFactionId));
+          updateActiveTab();
+        }
+        scheduleVerify();
+      } catch (err) {
+        verifyTimer = setTimeout(runVerify, 30 * 60 * 1000);
+      }
+    }
+    function openBoard(key) {
+      document.getElementById("lockScreen").hidden = true;
+      document.getElementById("app").style.display = "";
+      keyInput.value = key;
+      saveApiKey(key);
+      if (!boardStarted) { boardStarted = true; setupApiInterval(); setupFlagsInterval(); }
+      homeDetected = false;
+      updateActiveTab();
+      if (selectedFactionId === LOG_TAB_ID) loadFlagAuditLog(false);
+      else fetchAllData();
+      scheduleVerify();
+    }
+    async function tryUnlock(raw) {
+      const key = (raw || "").trim();
+      if (!/^[A-Za-z0-9]{16,32}$/.test(key)) { lockError.textContent = "Enter the 16-character public key from Torn. Not your email login."; return; }
+      lockError.textContent = "Checking…";
+      try {
+        const who = await readOwner(key);
+        if (!OUR_FACTIONS.some(f => f.id === who.factionId)) {
+          clearSavedKey();
+          lockError.textContent = who.playerName + " is in " + (who.factionId ? who.factionName : "no faction") + ". Only Razers, HellRazers, OccamsRazers, and RazerResistance can open this board.";
+          return;
+        }
+        localStorage.setItem("razers_verified_at", String(Date.now()));
+        selectedFactionId = who.factionId;
+        sessionStorage.setItem("razers_tab", String(selectedFactionId));
+        openBoard(key);
+      } catch (err) {
+        lockError.textContent = (err && err.message) ? err.message : "Could not reach Torn.";
+      }
+    }
+    document.getElementById("lockShow").onclick = function () {
+      if (lockKeyInput.type === "password") { lockKeyInput.type = "text"; this.textContent = "Hide"; }
+      else { lockKeyInput.type = "password"; this.textContent = "Show"; }
+    };
+    lockForm.addEventListener("submit", function (e) { e.preventDefault(); tryUnlock(lockKeyInput.value); });
+    document.getElementById("termsText").addEventListener("input", onTermsInput);
+    document.getElementById("termsGoal").addEventListener("input", onGoalInput);
+    const savedKey = loadSavedApiKey();
+    if (savedKey) {
+      lockKeyInput.value = savedKey;
+      if (verifiedAge() < VERIFY_MS) openBoard(savedKey);
+      else tryUnlock(savedKey);
+    }
+  </script>
+</body>
+</html>
