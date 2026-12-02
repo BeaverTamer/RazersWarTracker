@@ -122,6 +122,11 @@
     .chain-cooldown { background: #b3e5fc; color: #01579b; border-color: #4fc3f7; box-shadow: 0 0 6px rgba(179, 229, 252, 0.4); }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th { text-align: left; color: #888; font-weight: 600; padding: 4px 5px; border-bottom: 1px solid #2a2a2a; white-space: nowrap; }
+    th.sortable-th { cursor: pointer; user-select: none; transition: color 0.15s; }
+    th.sortable-th:hover { color: #fff; }
+    th.sortable-th.sort-active { color: #90caf9; }
+    .sort-ind { font-size: 0.68rem; opacity: 0.65; margin-left: 2px; font-family: monospace; }
+    th.sortable-th.sort-active .sort-ind { opacity: 1; color: #90caf9; }
     tbody tr { min-height: 26px; height: auto; }
     tbody tr:nth-child(odd) { background-color: #181818; }
     tbody tr:nth-child(even) { background-color: #202020; }
@@ -332,7 +337,15 @@
       </div>
       <div class="panel-body">
         <table>
-          <thead><tr><th>Player</th><th>Lvl</th><th>Status</th><th>Timer</th><th>Action</th></tr></thead>
+          <thead>
+            <tr>
+              <th class="sortable-th" data-side="ally" data-col="player" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
+              <th class="sortable-th sort-active" data-side="ally" data-col="status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
+              <th class="sortable-th" data-side="ally" data-col="timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="action" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
+            </tr>
+          </thead>
           <tbody id="allyBody"></tbody>
         </table>
       </div>
@@ -356,7 +369,15 @@
       </div>
       <div class="panel-body">
         <table>
-          <thead><tr><th>Player</th><th>Lvl</th><th>Status</th><th>Timer</th><th>Action</th></tr></thead>
+          <thead>
+            <tr>
+              <th class="sortable-th" data-side="enemy" data-col="player" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
+              <th class="sortable-th sort-active" data-side="enemy" data-col="status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
+              <th class="sortable-th" data-side="enemy" data-col="timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="action" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
+            </tr>
+          </thead>
           <tbody id="enemyBody"></tbody>
         </table>
       </div>
@@ -443,6 +464,10 @@
     let apiIntervalId = null;
     let reviveScanBusySide = null;
     let playerQuery = "";
+    let sortState = {
+      ally: { col: "status", dir: "asc" },
+      enemy: { col: "status", dir: "asc" }
+    };
     let liveCountdownNodes = [];
     let liveFlightNodes = [];
     let flagAuditEntries = [];
@@ -2561,7 +2586,50 @@
       if (state === "Okay" || state === "Abroad") return true;
       return (state === "Hospital" || state === "Jail") && diff <= 20;
     }
+    function compareDefaultStatus(a, b, now) {
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      if (a.tier === 1) return (a.until || 9999999999) - (b.until || 9999999999);
+      if (a.tier === 2) return (flightStarts[a.id] ? flightStarts[a.id].start : now) - (flightStarts[b.id] ? flightStarts[b.id].start : now);
+      return a.sortKey.localeCompare(b.sortKey);
+    }
+    function getTimerSortMetric(m, now) {
+      if (m.rawState === "Traveling" && flightStarts[m.id]) {
+        return Math.max(0, now - Number(flightStarts[m.id].start || now));
+      }
+      if (m.until && m.until > 0) {
+        return Math.max(0, Number(m.until) - now);
+      }
+      return Number.POSITIVE_INFINITY;
+    }
+    function updateSortHeaders(side) {
+      const st = sortState[side] || { col: "status", dir: "asc" };
+      const cols = ["player", "level", "status", "timer", "action"];
+      cols.forEach(col => {
+        const th = document.querySelector('th.sortable-th[data-side="' + side + '"][data-col="' + col + '"]');
+        const ind = document.getElementById(side + "SortInd_" + col);
+        const isActive = st.col === col;
+        if (th) th.classList.toggle("sort-active", isActive);
+        if (ind) ind.textContent = isActive ? (st.dir === "asc" ? "▾" : "▴") : "";
+      });
+    }
+    function cycleColumnSort(side, col) {
+      const cur = sortState[side] || { col: "status", dir: "asc" };
+      if (col === "status") {
+        if (cur.col === "status") {
+          sortState[side] = { col: "status", dir: cur.dir === "asc" ? "desc" : "asc" };
+        } else {
+          sortState[side] = { col: "status", dir: "asc" };
+        }
+      } else if (cur.col === col) {
+        sortState[side] = { col, dir: cur.dir === "asc" ? "desc" : "asc" };
+      } else {
+        sortState[side] = { col, dir: "asc" };
+      }
+      renderTables();
+    }
     function renderRoster(factionData, tbodyEl, isAlly) {
+      const side = isAlly ? "ally" : "enemy";
+      updateSortHeaders(side);
       if (!factionData || !factionData.members) {
         tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
         return;
@@ -2576,11 +2644,30 @@
         return m;
       });
       if (playerQuery) list = list.filter(m => (m.name || "").toLowerCase().indexOf(playerQuery) !== -1);
+      const activeSort = sortState[side] || { col: "status", dir: "asc" };
+      const mult = activeSort.dir === "desc" ? -1 : 1;
       list.sort((a, b) => {
-        if (a.tier !== b.tier) return a.tier - b.tier;
-        if (a.tier === 1) return (a.until || 9999999999) - (b.until || 9999999999);
-        if (a.tier === 2) return (flightStarts[a.id] ? flightStarts[a.id].start : now) - (flightStarts[b.id] ? flightStarts[b.id].start : now);
-        return a.sortKey.localeCompare(b.sortKey);
+        let cmp = 0;
+        if (activeSort.col === "player") {
+          cmp = String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" });
+        } else if (activeSort.col === "level") {
+          cmp = (Number(a.level) || 0) - (Number(b.level) || 0);
+        } else if (activeSort.col === "timer") {
+          const ta = getTimerSortMetric(a, now);
+          const tb = getTimerSortMetric(b, now);
+          if (ta === tb) cmp = 0;
+          else if (!Number.isFinite(ta)) cmp = 1;
+          else if (!Number.isFinite(tb)) cmp = -1;
+          else cmp = ta - tb;
+        } else if (activeSort.col === "action") {
+          const ra = isAttackReady(a.rawState, a.until > 0 ? a.until - now : 0, a.city) ? 0 : (a.rawState === "Fallen" ? 2 : 1);
+          const rb = isAttackReady(b.rawState, b.until > 0 ? b.until - now : 0, b.city) ? 0 : (b.rawState === "Fallen" ? 2 : 1);
+          cmp = ra - rb;
+        } else {
+          cmp = compareDefaultStatus(a, b, now);
+        }
+        if (cmp !== 0) return cmp * mult;
+        return compareDefaultStatus(a, b, now);
       });
       tbodyEl.innerHTML = list.map(m => {
         const diff = m.until > 0 ? m.until - now : 0;
