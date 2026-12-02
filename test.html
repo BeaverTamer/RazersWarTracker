@@ -50,6 +50,20 @@
     .terms-meta, #termsGoalReadout { color: #bbb; font-size: 0.75rem; font-family: monospace; }
     .score-stop { display: none; margin: 0 0 6px; text-align: center; font-weight: 900; letter-spacing: 0.03em; font-size: 0.92rem; color: #fff; background: #b71c1c; border-radius: 4px; padding: 6px 8px; }
     .score-stop.show { display: block; }
+    .nego-card { display: none; background: #1a1a1a; border: 1px solid #303030; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
+    .nego-card.show { display: block; }
+    .nego-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .nego-title { font-weight: 800; font-size: 0.78rem; letter-spacing: 0.04em; color: #eee; }
+    .nego-status { color: #888; font-size: 0.72rem; }
+    .nego-scout { width: 96px; height: 22px; padding: 2px 6px; }
+    .nego-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .nego-col { background: #141414; border: 1px solid #2a2a2a; border-radius: 5px; padding: 8px; min-width: 0; }
+    .nego-name { font-weight: 700; color: #fff; font-size: 0.84rem; margin-bottom: 4px; }
+    .nego-line { font-size: 0.78rem; color: #ccc; line-height: 1.45; }
+    .nego-high { color: #ffcc80; font-weight: 800; }
+    .nego-mid { color: #fff59d; font-weight: 800; }
+    .nego-low { color: #a5d6a7; font-weight: 700; }
+    .nego-note { color: #777; font-size: 0.68rem; margin-top: 6px; line-height: 1.35; }
     .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; touch-action: pan-y; }
     @media (max-width: 850px) { .board { grid-template-columns: 1fr; } }
     .panel { background: #181818; border-radius: 6px; padding: 10px; border: 1px solid #2a2a2a; overflow-x: auto; contain: content; }
@@ -148,6 +162,7 @@
       input { width: 110px; }
       .find-box { width: 82px; }
       .faction-tag { height: 20px; }
+      .nego-grid { grid-template-columns: 1fr; }
     }
     @keyframes flashYellow { 0%, 100% { background-color: rgba(253, 216, 53, 0.28); color: #fff59d; } 50% { background-color: transparent; color: #fdd835; } }
     @keyframes flashRed { 0%, 100% { background-color: rgba(229, 57, 53, 0.48); color: #ffffff; } 50% { background-color: transparent; color: #ff5252; } }
@@ -208,13 +223,23 @@
     <div class="terms-head">
       <button type="button" id="termedToggle" class="termed-pill" onclick="toggleTermed()" disabled>Not Termed</button>
       <button type="button" id="termsLockBtn" class="clear-flags-btn" style="display:none" onclick="toggleTermsLock()">Unlock</button>
-      <label class="terms-goal-inline">Score goal
+      <label class="terms-goal-inline" title="Points we need to score. Not the lead and not Torn's war target.">Score goal
         <input id="termsGoal" type="number" min="0" step="1" value="0" disabled />
       </label>
       <span id="termsGoalReadout">No score terms</span>
       <span class="terms-meta" id="termsMeta">Locked</span>
     </div>
     <textarea id="termsText" rows="1" maxlength="400" placeholder="What the terms are" disabled></textarea>
+  </div>
+  <div class="nego-card" id="negoCard">
+    <div class="nego-head">
+      <span class="nego-title">NEGOTIATION</span>
+      <input id="negoScout" class="nego-scout" type="number" min="1" step="1" placeholder="Scout ID" title="Optional faction ID. Leave blank to profile the current opponent." />
+      <button type="button" class="clear-flags-btn" onclick="loadNegotiation(true)">Refresh</button>
+      <span class="nego-status" id="negoStatus"></span>
+    </div>
+    <div class="nego-grid" id="negoGrid"></div>
+    <div class="nego-note">Heuristic from the last 10 finished ranked wars. Score goal on this page is still our points scored, not the lead. Term % is not a guarantee.</div>
   </div>
   <div class="war-banner" id="warBanner">
     <div class="war-scores-row">
@@ -382,6 +407,7 @@
       try { localStorage.setItem("razers_revive_cache", JSON.stringify(reviveCache)); } catch(e) {}
     }
 
+    // TCT is UTC+0; epoch seconds are timezone-invariant across all clients
     function nowTctEpochSec() {
       return Math.floor(Date.now() / 1000);
     }
@@ -422,11 +448,11 @@
     }
 
     function callerKey(uid, by) {
-      return String(uid) + "~" + encodeURIComponent(String(by || ""));
+      return String(uid) + "\~" + encodeURIComponent(String(by || ""));
     }
     function splitFlagKey(key) {
       const s = String(key);
-      const i = s.indexOf("~");
+      const i = s.indexOf("\~");
       if (i === -1) return { uid: s, personal: false };
       return { uid: s.slice(0, i), personal: true };
     }
@@ -505,8 +531,12 @@
       targetFlags[id] = latest;
       return latest;
     }
+    function isGlobalOwner() {
+      const n = String(currentUserName || "").replace(/[^a-z0-9]/g, "").toLowerCase();
+      return n === "beavertamer" || n === "trex";
+    }
     function isBeaverTamer() {
-      return String(currentUserName || "").replace(/\s+/g, "").toLowerCase() === "beavertamer";
+      return isGlobalOwner();
     }
     function isFactionLeaderOrCoLeader() {
       const fac = cachedData.ally;
@@ -514,15 +544,25 @@
       return currentUserId === Number(fac.leaderId) || currentUserId === Number(fac.coLeaderId);
     }
     function canMasterClear() {
-      return isBeaverTamer() || isFactionLeaderOrCoLeader();
+      return isGlobalOwner() || isFactionLeaderOrCoLeader();
     }
     function canViewFlagLog() {
-      return isBeaverTamer() || isFactionLeaderOrCoLeader();
+      return isGlobalOwner() || isFactionLeaderOrCoLeader();
+    }
+    function canSeeNegotiation() {
+      return isGlobalOwner() || isFactionLeaderOrCoLeader();
+    }
+    function updateNegoVisibility() {
+      const card = document.getElementById("negoCard");
+      if (!card) return;
+      const show = canSeeNegotiation() && selectedFactionId !== LOG_TAB_ID;
+      card.classList.toggle("show", show);
     }
     function updateMasterClearVisibility() {
       const btn = document.getElementById("masterClearBtn");
       if (btn) btn.style.display = canMasterClear() ? "inline-flex" : "none";
       if (typeof renderTermsPanel === "function") renderTermsPanel({ keepText: true, keepGoal: true });
+      if (typeof updateNegoVisibility === "function") updateNegoVisibility();
       const logBtn = tabContainer.querySelector('button[data-id="' + LOG_TAB_ID + '"]');
       if (logBtn) {
         const allowed = canViewFlagLog();
@@ -534,6 +574,313 @@
         }
       }
     }
+
+    const NEGO_LIST_TTL = 6 * 60 * 60 * 1000;
+    let negoCache = { lists: {}, reports: {} };
+    try {
+      const savedNego = JSON.parse(localStorage.getItem("razers_nego_cache") || "null");
+      if (savedNego && typeof savedNego === "object") negoCache = { lists: savedNego.lists || {}, reports: savedNego.reports || {} };
+    } catch (e) { negoCache = { lists: {}, reports: {} }; }
+    let negoFirebaseOff = false;
+    let negoBusy = false;
+    let negoRetryAt = 0;
+    function saveNegoCache() {
+      try { localStorage.setItem("razers_nego_cache", JSON.stringify(negoCache)); } catch (e) {}
+    }
+    function negoStatus(msg) {
+      const el = document.getElementById("negoStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function formatNegoDur(sec) {
+      sec = Math.max(0, Math.floor(Number(sec) || 0));
+      const h = (sec / 3600) | 0;
+      const m = ((sec % 3600) / 60) | 0;
+      return h + "h " + (m < 10 ? "0" : "") + m + "m";
+    }
+    function termWord(pct) {
+      if (pct >= 75) return "Very Likely to Term";
+      if (pct >= 55) return "Likely to Term";
+      if (pct >= 35) return "Mixed";
+      return "Unlikely to Term";
+    }
+    function termClass(pct) {
+      if (pct >= 55) return "nego-high";
+      if (pct >= 35) return "nego-mid";
+      return "nego-low";
+    }
+    function normalizeRankedWars(data) {
+      const raw = data && (data.rankedwars || data);
+      let entries = [];
+      if (Array.isArray(raw)) entries = raw;
+      else if (raw && typeof raw === "object") entries = Object.entries(raw).map(([id, w]) => Object.assign({ id: id }, w || {}));
+      return entries.map(w => {
+        const factions = [];
+        const fraw = (w && w.factions) || {};
+        if (Array.isArray(fraw)) {
+          fraw.forEach(f => factions.push({ id: Number(f.id || 0), name: String((f && f.name) || ""), score: Number((f && f.score) || 0) }));
+        } else {
+          Object.entries(fraw).forEach(([id, f]) => factions.push({ id: Number((f && f.id) || id), name: String((f && f.name) || ""), score: Number((f && f.score) || 0) }));
+        }
+        const war = (w && w.war) || {};
+        return {
+          id: String((w && (w.id || w.war_id)) || ""),
+          start: Number(war.start || w.start || 0),
+          end: Number(war.end || w.end || 0),
+          target: Number(war.target || w.target || 0),
+          winner: Number(war.winner || w.winner || 0),
+          factions: factions.filter(f => f.id)
+        };
+      }).filter(w => w.id && w.factions.length >= 2).sort((a, b) => (b.end || b.start) - (a.end || a.start));
+    }
+    function normalizeReportAttacks(data) {
+      const raw = (data && (data.rankedwarreport || data)) || {};
+      const fraw = raw.factions || {};
+      const attacks = {};
+      const list = Array.isArray(fraw) ? fraw : Object.entries(fraw).map(([id, f]) => Object.assign({ id: id }, f || {}));
+      list.forEach(f => {
+        const id = Number(f.id || 0);
+        if (id) attacks[id] = Number(f.attacks || 0);
+      });
+      return attacks;
+    }
+    function scoreOneWar(war, attacks) {
+      const hours = Math.max(0, (war.end - war.start) / 3600);
+      let durationPts = 0;
+      if (hours < 12) durationPts = 35;
+      else if (hours < 24) durationPts = 25;
+      else if (hours <= 36) durationPts = 10;
+      const winner = war.factions.find(f => f.id === war.winner) || null;
+      const loser = winner ? war.factions.find(f => f.id !== winner.id) : null;
+      let ratioPts = 0;
+      let lossRatio = null;
+      if (winner && loser && winner.score > 0) {
+        lossRatio = loser.score / winner.score;
+        if (lossRatio >= 0.3 && lossRatio <= 0.75) ratioPts = 10;
+      }
+      let roundPts = 0;
+      if ((winner && winner.score % 100 === 0) || (loser && loser.score % 100 === 0)) roundPts = 10;
+      const endDate = new Date(war.end * 1000);
+      const monday = endDate.getUTCDay() === 1 && endDate.getUTCHours() >= 8 && endDate.getUTCHours() < 18;
+      let nearDecay = false;
+      if (hours >= 24) {
+        const firstTick = war.start + 24 * 3600;
+        const n = Math.round((war.end - firstTick) / 3600);
+        const tick = firstTick + n * 3600;
+        if (Math.abs(war.end - tick) <= 2 * 3600) nearDecay = true;
+      }
+      const windowPts = (monday || nearDecay) ? 15 : 0;
+      let rpaPts = null;
+      let lowRpa = null;
+      if (attacks) {
+        const usable = war.factions.every(f => Number(attacks[f.id] || 0) > 0);
+        if (usable) {
+          const rpas = war.factions.map(f => f.score / Number(attacks[f.id]));
+          lowRpa = Math.min.apply(null, rpas);
+          if (lowRpa >= 4.5) rpaPts = 30;
+          else if (lowRpa >= 3.5) rpaPts = 15;
+          else if (lowRpa >= 3.0) rpaPts = 5;
+          else rpaPts = 0;
+        }
+      }
+      const known = durationPts + windowPts + ratioPts + roundPts + (rpaPts == null ? 0 : rpaPts);
+      const weight = rpaPts == null ? 70 : 100;
+      return {
+        pct: Math.max(0, Math.min(100, Math.round(known / weight * 100))),
+        dur: Math.max(0, war.end - war.start),
+        lossRatio: lossRatio,
+        loserScore: loser ? loser.score : 0,
+        lowRpa: lowRpa
+      };
+    }
+    function buildNegoProfile(factionId, wars) {
+      const id = Number(factionId);
+      const finished = (wars || []).filter(w => w.winner && w.end > w.start);
+      const last10 = finished.slice(0, 10);
+      const wins = last10.filter(w => w.winner === id).length;
+      const scored = last10.map(w => scoreOneWar(w, negoCache.reports[w.id]));
+      const term = scored.length ? Math.round(scored.reduce((sum, row) => sum + row.pct, 0) / scored.length) : null;
+      const avgDur = scored.length ? scored.reduce((sum, row) => sum + row.dur, 0) / scored.length : 0;
+      const lossRows = scored.filter(row => row.lossRatio != null);
+      const avgLoss = lossRows.length ? lossRows.reduce((sum, row) => sum + row.lossRatio, 0) / lossRows.length : null;
+      const avgLoserScore = lossRows.length ? Math.round(scored.filter(row => row.loserScore).reduce((sum, row) => sum + row.loserScore, 0) / lossRows.length) : 0;
+      const ownRpa = [];
+      last10.forEach(w => {
+        const attacks = negoCache.reports[w.id];
+        const me = w.factions.find(f => f.id === id);
+        if (attacks && me && Number(attacks[me.id] || 0) > 0) ownRpa.push(me.score / Number(attacks[me.id]));
+      });
+      const avgRpa = ownRpa.length ? ownRpa.reduce((sum, n) => sum + n, 0) / ownRpa.length : null;
+      const name = (last10[0] && (last10[0].factions.find(f => f.id === id) || {}).name) || "";
+      return { id: id, name: name, n: last10.length, wins: wins, losses: last10.length - wins, term: term, avgDur: avgDur, avgLoss: avgLoss, avgLoserScore: avgLoserScore, avgRpa: avgRpa, rpaN: ownRpa.length };
+    }
+    function renderNegoColumn(title, profile) {
+      if (!profile || !profile.n) {
+        return '<div class="nego-col"><div class="nego-name">' + escHtml(title) + '</div><div class="nego-line">No finished ranked wars found.</div></div>';
+      }
+      const winRate = Math.round((profile.wins / profile.n) * 100);
+      const termHtml = profile.term == null ? "n/a" : '<span class="' + termClass(profile.term) + '">' + profile.term + "% (" + termWord(profile.term) + ")</span>";
+      const rpaHtml = profile.avgRpa == null ? "n/a yet" : profile.avgRpa.toFixed(2) + " (" + profile.rpaN + " wars)";
+      const lossHtml = profile.avgLoss == null ? "n/a" : profile.avgLoserScore.toLocaleString() + " (" + Math.round(profile.avgLoss * 100) + "% of winner)";
+      return '<div class="nego-col"><div class="nego-name">' + escHtml(title) + "</div>" +
+        '<div class="nego-line">Record (last ' + profile.n + "): " + profile.wins + "W - " + profile.losses + "L (" + winRate + "%)</div>" +
+        '<div class="nego-line">Term likelihood: ' + termHtml + "</div>" +
+        '<div class="nego-line">Avg. war duration: ' + formatNegoDur(profile.avgDur) + "</div>" +
+        '<div class="nego-line">Avg. respect / hit: ' + rpaHtml + "</div>" +
+        '<div class="nego-line">Avg. losing score: ' + lossHtml + "</div></div>";
+    }
+    async function pullNegoReports() {
+      if (negoFirebaseOff) return;
+      const base = getDbBaseUrl();
+      if (!base) return;
+      try {
+        const res = await fetch(base + "/negoReports.json");
+        if (res.status === 401 || res.status === 403) { negoFirebaseOff = true; return; }
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || typeof data !== "object") return;
+        Object.entries(data).forEach(([id, row]) => {
+          if (row && row.attacks && typeof row.attacks === "object") negoCache.reports[String(id)] = row.attacks;
+        });
+        saveNegoCache();
+      } catch (e) {}
+    }
+    async function pushNegoReport(warId, attacks) {
+      if (negoFirebaseOff) return;
+      const base = getDbBaseUrl();
+      if (!base) return;
+      try {
+        const res = await fetch(base + "/negoReports/" + encodeURIComponent(String(warId)) + ".json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ attacks: attacks, at: nowTctEpochSec() })
+        });
+        if (res.status === 401 || res.status === 403) negoFirebaseOff = true;
+      } catch (e) {}
+    }
+    async function fetchRankedWarList(factionId) {
+      const key = keyInput.value.trim();
+      const q = "limit=20&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker";
+      const paths = [
+        "/v2/faction/" + factionId + "/rankedwars?" + q,
+        "/v2/faction/" + factionId + "?selections=rankedwars&" + q
+      ];
+      let lastErr = null;
+      for (let i = 0; i < paths.length; i++) {
+        try { return normalizeRankedWars(await fetchTornApi(paths[i])); }
+        catch (err) { lastErr = err; }
+      }
+      throw lastErr || new Error("Ranked war history failed");
+    }
+    async function fetchWarReport(warId) {
+      const cached = negoCache.reports[String(warId)];
+      if (cached) return cached;
+      const key = keyInput.value.trim();
+      const q = "key=" + encodeURIComponent(key) + "&comment=RazersWarTracker";
+      const paths = [
+        "/v2/torn/" + warId + "/rankedwarreport?" + q,
+        "/v2/torn/" + warId + "?selections=rankedwarreport&" + q
+      ];
+      let data = null;
+      let lastErr = null;
+      for (let i = 0; i < paths.length; i++) {
+        try { data = await fetchTornApi(paths[i]); break; }
+        catch (err) { lastErr = err; }
+      }
+      if (!data) throw lastErr || new Error("War report failed");
+      const attacks = normalizeReportAttacks(data);
+      negoCache.reports[String(warId)] = attacks;
+      saveNegoCache();
+      pushNegoReport(warId, attacks);
+      return attacks;
+    }
+    async function ensureFactionWars(factionId, force) {
+      const key = String(factionId);
+      const prev = negoCache.lists[key];
+      if (!force && prev && (Date.now() - Number(prev.at || 0)) < NEGO_LIST_TTL && Array.isArray(prev.wars)) return prev.wars;
+      const wars = await fetchRankedWarList(factionId);
+      negoCache.lists[key] = { at: Date.now(), wars: wars };
+      saveNegoCache();
+      return wars;
+    }
+    async function ensureRecentReports(wars) {
+      const finished = (wars || []).filter(w => w.winner && w.end > w.start).slice(0, 5);
+      for (let i = 0; i < finished.length; i++) {
+        if (negoCache.reports[finished[i].id]) continue;
+        try { await fetchWarReport(finished[i].id); }
+        catch (e) {}
+        if (i < finished.length - 1) await sleepMs(250);
+      }
+    }
+    function paintNegotiation(slots) {
+      const grid = document.getElementById("negoGrid");
+      if (!grid) return;
+      grid.innerHTML = slots.map(slot => renderNegoColumn(slot.title, slot.profile)).join("");
+    }
+    async function loadNegotiation(force) {
+      updateNegoVisibility();
+      if (!canSeeNegotiation() || selectedFactionId === LOG_TAB_ID) return;
+      const key = keyInput.value.trim();
+      if (!key) { negoStatus("Unlock the board first."); return; }
+      const allyId = Number((cachedData.ally && cachedData.ally.ID) || 0);
+      const scout = Number((document.getElementById("negoScout") || {}).value || 0);
+      const enemyId = scout || Number((cachedData.enemy && cachedData.enemy.ID) || 0);
+      if (!allyId && !enemyId) { negoStatus("No faction loaded."); return; }
+      const fresh = id => {
+        const row = id && negoCache.lists[String(id)];
+        return !!(row && Array.isArray(row.wars) && (Date.now() - Number(row.at || 0)) < NEGO_LIST_TTL);
+      };
+      const paintCached = () => {
+        const slots = [];
+        if (allyId && negoCache.lists[String(allyId)]) {
+          const profile = buildNegoProfile(allyId, negoCache.lists[String(allyId)].wars);
+          profile.name = (cachedData.ally && cachedData.ally.name) || profile.name || "Us";
+          slots.push({ title: profile.name, profile: profile });
+        }
+        if (enemyId && enemyId !== allyId && negoCache.lists[String(enemyId)]) {
+          const profile = buildNegoProfile(enemyId, negoCache.lists[String(enemyId)].wars);
+          profile.name = (!scout && cachedData.enemy && cachedData.enemy.name) || profile.name || ("Faction " + enemyId);
+          slots.push({ title: profile.name, profile: profile });
+        }
+        if (slots.length) paintNegotiation(slots);
+      };
+      if (!force && fresh(allyId) && (!enemyId || fresh(enemyId))) {
+        paintCached();
+        negoStatus("Cached");
+        return;
+      }
+      if (!force && Date.now() < negoRetryAt) { paintCached(); return; }
+      if (negoBusy) return;
+      negoBusy = true;
+      negoStatus(force ? "Refreshing…" : "Reading ranked wars…");
+      try {
+        await pullNegoReports();
+        const slots = [];
+        if (allyId) {
+          const wars = await ensureFactionWars(allyId, force);
+          await ensureRecentReports(wars);
+          const profile = buildNegoProfile(allyId, wars);
+          profile.name = (cachedData.ally && cachedData.ally.name) || profile.name || "Us";
+          slots.push({ title: profile.name, profile: profile });
+        }
+        if (enemyId && enemyId !== allyId) {
+          const wars = await ensureFactionWars(enemyId, force);
+          await ensureRecentReports(wars);
+          const profile = buildNegoProfile(enemyId, wars);
+          profile.name = (!scout && cachedData.enemy && cachedData.enemy.name) || profile.name || ("Faction " + enemyId);
+          slots.push({ title: profile.name, profile: profile });
+        }
+        paintNegotiation(slots);
+        negoRetryAt = 0;
+        negoStatus("Updated " + new Date().toLocaleTimeString());
+      } catch (err) {
+        negoRetryAt = Date.now() + 10 * 60 * 1000;
+        paintCached();
+        negoStatus("Negotiation error: " + (err && err.message ? err.message : "API error"));
+      } finally {
+        negoBusy = false;
+      }
+    }
+
     function rememberUser(name, id, factionId) {
       if (name) {
         currentUserName = String(name);
@@ -588,7 +935,7 @@
         return;
       }
       const pct = (score / goal) * 100;
-      readout.textContent = score.toLocaleString() + " / " + goal.toLocaleString() + " (" + Math.floor(pct) + "%)";
+      readout.textContent = "Our score " + score.toLocaleString() + " / " + goal.toLocaleString() + " (" + Math.floor(pct) + "%)";
       if (!warTerms.termed || !bar) return;
       if (pct >= 100) {
         if (stop && document.getElementById("warBanner").style.display !== "none") stop.classList.add("show");
@@ -1443,6 +1790,7 @@
         const hadPriorState = Object.prototype.hasOwnProperty.call(lastKnownStates, prevKey);
         if (state === "Traveling") {
           const route = m.label;
+          // Only mark exact if we observed a non-traveling -> traveling transition on this client
           const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling");
           const existing = flightStarts[id];
 
@@ -1797,6 +2145,7 @@
         if (!statusBarEl.textContent.startsWith("War ended") && !statusBarEl.textContent.startsWith("Terms sync")) {
           statusBarEl.textContent = "Live • " + (currentRefreshInterval / 1000) + "s sync (3 calls) • Updated " + new Date().toLocaleTimeString();
         }
+        loadNegotiation(false);
       } catch (err) {
         statusBarEl.textContent = "Torn API Error: " + err.message;
       }
@@ -1867,7 +2216,7 @@
         let timerText = "-", alertClass = "", dataAttrs = "";
         if (m.rawState === "Traveling" && flightStarts[m.id]) {
           const fInfo = flightStarts[m.id];
-          const prefix = fInfo.exact ? "+" : "~+";
+          const prefix = fInfo.exact ? "+" : "\~+";
           timerText = prefix + formatElapsedFlight(Math.max(0, now - fInfo.start));
           alertClass = fInfo.exact ? "timer-flight-exact" : "timer-flight-approx";
           dataAttrs = ' data-flight-start="' + fInfo.start + '" data-flight-prefix="' + prefix + '" data-id="' + m.id + '" data-ally="' + (isAlly ? "1" : "0") + '"';
