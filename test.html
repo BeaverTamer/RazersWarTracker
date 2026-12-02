@@ -68,13 +68,13 @@
     .nego-metric-label { font-size: 0.68rem; color: #90a4ae; text-transform: uppercase; letter-spacing: 0.03em; }
     .nego-metric-val { font-size: 0.88rem; font-weight: 700; color: #eceff1; font-family: monospace; margin-top: 2px; }
     .nego-metric-sub { font-size: 0.7rem; color: #78909c; margin-top: 2px; }
-    .nego-threats-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .nego-threats-title { font-size: 0.76rem; font-weight: 700; color: #90caf9; display: flex; align-items: center; gap: 6px; }
-    .nego-threats-section.collapsed .nego-threats-grid { display: none; }
-    .nego-threats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
-    .nego-threat-card { background: #13161b; border: 1px solid #262d38; border-left: 3px solid #ef5350; border-radius: 5px; padding: 7px 10px; font-size: 0.78rem; }
+    .nego-ffs-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding-top: 6px; border-top: 1px solid #262d38; }
+    .nego-ffs-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .nego-ffs-controls input { width: 165px; padding: 4px 8px; font-size: 0.76rem; }
+    .nego-top3-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+    .nego-threat-card { background: #13161b; border: 1px solid #262d38; border-left: 3px solid #42a5f5; border-radius: 5px; padding: 7px 10px; font-size: 0.78rem; }
     .nego-threat-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; }
-    .nego-threat-rank { font-family: monospace; font-size: 0.72rem; color: #ff8a80; }
+    .nego-threat-rank { font-family: monospace; font-size: 0.72rem; color: #90caf9; }
     .nego-threat-meta { font-size: 0.72rem; color: #90a4ae; font-family: monospace; margin-top: 3px; }
     .nego-note { font-size: 0.72rem; color: #8fa1b3; margin-top: 7px; }
 
@@ -255,7 +255,7 @@
         <span class="nego-pill nego-pill-med" id="negoTermBadge">Term Likelihood: --</span>
       </div>
       <div class="nego-actions">
-        <button type="button" class="nego-btn" id="negoScoutBtn" onclick="refreshNegotiationProfile(true)">Scout Opponent</button>
+        <button type="button" class="nego-btn" id="negoScoutBtn" onclick="refreshNegotiationProfile(false)">Refresh War History</button>
         <button type="button" class="nego-btn" id="negoCollapseBtn" onclick="toggleNegoCollapse()">[-]</button>
       </div>
     </div>
@@ -278,20 +278,17 @@
         </div>
       </div>
 
-      <div class="nego-threats-section" id="negoThreatsSection">
-        <div class="nego-threats-bar">
-          <div class="nego-threats-title">
-            <button type="button" class="collapse-btn" id="negoThreatsToggleBtn" onclick="toggleNegoThreatsCollapse()">[-]</button>
-            <span>Top 3 Enemy Roster Threats</span>
-          </div>
-          <span id="negoScoutStatus" style="color:#8fa1b3;font-size:0.72rem;font-weight:500;">Ready</span>
+      <div class="nego-ffs-bar">
+        <div class="nego-ffs-controls">
+          <input type="password" id="ffsLimitedKey" autocomplete="off" placeholder="Optional Limited Key (FFScouter)" />
+          <button type="button" class="toggle-btn" id="ffsKeyShowBtn" onclick="toggleFfsKeyVisibility()">Show</button>
+          <button type="button" class="nego-btn" id="ffsScoutTop3Btn" onclick="scoutTop3ViaFfscouter()">Top 3 via FFScouter</button>
         </div>
-        <div class="nego-threats-grid" id="negoTop3Grid">
-          <div class="nego-threat-card" style="color:#888;">No opponent roster available to rank threats.</div>
-        </div>
+        <span id="negoScoutStatus" style="color:#8fa1b3;font-size:0.72rem;font-weight:500;">Public key only for war stats; Limited key optional for FFScouter Top 3.</span>
       </div>
+      <div class="nego-top3-grid" id="negoTop3Grid" style="display:none;"></div>
 
-      <div class="nego-note" id="negoNote">Uses Public Torn API (/v2/faction/{id}/rankedwars). Ranked war decay starts after 24h; war history signals are estimates—not a guarantee of war outcome or terms.</div>
+      <div class="nego-note" id="negoNote">War metrics use Public Torn API (/v2/faction/{id}/rankedwars). Limited key stays local in your browser if you opt into FFScouter Top 3 lookup.</div>
     </div>
   </div>
 
@@ -421,9 +418,9 @@
     let liveFlightNodes = [];
     let flagAuditEntries = [];
     let negoCollapsed = localStorage.getItem("razers_nego_collapsed") === "true";
-    let negoThreatsCollapsed = localStorage.getItem("razers_nego_threats_collapsed") === "true";
     let lastNegoEnemyId = 0;
     let negoBusy = false;
+    let ffsBusy = false;
     const triggeredAlarms = new Set();
     let activeAlarms = {};
     try { activeAlarms = JSON.parse(localStorage.getItem("razers_alarms") || "{}"); } catch(e) { activeAlarms = {}; }
@@ -664,8 +661,26 @@
     }
 
     /* =========================================================================
-       NEGOTIATION PROFILE CARD + MULTI-DAY TERM MODEL + COLLAPSIBLE TOP 3 ROSTER
+       NEGOTIATION PROFILE CARD + MULTI-DAY TERM MODEL + FFScouter TOP 3
        ========================================================================= */
+    function initFfsLimitedKeyInput() {
+      const el = document.getElementById("ffsLimitedKey");
+      if (!el) return;
+      const saved = localStorage.getItem("razers_ffs_limited_key") || "";
+      if (saved && !el.value) el.value = saved;
+      el.addEventListener("input", () => {
+        const v = el.value.trim();
+        if (v) localStorage.setItem("razers_ffs_limited_key", v);
+        else localStorage.removeItem("razers_ffs_limited_key");
+      });
+    }
+    function toggleFfsKeyVisibility() {
+      const el = document.getElementById("ffsLimitedKey");
+      const btn = document.getElementById("ffsKeyShowBtn");
+      if (!el || !btn) return;
+      if (el.type === "password") { el.type = "text"; btn.textContent = "Hide"; }
+      else { el.type = "password"; btn.textContent = "Show"; }
+    }
     function toggleNegoCollapse() {
       negoCollapsed = !negoCollapsed;
       localStorage.setItem("razers_nego_collapsed", String(negoCollapsed));
@@ -680,23 +695,6 @@
         btn.textContent = "[+]";
       } else {
         card.classList.remove("collapsed");
-        btn.textContent = "[-]";
-      }
-    }
-    function toggleNegoThreatsCollapse() {
-      negoThreatsCollapsed = !negoThreatsCollapsed;
-      localStorage.setItem("razers_nego_threats_collapsed", String(negoThreatsCollapsed));
-      applyNegoThreatsCollapseState();
-    }
-    function applyNegoThreatsCollapseState() {
-      const sec = document.getElementById("negoThreatsSection");
-      const btn = document.getElementById("negoThreatsToggleBtn");
-      if (!sec || !btn) return;
-      if (negoThreatsCollapsed) {
-        sec.classList.add("collapsed");
-        btn.textContent = "[+]";
-      } else {
-        sec.classList.remove("collapsed");
         btn.textContent = "[-]";
       }
     }
@@ -727,13 +725,20 @@
       const m = totalMins % 60;
       return h + "h " + m + "m";
     }
+    function formatStatCompact(val) {
+      const n = Number(val || 0);
+      if (!n || Number.isNaN(n)) return "--";
+      if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+      return String(Math.round(n));
+    }
     function scoreSingleWarForTerm(warObj, oppId) {
       const start = Number(warObj.start || (warObj.war && warObj.war.start) || 0);
       const end = Number(warObj.end || (warObj.war && warObj.war.end) || 0);
       const durationSec = (end > start && start > 0) ? (end - start) : 0;
       const durationHours = durationSec / 3600;
 
-      // Multi-day / decay-window duration (up to 40 pts): decay starts after 24h; 1–5d wars often reflect decay/terms
       let durPts = 0;
       if (durationSec > 0) {
         if (durationHours >= 24 && durationHours <= 123) durPts = 40;
@@ -749,7 +754,6 @@
       const oppScore = Number(oppFac.score || 0);
       const otherScore = Number(otherFac.score || 0);
 
-      // Coordinated / non-blowout score ratio (up to 25 pts)
       let ratioPts = 0;
       let loseRatio = null;
       const highScore = Math.max(oppScore, otherScore);
@@ -770,18 +774,18 @@
         wonByOpp
       };
     }
-    async function loadCachedTop3Scout(oppId) {
+    async function loadCachedFfscouterTop3(oppId) {
       const base = getDbBaseUrl();
       if (!base || !oppId) return null;
       try {
         const res = await fetch(base + "/negoScouts/" + encodeURIComponent(String(oppId)) + ".json");
         if (!res.ok) return null;
         const data = await res.json();
-        if (data && data.top3 && Array.isArray(data.top3) && data.top3.length) return data;
+        if (data && Array.isArray(data.top3) && data.top3.length) return data;
       } catch (e) {}
       return null;
     }
-    async function saveTop3Scout(oppId, top3, oppName) {
+    async function saveFfscouterTop3(oppId, oppName, top3) {
       const base = getDbBaseUrl();
       if (!base || !oppId) return;
       try {
@@ -791,52 +795,141 @@
           body: JSON.stringify({
             oppId: Number(oppId),
             oppName: String(oppName || ""),
+            source: "ffscouter",
             top3: top3,
             at: nowTctEpochSec()
           })
         });
       } catch (e) {}
     }
-    function rankTop3RosterThreats(roster) {
-      if (!Array.isArray(roster) || !roster.length) return [];
-      const scored = roster.map(m => {
-        const onPts = m.onlineState === "Online" ? 250 : (m.onlineState === "Idle" ? 100 : 0);
-        const statePts = m.rawState === "Fallen" ? -500 : (m.rawState === "Okay" || m.rawState === "Abroad" ? 40 : 0);
-        const lvl = Number(m.level || 0);
-        return {
-          id: String(m.id),
-          name: m.name,
-          level: lvl,
-          onlineState: m.onlineState || "Offline",
-          statusLabel: m.label || m.rawState || "",
-          threatScore: (lvl * 10) + onPts + statePts
-        };
-      });
-      scored.sort((a, b) => b.threatScore - a.threatScore);
-      return scored.slice(0, 3);
-    }
-    function renderTop3Grid(top3List, statusText) {
+    function renderFfscouterTop3(top3List, statusText) {
       const grid = document.getElementById("negoTop3Grid");
       const statusEl = document.getElementById("negoScoutStatus");
       if (statusEl && statusText) statusEl.textContent = statusText;
       if (!grid) return;
       if (!Array.isArray(top3List) || !top3List.length) {
-        grid.innerHTML = '<div class="nego-threat-card" style="color:#888;">No opponent roster available to rank threats.</div>';
+        grid.style.display = "none";
+        grid.innerHTML = "";
         return;
       }
+      grid.style.display = "grid";
       grid.innerHTML = top3List.map((p, idx) => {
-        const statusInfo = p.statusLabel ? escHtml(p.statusLabel) : escHtml(p.onlineState || "");
+        const statLabel = p.estStats ? ("Est: " + formatStatCompact(p.estStats)) : "";
+        const ffLabel = p.ff ? ("FF: " + Number(p.ff).toFixed(2)) : "";
+        const metaParts = [statLabel, ffLabel, p.level ? ("Lv " + Number(p.level)) : ""].filter(Boolean);
         return '<div class="nego-threat-card">' +
           '<div class="nego-threat-top">' +
             '<span class="nego-threat-rank">#' + (idx + 1) + '</span>' +
             '<a class="player-link" href="https://www.torn.com/profiles.php?XID=' + escHtml(p.id) + '" target="_blank">' + escHtml(p.name) + '</a>' +
-            '<span style="color:#90a4ae;font-family:monospace;font-size:0.72rem;">Lv ' + Number(p.level || 0) + '</span>' +
+            '<span style="color:#90caf9;font-family:monospace;font-size:0.74rem;">' + escHtml(metaParts[0] || "") + '</span>' +
           '</div>' +
-          '<div class="nego-threat-meta">' + escHtml(p.onlineState || "Offline") + (statusInfo ? ' · ' + statusInfo : '') + '</div>' +
+          '<div class="nego-threat-meta">' + escHtml(metaParts.slice(1).join(" · ") || "FFScouter match") + '</div>' +
         '</div>';
       }).join("");
     }
-    async function refreshNegotiationProfile(forceScanStats) {
+    async function queryFfscouterEstimates(limitedKey, memberIds) {
+      const idsParam = encodeURIComponent(memberIds.join(","));
+      const keyParam = encodeURIComponent(limitedKey);
+      const candidateUrls = [
+        "https://ffscouter.com/api/v1/stats?key=" + keyParam + "&ids=" + idsParam,
+        "https://www.ffscouter.com/api/v1/stats?key=" + keyParam + "&ids=" + idsParam
+      ];
+      let lastErr = null;
+      for (const url of candidateUrls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("FFScouter HTTP " + res.status);
+          const data = await res.json();
+          if (data && data.error) throw new Error(typeof data.error === "string" ? data.error : (data.error.error || "FFScouter error"));
+          return data;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("Could not reach FFScouter API");
+    }
+    function extractFfscouterTop3(rawData, roster) {
+      const byId = new Map((roster || []).map(m => [String(m.id), m]));
+      const entries = [];
+      const sourceObj = (rawData && typeof rawData === "object" && !Array.isArray(rawData) && rawData.data && typeof rawData.data === "object")
+        ? rawData.data
+        : rawData;
+
+      if (Array.isArray(sourceObj)) {
+        sourceObj.forEach(item => {
+          if (!item || typeof item !== "object") return;
+          const uid = String(item.player_id ?? item.user_id ?? item.id ?? "");
+          if (!uid) return;
+          const mem = byId.get(uid);
+          const estStats = Number(item.bs_estimate ?? item.stats_estimate ?? item.battle_stats ?? item.estimate ?? 0);
+          const ff = Number(item.fair_fight ?? item.ff ?? 0);
+          entries.push({
+            id: uid,
+            name: (mem && mem.name) || item.name || ("ID " + uid),
+            level: (mem && mem.level) || Number(item.level || 0),
+            estStats: estStats,
+            ff: ff
+          });
+        });
+      } else if (sourceObj && typeof sourceObj === "object") {
+        Object.entries(sourceObj).forEach(([uidKey, item]) => {
+          if (!item || typeof item !== "object") return;
+          const uid = String(item.player_id ?? item.user_id ?? item.id ?? uidKey);
+          const mem = byId.get(uid);
+          const estStats = Number(item.bs_estimate ?? item.stats_estimate ?? item.battle_stats ?? item.estimate ?? 0);
+          const ff = Number(item.fair_fight ?? item.ff ?? 0);
+          entries.push({
+            id: uid,
+            name: (mem && mem.name) || item.name || ("ID " + uid),
+            level: (mem && mem.level) || Number(item.level || 0),
+            estStats: estStats,
+            ff: ff
+          });
+        });
+      }
+
+      entries.sort((a, b) => {
+        if (b.estStats !== a.estStats) return b.estStats - a.estStats;
+        return b.ff - a.ff;
+      });
+      return entries.slice(0, 3);
+    }
+    async function scoutTop3ViaFfscouter() {
+      if (ffsBusy) return;
+      const oppId = getTargetOpponentId();
+      if (!oppId) return;
+      const keyInputEl = document.getElementById("ffsLimitedKey");
+      const limitedKey = ((keyInputEl && keyInputEl.value) || localStorage.getItem("razers_ffs_limited_key") || "").trim();
+      if (!limitedKey) {
+        renderFfscouterTop3([], "Enter a Limited Torn API key to pull FFScouter Top 3.");
+        return;
+      }
+      localStorage.setItem("razers_ffs_limited_key", limitedKey);
+      const roster = (cachedData.enemy && Array.isArray(cachedData.enemy.members)) ? cachedData.enemy.members : [];
+      if (!roster.length) {
+        renderFfscouterTop3([], "Load the opponent roster first before scouting Top 3.");
+        return;
+      }
+      ffsBusy = true;
+      renderFfscouterTop3([], "Querying FFScouter for " + roster.length + " targets...");
+      try {
+        const ids = roster.map(m => String(m.id));
+        const raw = await queryFfscouterEstimates(limitedKey, ids);
+        const top3 = extractFfscouterTop3(raw, roster);
+        if (!top3.length) {
+          renderFfscouterTop3([], "FFScouter returned no matching estimates for this roster.");
+          return;
+        }
+        const enemyName = (cachedData.enemy && cachedData.enemy.name) || (activeWarInfo && activeWarInfo.enemyName) || ("Faction " + oppId);
+        await saveFfscouterTop3(oppId, enemyName, top3);
+        renderFfscouterTop3(top3, "FFScouter Top 3 updated " + new Date().toLocaleTimeString());
+      } catch (err) {
+        renderFfscouterTop3([], "FFScouter lookup failed: " + (err && err.message ? err.message : "Network/API error"));
+      } finally {
+        ffsBusy = false;
+      }
+    }
+    async function refreshNegotiationProfile() {
       if (!canViewNegotiationCard()) {
         syncNegotiationCardVisibility();
         return;
@@ -871,7 +964,6 @@
         const totalWars = scoredWars.length;
         const winRatePct = totalWars > 0 ? Math.round((wins / totalWars) * 100) : 0;
 
-        // Win-rate signal (up to 35 pts): balanced ~50% win records often align with agreed terms/splits
         let winPts = 0;
         if (totalWars > 0) {
           if (winRatePct >= 40 && winRatePct <= 60) winPts = 35;
@@ -905,21 +997,14 @@
         badgeEl.textContent = "Term Likelihood: " + termPct + "% (" + labelText + ")";
         badgeEl.className = "nego-pill " + (termPct >= 60 ? "nego-pill-high" : (termPct >= 35 ? "nego-pill-med" : "nego-pill-low"));
 
-        const roster = (cachedData.enemy && Array.isArray(cachedData.enemy.members)) ? cachedData.enemy.members : [];
-        if (roster.length) {
-          const top3 = rankTop3RosterThreats(roster);
-          if (forceScanStats) await saveTop3Scout(oppId, top3, enemyName);
-          renderTop3Grid(top3, "Updated " + new Date().toLocaleTimeString());
+        const cachedTop3 = await loadCachedFfscouterTop3(oppId);
+        if (cachedTop3 && Array.isArray(cachedTop3.top3) && cachedTop3.top3.length) {
+          renderFfscouterTop3(cachedTop3.top3, "FFScouter Top 3 cached (" + new Date(cachedTop3.at * 1000).toLocaleTimeString() + ")");
         } else {
-          const cachedScout = await loadCachedTop3Scout(oppId);
-          if (cachedScout) {
-            renderTop3Grid(cachedScout.top3, "Cached (" + new Date(cachedScout.at * 1000).toLocaleTimeString() + ")");
-          } else {
-            renderTop3Grid([], "No enemy roster loaded");
-          }
+          renderFfscouterTop3([], "Enter a Limited key to pull FFScouter Top 3.");
         }
       } catch (err) {
-        if (statusEl) statusEl.textContent = "Scout error: " + (err && err.message ? err.message : "API error");
+        if (statusEl) statusEl.textContent = "War history error: " + (err && err.message ? err.message : "API error");
       } finally {
         negoBusy = false;
       }
@@ -2349,7 +2434,7 @@
     });
     applyCollapseStates();
     applyNegoCollapseState();
-    applyNegoThreatsCollapseState();
+    initFfsLimitedKeyInput();
     updateActiveTab();
     const lockKeyInput = document.getElementById("lockKey");
     const lockError = document.getElementById("lockError");
