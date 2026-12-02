@@ -68,13 +68,14 @@
     .nego-metric-label { font-size: 0.68rem; color: #90a4ae; text-transform: uppercase; letter-spacing: 0.03em; }
     .nego-metric-val { font-size: 0.88rem; font-weight: 700; color: #eceff1; font-family: monospace; margin-top: 2px; }
     .nego-metric-sub { font-size: 0.7rem; color: #78909c; margin-top: 2px; }
-    .nego-threats-title { font-size: 0.76rem; font-weight: 700; color: #90caf9; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .nego-threats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
-    .nego-threat-card { background: #13161b; border: 1px solid #262d38; border-left: 3px solid #ef5350; border-radius: 5px; padding: 8px 10px; font-size: 0.78rem; }
-    .nego-threat-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 700; }
+    .nego-threats-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .nego-threats-title { font-size: 0.76rem; font-weight: 700; color: #90caf9; display: flex; align-items: center; gap: 6px; }
+    .nego-threats-section.collapsed .nego-threats-grid { display: none; }
+    .nego-threats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+    .nego-threat-card { background: #13161b; border: 1px solid #262d38; border-left: 3px solid #ef5350; border-radius: 5px; padding: 7px 10px; font-size: 0.78rem; }
+    .nego-threat-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; }
     .nego-threat-rank { font-family: monospace; font-size: 0.72rem; color: #ff8a80; }
-    .nego-threat-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 0.72rem; color: #cfd8dc; font-family: monospace; }
-    .nego-threat-stats span.lbl { color: #888; font-family: system-ui, -apple-system, sans-serif; }
+    .nego-threat-meta { font-size: 0.72rem; color: #90a4ae; font-family: monospace; margin-top: 3px; }
     .nego-note { font-size: 0.72rem; color: #8fa1b3; margin-top: 7px; }
 
     .score-stop { display: none; margin: 0 0 6px; text-align: center; font-weight: 900; letter-spacing: 0.03em; font-size: 0.92rem; color: #fff; background: #b71c1c; border-radius: 4px; padding: 6px 8px; }
@@ -268,12 +269,12 @@
         <div class="nego-metric">
           <div class="nego-metric-label">Avg. Duration</div>
           <div class="nego-metric-val" id="negoAvgDur">--</div>
-          <div class="nego-metric-sub" id="negoMondayHit">Monday TCT finish: --</div>
+          <div class="nego-metric-sub" id="negoDurationHint">Pace signal</div>
         </div>
         <div class="nego-metric">
           <div class="nego-metric-label">Avg. Respect / Hit</div>
           <div class="nego-metric-val" id="negoAvgRpa">--</div>
-          <div class="nego-metric-sub" id="negoRoundPct">Round-score wars: --</div>
+          <div class="nego-metric-sub" id="negoRpaHint">From war reports</div>
         </div>
         <div class="nego-metric">
           <div class="nego-metric-label">Avg. Losing Score</div>
@@ -281,14 +282,21 @@
           <div class="nego-metric-sub" id="negoWarsSampled">0 wars scored</div>
         </div>
       </div>
-      <div class="nego-threats-title">
-        <span>Top 3 Enemy Threats (Public Stats)</span>
-        <span id="negoScoutStatus" style="color:#8fa1b3;font-weight:500;">Ready</span>
+
+      <div class="nego-threats-section" id="negoThreatsSection">
+        <div class="nego-threats-bar">
+          <div class="nego-threats-title">
+            <button type="button" class="collapse-btn" id="negoThreatsToggleBtn" onclick="toggleNegoThreatsCollapse()">[-]</button>
+            <span>Top 3 Enemy Roster Threats</span>
+          </div>
+          <span id="negoScoutStatus" style="color:#8fa1b3;font-size:0.72rem;font-weight:500;">Ready</span>
+        </div>
+        <div class="nego-threats-grid" id="negoTop3Grid">
+          <div class="nego-threat-card" style="color:#888;">No opponent roster available to rank threats.</div>
+        </div>
       </div>
-      <div class="nego-threats-grid" id="negoTop3Grid">
-        <div class="nego-threat-card" style="color:#888;">Click "Scout Opponent" or load an active war to rank top 3 enemy threats.</div>
-      </div>
-      <div class="nego-note" id="negoNote">Uses Public Torn API (/v2/faction/{id}/rankedwars, /rankedwarreport, and /v2/user/{id}/personalstats). Est. Battle Stats are public stat-gain approximations.</div>
+
+      <div class="nego-note" id="negoNote">Uses Public Torn API (/v2/faction/{id}/rankedwars &amp; /rankedwarreport). Heuristic signals are rough estimates—not a guarantee of war outcome or terms.</div>
     </div>
   </div>
 
@@ -418,6 +426,7 @@
     let liveFlightNodes = [];
     let flagAuditEntries = [];
     let negoCollapsed = localStorage.getItem("razers_nego_collapsed") === "true";
+    let negoThreatsCollapsed = localStorage.getItem("razers_nego_threats_collapsed") === "true";
     let lastNegoEnemyId = 0;
     let negoBusy = false;
     const triggeredAlarms = new Set();
@@ -660,7 +669,7 @@
     }
 
     /* =========================================================================
-       NEGOTIATION PROFILE CARD + TERM HEURISTIC + TOP 3 ENEMY THREAT SCANNER
+       NEGOTIATION PROFILE CARD + TERM HEURISTIC + COLLAPSIBLE TOP 3 ROSTER
        ========================================================================= */
     function toggleNegoCollapse() {
       negoCollapsed = !negoCollapsed;
@@ -676,6 +685,23 @@
         btn.textContent = "[+]";
       } else {
         card.classList.remove("collapsed");
+        btn.textContent = "[-]";
+      }
+    }
+    function toggleNegoThreatsCollapse() {
+      negoThreatsCollapsed = !negoThreatsCollapsed;
+      localStorage.setItem("razers_nego_threats_collapsed", String(negoThreatsCollapsed));
+      applyNegoThreatsCollapseState();
+    }
+    function applyNegoThreatsCollapseState() {
+      const sec = document.getElementById("negoThreatsSection");
+      const btn = document.getElementById("negoThreatsToggleBtn");
+      if (!sec || !btn) return;
+      if (negoThreatsCollapsed) {
+        sec.classList.add("collapsed");
+        btn.textContent = "[+]";
+      } else {
+        sec.classList.remove("collapsed");
         btn.textContent = "[-]";
       }
     }
@@ -712,12 +738,12 @@
       const durationSec = (end > start && start > 0) ? (end - start) : 0;
       const durationHours = durationSec / 3600;
 
-      // Signal A: War Duration (35 pts)
+      // Pace signal (up to 45 pts): shorter/quicker war wraps often indicate agreed targets or terms
       let durPts = 0;
       if (durationSec > 0) {
-        if (durationHours < 12) durPts = 35;
-        else if (durationHours <= 24) durPts = 25;
-        else if (durationHours <= 36) durPts = 10;
+        if (durationHours < 14) durPts = 45;
+        else if (durationHours <= 24) durPts = 32;
+        else if (durationHours <= 36) durPts = 18;
       }
 
       const factionsArr = Array.isArray(warObj.factions)
@@ -728,7 +754,7 @@
       const oppScore = Number(oppFac.score || 0);
       const otherScore = Number(otherFac.score || 0);
 
-      // Signal B: Respect Per Attack (30 pts) using warreport attacks if available
+      // Respect per attack signal (up to 35 pts)
       let rpaPts = 0;
       let rpaValue = null;
       if (warReport) {
@@ -737,53 +763,34 @@
           : Object.values(warReport.factions || {});
         const repOpp = repFactions.find(f => Number(f.id) === Number(oppId));
         const repOther = repFactions.find(f => Number(f.id) !== Number(oppId));
-        const oppAtk = Number((repOpp && (repOpp.attacks ?? repOpp.hits)) || 0);
-        const otherAtk = Number((repOther && (repOther.attacks ?? repOther.hits)) || 0);
+        const oppAtk = Number((repOpp && (repOpp.attacks ?? repOpp.hits ?? repOpp.total_attacks)) || 0);
+        const otherAtk = Number((repOther && (repOther.attacks ?? repOther.hits ?? repOther.total_attacks)) || 0);
         const oppRpa = oppAtk > 0 ? oppScore / oppAtk : 0;
         const otherRpa = otherAtk > 0 ? otherScore / otherAtk : 0;
         if (oppAtk > 0 && otherAtk > 0) {
           rpaValue = (oppRpa + otherRpa) / 2;
           const minRpa = Math.min(oppRpa, otherRpa);
-          if (minRpa >= 4.5) rpaPts = 30;
-          else if (minRpa >= 3.5) rpaPts = 15;
+          if (minRpa >= 4.2) rpaPts = 35;
+          else if (minRpa >= 3.2) rpaPts = 20;
         } else if (oppAtk > 0) {
           rpaValue = oppRpa;
-          if (oppRpa >= 4.5) rpaPts = 30;
-          else if (oppRpa >= 3.5) rpaPts = 15;
+          if (oppRpa >= 4.2) rpaPts = 35;
+          else if (oppRpa >= 3.2) rpaPts = 20;
         }
       }
 
-      // Signal C: Monday Re-Enlistment Finish Window (15 pts) — Monday 08:00–18:00 UTC/TCT
-      let monPts = 0;
-      let isMondayWindow = false;
-      if (end > 0) {
-        const dt = new Date(end * 1000);
-        const utcDay = dt.getUTCDay(); // 1 = Monday
-        const utcHour = dt.getUTCHours() + (dt.getUTCMinutes() / 60);
-        if (utcDay === 1 && utcHour >= 8 && utcHour <= 18) {
-          monPts = 15;
-          isMondayWindow = true;
-        }
-      }
-
-      // Signal D: Loser's Final Score Ratio (10 pts)
-      let loseRatioPts = 0;
+      // Score ratio signal (up to 20 pts): closer/coordinated score floors
+      let ratioPts = 0;
       let loseRatio = null;
       const highScore = Math.max(oppScore, otherScore);
       const lowScore = Math.min(oppScore, otherScore);
       if (highScore > 0) {
         loseRatio = lowScore / highScore;
-        if (loseRatio >= 0.30 && loseRatio <= 0.75) {
-          loseRatioPts = 10;
-        }
+        if (loseRatio >= 0.25) ratioPts = 20;
+        else if (loseRatio >= 0.15) ratioPts = 10;
       }
 
-      // Signal E: Score Roundness (10 pts)
-      let roundPts = 0;
-      const isRound = (oppScore > 0 && oppScore % 100 === 0) || (otherScore > 0 && otherScore % 100 === 0);
-      if (isRound) roundPts = 10;
-
-      const totalScore = Math.min(100, durPts + rpaPts + monPts + loseRatioPts + roundPts);
+      const totalScore = Math.min(100, durPts + rpaPts + ratioPts);
       const wonByOpp = Number(warObj.winner || 0) === Number(oppId) || oppScore > otherScore;
 
       return {
@@ -791,8 +798,6 @@
         durationSec,
         rpaValue,
         loseRatio,
-        isMondayWindow,
-        isRound,
         wonByOpp
       };
     }
@@ -810,8 +815,10 @@
       }
       const data = await fetchTornApi("/v2/faction/" + safeId + "/rankedwarreport?key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
       const rep = data.rankedwarreport || data;
+      const factionsObj = rep.factions || rep;
+      if (!factionsObj || typeof factionsObj !== "object") return null;
       const payload = {
-        attacks: rep.factions || rep,
+        attacks: factionsObj,
         at: nowTctEpochSec()
       };
       if (base) {
@@ -824,23 +831,6 @@
         } catch (e) {}
       }
       return payload;
-    }
-    function estimateBattleStatsFromPublic(ps, level) {
-      const xan = Number(ps.xantaken || ps.drugsused || 0);
-      const enhancers = Number(ps.statenhancersused || 0);
-      const energyDrinks = Number(ps.energydrinkused || 0);
-      const lvl = Number(level || 1);
-      // Public heuristic estimate based on stat-gain items and level
-      const baseFromXan = xan * 2400000;
-      const baseFromEnergy = energyDrinks * 950000;
-      const lvlFactor = Math.pow(Math.max(1, lvl), 2.15) * 35000;
-      const enhancerMult = 1 + (Math.min(enhancers, 150) * 0.04);
-      const est = Math.round((baseFromXan + baseFromEnergy + lvlFactor) * enhancerMult);
-      if (!est || est <= 0) return "~Unranked";
-      if (est >= 1e9) return "~" + (est / 1e9).toFixed(2) + "B";
-      if (est >= 1e6) return "~" + (est / 1e6).toFixed(1) + "M";
-      if (est >= 1e3) return "~" + Math.round(est / 1e3) + "K";
-      return "~" + est;
     }
     async function loadCachedTop3Scout(oppId) {
       const base = getDbBaseUrl();
@@ -869,6 +859,24 @@
         });
       } catch (e) {}
     }
+    function rankTop3RosterThreats(roster) {
+      if (!Array.isArray(roster) || !roster.length) return [];
+      const scored = roster.map(m => {
+        const onPts = m.onlineState === "Online" ? 250 : (m.onlineState === "Idle" ? 100 : 0);
+        const statePts = m.rawState === "Fallen" ? -500 : (m.rawState === "Okay" || m.rawState === "Abroad" ? 40 : 0);
+        const lvl = Number(m.level || 0);
+        return {
+          id: String(m.id),
+          name: m.name,
+          level: lvl,
+          onlineState: m.onlineState || "Offline",
+          statusLabel: m.label || m.rawState || "",
+          threatScore: (lvl * 10) + onPts + statePts
+        };
+      });
+      scored.sort((a, b) => b.threatScore - a.threatScore);
+      return scored.slice(0, 3);
+    }
     function renderTop3Grid(top3List, statusText) {
       const grid = document.getElementById("negoTop3Grid");
       const statusEl = document.getElementById("negoScoutStatus");
@@ -879,22 +887,14 @@
         return;
       }
       grid.innerHTML = top3List.map((p, idx) => {
-        const xan = Number(p.xanaxUsed || 0).toLocaleString();
-        const enh = Number(p.enhancersUsed || 0).toLocaleString();
-        const rwHits = Number(p.rankedWarHits || 0).toLocaleString();
-        const estBs = escHtml(p.estBattleStats || "~N/A");
+        const statusInfo = p.statusLabel ? escHtml(p.statusLabel) : escHtml(p.onlineState || "");
         return '<div class="nego-threat-card">' +
           '<div class="nego-threat-top">' +
             '<span class="nego-threat-rank">#' + (idx + 1) + '</span>' +
             '<a class="player-link" href="https://www.torn.com/profiles.php?XID=' + escHtml(p.id) + '" target="_blank">' + escHtml(p.name) + '</a>' +
             '<span style="color:#90a4ae;font-family:monospace;font-size:0.72rem;">Lv ' + Number(p.level || 0) + '</span>' +
           '</div>' +
-          '<div class="nego-threat-stats">' +
-            '<div><span class="lbl">Est. Stats:</span> ' + estBs + '</div>' +
-            '<div><span class="lbl">RW Hits:</span> ' + rwHits + '</div>' +
-            '<div><span class="lbl">Xanax:</span> ' + xan + '</div>' +
-            '<div><span class="lbl">Enhancers:</span> ' + enh + '</div>' +
-          '</div>' +
+          '<div class="nego-threat-meta">' + escHtml(p.onlineState || "Offline") + (statusInfo ? ' · ' + statusInfo : '') + '</div>' +
         '</div>';
       }).join("");
     }
@@ -921,7 +921,6 @@
           ? rwData.rankedwars
           : (rwData.rankedwars && typeof rwData.rankedwars === "object" ? Object.values(rwData.rankedwars) : []);
 
-        // Fetch warreports for up to last 4 completed wars (cached in Firebase)
         const completedWars = warsList.filter(w => Number(w.end || (w.war && w.war.end) || 0) > 0).slice(0, 4);
         const reportMap = {};
         for (let i = 0; i < completedWars.length; i++) {
@@ -929,7 +928,8 @@
           const wId = w.id || w.war_id;
           if (wId) {
             try {
-              reportMap[String(wId)] = await fetchCachedWarReport(wId, key);
+              const rep = await fetchCachedWarReport(wId, key);
+              if (rep) reportMap[String(wId)] = rep;
             } catch (e) {}
           }
         }
@@ -961,79 +961,32 @@
         const loseList = scoredWars.map(s => s.loseRatio).filter(v => typeof v === "number" && !Number.isNaN(v));
         const avgLosePct = loseList.length ? Math.round((loseList.reduce((a, b) => a + b, 0) / loseList.length) * 100) + "%" : "--";
 
-        const monCount = scoredWars.filter(s => s.isMondayWindow).length;
-        const roundCount = scoredWars.filter(s => s.isRound).length;
-
         document.getElementById("negoRecord").textContent = wins + "W - " + losses + "L";
         document.getElementById("negoWinRate").textContent = totalWars ? (winRatePct + "% Win Rate") : "No war data";
         document.getElementById("negoAvgDur").textContent = formatHoursDuration(avgDurSec);
-        document.getElementById("negoMondayHit").textContent = "Monday TCT finish: " + monCount + "/" + totalWars;
+        document.getElementById("negoDurationHint").textContent = avgDurSec > 0 && avgDurSec < 50400 ? "Fast war pace (<14h)" : "Standard war pace";
         document.getElementById("negoAvgRpa").textContent = avgRpa === "--" ? "--" : (avgRpa + " RPA");
-        document.getElementById("negoRoundPct").textContent = "Round-score wars: " + roundCount + "/" + totalWars;
+        document.getElementById("negoRpaHint").textContent = avgRpa === "--" ? "Report unavailable" : "Respect efficiency";
         document.getElementById("negoLoseRatio").textContent = avgLosePct;
         document.getElementById("negoWarsSampled").textContent = totalWars + " wars scored";
 
         const badgeEl = document.getElementById("negoTermBadge");
-        const labelText = avgTermPct >= 65 ? "Very Likely to Term" : (avgTermPct >= 35 ? "Moderate / Soft Terms" : "Unlikely / Attrition");
+        const labelText = avgTermPct >= 60 ? "Likely to Term" : (avgTermPct >= 30 ? "Possible Terms" : "Low Signal");
         badgeEl.textContent = "Term Likelihood: " + avgTermPct + "% (" + labelText + ")";
-        badgeEl.className = "nego-pill " + (avgTermPct >= 65 ? "nego-pill-high" : (avgTermPct >= 35 ? "nego-pill-med" : "nego-pill-low"));
+        badgeEl.className = "nego-pill " + (avgTermPct >= 60 ? "nego-pill-high" : (avgTermPct >= 30 ? "nego-pill-med" : "nego-pill-low"));
 
-        // Rank Top 3 enemy threats & pull public personalstats
-        const roster = (cachedData.enemy && Array.isArray(cachedData.enemy.members)) ? cachedData.enemy.members.slice() : [];
-        const cachedScout = !forceScanStats ? await loadCachedTop3Scout(oppId) : null;
-        if (cachedScout && roster.length) {
-          renderTop3Grid(cachedScout.top3, "Cached scout (" + new Date(cachedScout.at * 1000).toLocaleTimeString() + ")");
-        } else if (roster.length) {
-          roster.sort((a, b) => {
-            const onA = a.onlineState === "Online" ? 2 : (a.onlineState === "Idle" ? 1 : 0);
-            const onB = b.onlineState === "Online" ? 2 : (b.onlineState === "Idle" ? 1 : 0);
-            const scoreA = (Number(a.level || 0) * 10) + (onA * 120);
-            const scoreB = (Number(b.level || 0) * 10) + (onB * 120);
-            return scoreB - scoreA;
-          });
-          const candidates = roster.slice(0, 6);
-          const enriched = [];
-          for (let i = 0; i < candidates.length; i++) {
-            const cand = candidates[i];
-            if (statusEl) statusEl.textContent = "Scouting enemy stats (" + (i + 1) + "/" + candidates.length + "): " + cand.name + "...";
-            try {
-              const psData = await fetchTornApi("/v2/user/" + encodeURIComponent(String(cand.id)) + "/personalstats?cat=all&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
-              const ps = psData.personalstats || psData || {};
-              const xan = Number(ps.xantaken || ps.drugsused || 0);
-              const enh = Number(ps.statenhancersused || 0);
-              const rwHits = Number(ps.rankedwarhits || 0);
-              const estBs = estimateBattleStatsFromPublic(ps, cand.level);
-              const threatScore = (Number(cand.level || 0) * 15) + (xan * 0.4) + (enh * 250) + (rwHits * 2);
-              enriched.push({
-                id: String(cand.id),
-                name: cand.name,
-                level: Number(cand.level || 0),
-                xanaxUsed: xan,
-                enhancersUsed: enh,
-                rankedWarHits: rwHits,
-                estBattleStats: estBs,
-                threatScore: threatScore
-              });
-            } catch (e) {
-              enriched.push({
-                id: String(cand.id),
-                name: cand.name,
-                level: Number(cand.level || 0),
-                xanaxUsed: 0,
-                enhancersUsed: 0,
-                rankedWarHits: 0,
-                estBattleStats: "~N/A",
-                threatScore: Number(cand.level || 0) * 10
-              });
-            }
-            if (i < candidates.length - 1) await sleepMs(250);
-          }
-          enriched.sort((a, b) => b.threatScore - a.threatScore);
-          const top3 = enriched.slice(0, 3);
-          await saveTop3Scout(oppId, top3, enemyName);
+        const roster = (cachedData.enemy && Array.isArray(cachedData.enemy.members)) ? cachedData.enemy.members : [];
+        if (roster.length) {
+          const top3 = rankTop3RosterThreats(roster);
+          if (forceScanStats) await saveTop3Scout(oppId, top3, enemyName);
           renderTop3Grid(top3, "Updated " + new Date().toLocaleTimeString());
         } else {
-          renderTop3Grid([], "No enemy roster loaded");
+          const cachedScout = await loadCachedTop3Scout(oppId);
+          if (cachedScout) {
+            renderTop3Grid(cachedScout.top3, "Cached (" + new Date(cachedScout.at * 1000).toLocaleTimeString() + ")");
+          } else {
+            renderTop3Grid([], "No enemy roster loaded");
+          }
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = "Scout error: " + (err && err.message ? err.message : "API error");
@@ -2466,6 +2419,7 @@
     });
     applyCollapseStates();
     applyNegoCollapseState();
+    applyNegoThreatsCollapseState();
     updateActiveTab();
     const lockKeyInput = document.getElementById("lockKey");
     const lockError = document.getElementById("lockError");
