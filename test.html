@@ -302,7 +302,7 @@
             <input type="password" id="ffsLimitedKey" autocomplete="off" placeholder="Limited Torn Key" />
             <button type="button" class="toggle-btn" id="ffsKeyShowBtn" onclick="toggleFfsKeyVisibility()">Show</button>
             <button type="button" class="nego-btn" id="ffsPullBtn" onclick="pullAndSaveFfscouterStats()">Pull FFScouter</button>
-            <button type="button" class="nego-btn" id="negoScoutBtn" onclick="refreshNegotiationProfile()">Refresh War History</button>
+            <button type="button" class="nego-btn" id="negoScoutBtn" onclick="refreshNegotiationProfile(true)">Refresh War History</button>
           </div>
           <span id="negoScoutStatus" style="color:#8fa1b3;font-size:0.72rem;font-weight:500;">Saved in DB til war end</span>
         </div>
@@ -310,7 +310,7 @@
           <div class="nego-metrics-stack">
             <div class="nego-mini-line">
               <span class="nego-mini-lbl">Record</span>
-              <span class="nego-mini-val" id="negoRecord" title="50% Win Rate">--</span>
+              <span class="nego-mini-val" id="negoRecord" title="No war data">--</span>
             </div>
             <div class="nego-mini-line">
               <span class="nego-mini-lbl">Avg Dur</span>
@@ -509,6 +509,7 @@
     let liveFlightNodes = [];
     let flagAuditEntries = [];
     let latestBspRecord = null;
+    let latestHistoryRecord = null;
     let negoCollapsed = localStorage.getItem("razers_nego_collapsed") !== "false";
     let termsCollapsed = localStorage.getItem("razers_terms_collapsed") === "true";
     let lastNegoEnemyId = 0;
@@ -835,6 +836,7 @@
       const fKey = String(typeof selectedFactionId === "number" ? selectedFactionId : OUR_FACTIONS[0].id);
       const hist = warStateHistory[fKey];
       if (hist && hist.oppId) return Number(hist.oppId);
+      if (latestHistoryRecord && latestHistoryRecord.oppId) return Number(latestHistoryRecord.oppId);
       if (latestBspRecord && latestBspRecord.oppId) return Number(latestBspRecord.oppId);
       return 0;
     }
@@ -879,7 +881,7 @@
       applyNegoCollapseState();
       if (show && oppId !== lastNegoEnemyId && !negoBusy) {
         lastNegoEnemyId = oppId;
-        refreshNegotiationProfile();
+        refreshNegotiationProfile(false);
       }
     }
     function formatHoursDuration(avgSec) {
@@ -942,6 +944,99 @@
         loseRatio,
         wonByOpp
       };
+    }
+    function applyHistoryRecordToUi(rec) {
+      if (!rec) return;
+      const wins = Number(rec.wins || 0);
+      const losses = Number(rec.losses || 0);
+      const totalWars = Number(rec.totalWars || (wins + losses) || 0);
+      const winRatePct = Number(rec.winRatePct || (totalWars > 0 ? Math.round((wins / totalWars) * 100) : 0));
+      const avgDurSec = Number(rec.avgDurSec || 0);
+      const avgDurHours = avgDurSec / 3600;
+      const avgLosePct = rec.avgLosePct || "--";
+
+      const recStr = wins + "W-" + losses + "L (" + (totalWars ? (winRatePct + "%") : "0%") + ")";
+      const durStr = formatHoursDuration(avgDurSec) + (avgDurSec > 0 ? (avgDurHours >= 24 ? " 24h+" : " <24h") : "");
+
+      const recEl = document.getElementById("negoRecord");
+      const durEl = document.getElementById("negoAvgDur");
+      const loseEl = document.getElementById("negoLoseRatio");
+      const winRateEl = document.getElementById("negoWinRate");
+      const durHintEl = document.getElementById("negoDurationHint");
+      const sampledEl = document.getElementById("negoWarsSampled");
+
+      if (recEl) {
+        recEl.textContent = recStr;
+        recEl.title = wins + "W - " + losses + "L (" + (totalWars ? (winRatePct + "% Win Rate") : "No war data") + ")";
+      }
+      if (durEl) {
+        durEl.textContent = durStr;
+        durEl.title = avgDurHours >= 24
+          ? "Decay-window pace (24h+)"
+          : (avgDurSec > 0 ? "Sub-24h avg (pre-decay)" : "No duration data");
+      }
+      if (loseEl) {
+        loseEl.textContent = avgLosePct;
+        loseEl.title = "Avg losing score (" + totalWars + " wars sampled)";
+      }
+      if (winRateEl) winRateEl.textContent = totalWars ? (winRatePct + "% Win Rate") : "No war data";
+      if (durHintEl) durHintEl.textContent = avgDurHours >= 24 ? "Decay-window pace (24h+)" : (avgDurSec > 0 ? "Sub-24h avg (pre-decay)" : "No duration data");
+      if (sampledEl) sampledEl.textContent = totalWars + " wars sampled";
+    }
+    async function loadCachedWarHistoryRecord(oppId, expectedWarKey) {
+      const base = getDbBaseUrl();
+      if (!base || !oppId) return null;
+      try {
+        const res = await fetch(base + "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json");
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (!data || typeof data !== "object") return null;
+        if (expectedWarKey && data.warKey && String(data.warKey) !== String(expectedWarKey)) {
+          return null;
+        }
+        latestHistoryRecord = data;
+        applyHistoryRecordToUi(data);
+        return data;
+      } catch (e) {}
+      return null;
+    }
+    async function saveWarHistoryRecord(oppId, oppName, histPayload) {
+      const base = getDbBaseUrl();
+      if (!base || !oppId) return;
+      const warKey = getCurrentWarKey(oppId);
+      const recordObj = {
+        oppId: Number(oppId),
+        oppName: String(oppName || ""),
+        warKey: String(warKey || ""),
+        wins: Number(histPayload.wins || 0),
+        losses: Number(histPayload.losses || 0),
+        totalWars: Number(histPayload.totalWars || 0),
+        winRatePct: Number(histPayload.winRatePct || 0),
+        avgDurSec: Number(histPayload.avgDurSec || 0),
+        avgLosePct: String(histPayload.avgLosePct || "--"),
+        at: nowTctEpochSec()
+      };
+      latestHistoryRecord = recordObj;
+      applyHistoryRecordToUi(recordObj);
+      try {
+        await fetch(base + "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(recordObj)
+        });
+      } catch (e) {}
+    }
+    async function deleteWarHistoryRecord(oppId) {
+      const base = getDbBaseUrl();
+      if (!base || !oppId) return;
+      if (latestHistoryRecord && Number(latestHistoryRecord.oppId) === Number(oppId)) {
+        latestHistoryRecord = null;
+      }
+      try {
+        await fetch(base + "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json", {
+          method: "DELETE"
+        });
+      } catch (e) {}
     }
     async function loadCachedFfscouterRecord(oppId, expectedWarKey) {
       const base = getDbBaseUrl();
@@ -1243,68 +1338,67 @@
         ffsBusy = false;
       }
     }
-    async function refreshNegotiationProfile() {
+    async function refreshNegotiationProfile(forceApiPull) {
       if (!canViewNegotiationCard()) {
         syncNegotiationCardVisibility();
         return;
       }
       const oppId = getTargetOpponentId();
       if (!oppId) return;
-      const key = keyInput.value.trim();
-      if (!key) return;
       if (negoBusy) return;
       negoBusy = true;
 
       const enemyName = (cachedData.enemy && cachedData.enemy.name) || (activeWarInfo && activeWarInfo.enemyName) || ("Faction " + oppId);
       document.getElementById("negoTitle").textContent = "Negotiation Profile — " + enemyName + " [" + oppId + "]";
       const statusEl = document.getElementById("negoScoutStatus");
-      if (statusEl) statusEl.textContent = "Checking war history & DB cache...";
+      const expectedWarKey = getCurrentWarKey(oppId);
 
       try {
-        const rwData = await fetchTornApi("/v2/faction/" + encodeURIComponent(String(oppId)) + "/rankedwars?limit=10&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
-        const warsList = Array.isArray(rwData.rankedwars)
-          ? rwData.rankedwars
-          : (rwData.rankedwars && typeof rwData.rankedwars === "object" ? Object.values(rwData.rankedwars) : []);
+        const [cachedHistory, cachedScout] = await Promise.all([
+          loadCachedWarHistoryRecord(oppId, expectedWarKey),
+          loadCachedFfscouterRecord(oppId, expectedWarKey)
+        ]);
 
-        let wins = 0;
-        let losses = 0;
-        const summaries = warsList.map(w => {
-          const s = summarizeWarForReference(w, oppId);
-          if (s.wonByOpp) wins++;
-          else losses++;
-          return s;
-        });
+        const shouldFetchHistory = Boolean(forceApiPull || !cachedHistory);
+        const key = keyInput.value.trim();
 
-        const totalWars = summaries.length;
-        const winRatePct = totalWars > 0 ? Math.round((wins / totalWars) * 100) : 0;
+        if (shouldFetchHistory && key) {
+          if (statusEl) statusEl.textContent = "Pulling war history & saving to DB...";
+          const rwData = await fetchTornApi("/v2/faction/" + encodeURIComponent(String(oppId)) + "/rankedwars?limit=10&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
+          const warsList = Array.isArray(rwData.rankedwars)
+            ? rwData.rankedwars
+            : (rwData.rankedwars && typeof rwData.rankedwars === "object" ? Object.values(rwData.rankedwars) : []);
 
-        const durList = summaries.map(s => s.durationSec).filter(d => d > 0);
-        const avgDurSec = durList.length ? durList.reduce((a, b) => a + b, 0) / durList.length : 0;
-        const avgDurHours = avgDurSec / 3600;
+          let wins = 0;
+          let losses = 0;
+          const summaries = warsList.map(w => {
+            const s = summarizeWarForReference(w, oppId);
+            if (s.wonByOpp) wins++;
+            else losses++;
+            return s;
+          });
 
-        const loseList = summaries.map(s => s.loseRatio).filter(v => typeof v === "number" && !Number.isNaN(v));
-        const avgLosePct = loseList.length ? Math.round((loseList.reduce((a, b) => a + b, 0) / loseList.length) * 100) + "%" : "--";
+          const totalWars = summaries.length;
+          const winRatePct = totalWars > 0 ? Math.round((wins / totalWars) * 100) : 0;
+          const durList = summaries.map(s => s.durationSec).filter(d => d > 0);
+          const avgDurSec = durList.length ? durList.reduce((a, b) => a + b, 0) / durList.length : 0;
+          const loseList = summaries.map(s => s.loseRatio).filter(v => typeof v === "number" && !Number.isNaN(v));
+          const avgLosePct = loseList.length ? Math.round((loseList.reduce((a, b) => a + b, 0) / loseList.length) * 100) + "%" : "--";
 
-        const recStr = wins + "W-" + losses + "L (" + (totalWars ? (winRatePct + "%") : "0%") + ")";
-        const durStr = formatHoursDuration(avgDurSec) + (avgDurSec > 0 ? (avgDurHours >= 24 ? " 24h+" : " <24h") : "");
-        document.getElementById("negoRecord").textContent = recStr;
-        document.getElementById("negoRecord").title = wins + "W - " + losses + "L (" + (totalWars ? (winRatePct + "% Win Rate") : "No war data") + ")";
-        document.getElementById("negoAvgDur").textContent = durStr;
-        document.getElementById("negoAvgDur").title = avgDurHours >= 24
-          ? "Decay-window pace (24h+)"
-          : (avgDurSec > 0 ? "Sub-24h avg (pre-decay)" : "No duration data");
-        document.getElementById("negoLoseRatio").textContent = avgLosePct;
-        document.getElementById("negoLoseRatio").title = "Avg losing score (" + totalWars + " wars sampled)";
-        document.getElementById("negoWinRate").textContent = totalWars ? (winRatePct + "% Win Rate") : "No war data";
-        document.getElementById("negoDurationHint").textContent = avgDurHours >= 24
-          ? "Decay-window pace (24h+)"
-          : (avgDurSec > 0 ? "Sub-24h avg (pre-decay)" : "No duration data");
-        document.getElementById("negoWarsSampled").textContent = totalWars + " wars sampled";
+          await saveWarHistoryRecord(oppId, enemyName, {
+            wins,
+            losses,
+            totalWars,
+            winRatePct,
+            avgDurSec,
+            avgLosePct
+          });
+        }
 
-        const expectedWarKey = getCurrentWarKey(oppId);
-        const cachedRecord = await loadCachedFfscouterRecord(oppId, expectedWarKey);
-        if (cachedRecord && Array.isArray(cachedRecord.top3) && cachedRecord.top3.length) {
-          renderSavedFfscouterStats(cachedRecord, "Shared DB cache (" + new Date(cachedRecord.at * 1000).toLocaleTimeString() + ")");
+        if (cachedScout && Array.isArray(cachedScout.top3) && cachedScout.top3.length) {
+          renderSavedFfscouterStats(cachedScout, "Shared DB cache (" + new Date(cachedScout.at * 1000).toLocaleTimeString() + ")");
+        } else if (cachedHistory) {
+          renderSavedFfscouterStats(null, "War history cached in DB (" + new Date(cachedHistory.at * 1000).toLocaleTimeString() + ") — click Pull FFScouter");
         } else {
           renderSavedFfscouterStats(null, "Not pulled yet for this war — click Pull FFScouter");
         }
@@ -1744,6 +1838,7 @@
       ];
       if (oppIdToClear) {
         tasks.push(deleteFfscouterRecord(oppIdToClear));
+        tasks.push(deleteWarHistoryRecord(oppIdToClear));
       }
 
       if (tasks.length) {
@@ -1798,7 +1893,7 @@
             oppMembers: []
           };
           saveWarStateHistory();
-          statusBarEl.textContent = "War ended • Auto-cleared Med/On-It, Flight, Revive & BSP cache";
+          statusBarEl.textContent = "War ended • Auto-cleared Med/On-It, Flight, Revive, History & BSP cache";
         }
       }
     }
@@ -2603,13 +2698,21 @@
           setFactionTitle(enemyTitleLinkEl, enemyData.name, enemyData.ID, enemyData.tagImage, enemyData.tag);
           updateWarBanner(warInfo, enemyData);
           const warKeyNow = String(warInfo.type || "war") + "_" + Number(warInfo.oppId) + "_" + Number(warInfo.start || 0);
-          await loadCachedFfscouterRecord(warInfo.oppId, warKeyNow);
+          await Promise.all([
+            loadCachedWarHistoryRecord(warInfo.oppId, warKeyNow),
+            loadCachedFfscouterRecord(warInfo.oppId, warKeyNow)
+          ]);
         } else {
           cachedData.enemy = null;
           setFactionTitle(enemyTitleLinkEl, "No Active War", null, "", "—");
           updateWarBanner(null, null);
           const allyIdNum = Number(allyData.ID || activeFactionId || 0);
-          if (allyIdNum) await loadCachedFfscouterRecord(allyIdNum, "faction_" + allyIdNum);
+          if (allyIdNum) {
+            await Promise.all([
+              loadCachedWarHistoryRecord(allyIdNum, "faction_" + allyIdNum),
+              loadCachedFfscouterRecord(allyIdNum, "faction_" + allyIdNum)
+            ]);
+          }
         }
         await checkAndHandleWarEnd(activeFactionId, allyData, warInfo, enemyData);
         renderTables();
