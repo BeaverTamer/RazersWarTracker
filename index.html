@@ -47,7 +47,7 @@
     .termed-pill:disabled { cursor: default; opacity: 1; }
     .terms-goal-inline { color: #aaa; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
     .terms-panel .terms-goal-inline input { width: 90px; padding: 2px 6px; height: 22px; }
-    .terms-panel textarea { display: block; width: 100%; margin-top: 6px; resize: none; overflow: hidden; min-height: 28px; max-height: 96px; background: #141414; color: #eee; border: 1px solid #333; border-radius: 4px; font-size: 0.82rem; font-weight: 500; padding: 4px 8px; line-height: 1.35; }
+    .terms-panel textarea { display: block; width: 100%; margin-top: 6px; resize: none; overflow-x: hidden; overflow-y: visible; min-height: 32px; max-height: none; white-space: pre-wrap; word-break: break-word; background: #141414; color: #eee; border: 1px solid #333; border-radius: 4px; font-family: inherit; font-size: 0.84rem; font-weight: 500; padding: 6px 8px; line-height: 1.4; }
     .terms-panel textarea:disabled, .terms-panel input:disabled { color: #ddd; opacity: 1; }
     .terms-meta, #termsGoalReadout { color: #bbb; font-size: 0.75rem; font-family: monospace; }
     .terms-panel.collapsed .terms-detail-only,
@@ -1429,6 +1429,7 @@
       if (!panel || !btn) return;
       panel.classList.toggle("collapsed", termsCollapsed);
       btn.textContent = termsCollapsed ? "[+]" : "[-]";
+      if (!termsCollapsed) requestAnimationFrame(growTermsBox);
     }
     function toggleTermsCollapse() {
       termsCollapsed = !termsCollapsed;
@@ -1439,7 +1440,7 @@
       const text = document.getElementById("termsText");
       if (!text) return;
       text.style.height = "auto";
-      text.style.height = Math.min(text.scrollHeight, 96) + "px";
+      text.style.height = Math.max(32, text.scrollHeight + 2) + "px";
     }
     function paintTermsBar() {
       const bar = document.getElementById("warBarAlly");
@@ -1486,6 +1487,7 @@
       if (!opts.keepGoal && document.activeElement !== goal) goal.value = String(Number(warTerms.scoreGoal) || 0);
       if (meta) meta.textContent = (locked ? "Locked" : "Unlocked") + (warTerms.by ? " · " + warTerms.by : "");
       growTermsBox();
+      requestAnimationFrame(growTermsBox);
       paintTermsBar();
     }
     async function syncTermsFromRemote() {
@@ -2969,9 +2971,13 @@
     }
     updateClocks();
     setInterval(tickTimers, 1000);
+    window.addEventListener("resize", () => {
+      if (!termsCollapsed) growTermsBox();
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return;
       tickTimers();
+      if (!termsCollapsed) growTermsBox();
       if (keyInput.value.trim() && verifiedAge() >= VERIFY_MS) runVerify();
     });
     applyCollapseStates();
