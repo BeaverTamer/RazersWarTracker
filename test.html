@@ -69,18 +69,39 @@
     .nego-ffs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .nego-ffs-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .nego-ffs-controls input { width: 165px; padding: 4px 8px; font-size: 0.76rem; }
-    .nego-compact-row { display: grid; grid-template-columns: minmax(175px, 240px) minmax(170px, 240px) 1fr; gap: 10px; align-items: start; }
+    .nego-compact-row { display: grid; grid-template-columns: repeat(3, minmax(0, 230px)); gap: 10px; align-items: stretch; justify-content: start; }
     @media (max-width: 720px) {
       .nego-compact-row { grid-template-columns: 1fr; }
     }
-    .nego-metrics-stack { display: flex; flex-direction: column; gap: 4px; background: #181c22; border: 1px solid #262d38; border-radius: 4px; padding: 5px 8px; font-family: monospace; font-size: 0.75rem; }
-    .nego-mini-line { display: flex; justify-content: space-between; align-items: center; gap: 6px; line-height: 1.25; }
-    .nego-mini-lbl { color: #90a4ae; font-size: 0.68rem; text-transform: uppercase; }
-    .nego-mini-val { color: #eceff1; font-weight: 700; white-space: nowrap; }
-    .nego-stat-list { display: flex; flex-direction: column; gap: 4px; font-family: monospace; font-size: 0.78rem; }
-    .nego-stat-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 8px; background: #181c22; border: 1px solid #262d38; border-radius: 4px; line-height: 1.25; }
+    .nego-metrics-stack,
+    .nego-stat-list,
+    .nego-tier-summary {
+      background: #181c22;
+      border: 1px solid #262d38;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 74px;
+    }
+    .nego-mini-line,
+    .nego-stat-row,
+    .nego-tier-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.25;
+    }
+    .nego-mini-lbl,
+    .nego-tier-lbl { color: #90a4ae; font-size: 0.69rem; text-transform: uppercase; }
+    .nego-mini-val,
+    .nego-tier-val { color: #eceff1; font-weight: 700; white-space: nowrap; }
     .nego-stat-est { color: #ef5350; font-weight: 700; white-space: nowrap; }
-    .nego-tier-summary { font-family: monospace; font-size: 0.76rem; color: #cfd8dc; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 5px 8px; background: #181c22; border: 1px solid #262d38; border-radius: 4px; }
 
     .bsp-pull-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 8px 10px; margin-bottom: 10px; }
     .bsp-pull-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -985,12 +1006,14 @@
       if (!listEl || !tiersEl) return;
 
       if (!record || !Array.isArray(record.top3) || !record.top3.length) {
+        listEl.style.display = "none";
         listEl.innerHTML = "";
         tiersEl.style.display = "none";
         tiersEl.innerHTML = "";
         return;
       }
 
+      listEl.style.display = "flex";
       listEl.innerHTML = record.top3.slice(0, 3).map((p, idx) =>
         '<div class="nego-stat-row">' +
           '<span>' + (idx + 1) + '. ' + escHtml(p.name) + '</span>' +
@@ -1000,9 +1023,9 @@
 
       tiersEl.style.display = "flex";
       tiersEl.innerHTML =
-        '<span>1T+: <b>' + Number(record.over1T || 0) + '</b></span>' +
-        '<span>1B-1T: <b>' + Number(record.over1B || 0) + '</b></span>' +
-        '<span>100M-1B: <b>' + Number(record.over100M || 0) + '</b></span>';
+        '<div class="nego-tier-line"><span class="nego-tier-lbl">1T+</span><span class="nego-tier-val">' + Number(record.over1T || 0) + '</span></div>' +
+        '<div class="nego-tier-line"><span class="nego-tier-lbl">1B-1T</span><span class="nego-tier-val">' + Number(record.over1B || 0) + '</span></div>' +
+        '<div class="nego-tier-line"><span class="nego-tier-lbl">100M-1B</span><span class="nego-tier-val">' + Number(record.over100M || 0) + '</span></div>';
     }
     function renderBspTable() {
       const bodyEl = document.getElementById("bspFullBody");
