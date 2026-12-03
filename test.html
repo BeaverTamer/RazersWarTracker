@@ -40,6 +40,8 @@
     .war-bar-enemy { background: #e53935; height: 100%; transition: width 0.4s ease; }
     .terms-panel { background: #1a1a1a; border: 1px solid #303030; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
     .terms-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .terms-collapse-btn { background: #252525; color: #aaa; border: 1px solid #383838; padding: 2px 7px; height: 22px; line-height: 16px; font-size: 0.74rem; border-radius: 4px; cursor: pointer; }
+    .terms-collapse-btn:hover { background: #333; color: #fff; }
     .termed-pill { height: 22px; padding: 2px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; background: #252525; color: #888; border: 1px solid #383838; }
     .termed-pill.is-termed { background: rgba(198, 40, 40, 0.35); color: #ffcdd2; border-color: #e53935; }
     .termed-pill:disabled { cursor: default; opacity: 1; }
@@ -48,6 +50,9 @@
     .terms-panel textarea { display: block; width: 100%; margin-top: 6px; resize: none; overflow: hidden; min-height: 28px; max-height: 96px; background: #141414; color: #eee; border: 1px solid #333; border-radius: 4px; font-size: 0.82rem; font-weight: 500; padding: 4px 8px; line-height: 1.35; }
     .terms-panel textarea:disabled, .terms-panel input:disabled { color: #ddd; opacity: 1; }
     .terms-meta, #termsGoalReadout { color: #bbb; font-size: 0.75rem; font-family: monospace; }
+    .terms-panel.collapsed .terms-detail-only,
+    .terms-panel.collapsed textarea { display: none; }
+    .terms-panel.collapsed { padding-top: 6px; padding-bottom: 6px; }
 
     /* Negotiation Profile Card (collapsed by default) */
     .nego-card { display: none; background: #181c22; border: 1px solid #2b384b; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
@@ -60,19 +65,22 @@
     .nego-btn { padding: 3px 9px; font-size: 0.74rem; border-radius: 4px; background: #223044; border: 1px solid #385070; color: #bbdefb; }
     .nego-btn:hover { background: #2c405c; color: #fff; }
     .nego-card.collapsed .nego-body { display: none; }
-    .nego-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 10px; }
-    .nego-metric { background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 7px 9px; }
-    .nego-metric-label { font-size: 0.68rem; color: #90a4ae; text-transform: uppercase; letter-spacing: 0.03em; }
-    .nego-metric-val { font-size: 0.88rem; font-weight: 700; color: #eceff1; font-family: monospace; margin-top: 2px; }
-    .nego-metric-sub { font-size: 0.7rem; color: #78909c; margin-top: 2px; }
     .nego-ffs-box { background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 8px 10px; }
-    .nego-ffs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .nego-ffs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .nego-ffs-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .nego-ffs-controls input { width: 165px; padding: 4px 8px; font-size: 0.76rem; }
-    .nego-stat-list { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-family: monospace; font-size: 0.8rem; }
-    .nego-stat-row { display: inline-flex; justify-content: flex-start; align-items: center; gap: 10px; padding: 3px 8px; background: #181c22; border-radius: 4px; width: fit-content; }
-    .nego-stat-est { color: #ef5350; font-weight: 700; }
-    .nego-tier-summary { margin-top: 8px; padding-top: 6px; border-top: 1px solid #262d38; font-family: monospace; font-size: 0.78rem; color: #cfd8dc; display: flex; flex-wrap: wrap; gap: 12px; }
+    .nego-compact-row { display: grid; grid-template-columns: minmax(175px, 240px) minmax(170px, 240px) 1fr; gap: 10px; align-items: start; }
+    @media (max-width: 720px) {
+      .nego-compact-row { grid-template-columns: 1fr; }
+    }
+    .nego-metrics-stack { display: flex; flex-direction: column; gap: 4px; background: #181c22; border: 1px solid #262d38; border-radius: 4px; padding: 5px 8px; font-family: monospace; font-size: 0.75rem; }
+    .nego-mini-line { display: flex; justify-content: space-between; align-items: center; gap: 6px; line-height: 1.25; }
+    .nego-mini-lbl { color: #90a4ae; font-size: 0.68rem; text-transform: uppercase; }
+    .nego-mini-val { color: #eceff1; font-weight: 700; white-space: nowrap; }
+    .nego-stat-list { display: flex; flex-direction: column; gap: 4px; font-family: monospace; font-size: 0.78rem; }
+    .nego-stat-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3px 8px; background: #181c22; border: 1px solid #262d38; border-radius: 4px; line-height: 1.25; }
+    .nego-stat-est { color: #ef5350; font-weight: 700; white-space: nowrap; }
+    .nego-tier-summary { font-family: monospace; font-size: 0.76rem; color: #cfd8dc; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 5px 8px; background: #181c22; border: 1px solid #262d38; border-radius: 4px; }
 
     .bsp-pull-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 8px 10px; margin-bottom: 10px; }
     .bsp-pull-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -245,13 +253,14 @@
   </div>
   <div class="terms-panel" id="termsPanel">
     <div class="terms-head">
+      <button type="button" id="termsCollapseBtn" class="terms-collapse-btn" onclick="toggleTermsCollapse()" title="Toggle terms details">[-]</button>
       <button type="button" id="termedToggle" class="termed-pill" onclick="toggleTermed()" disabled>Not Termed</button>
-      <button type="button" id="termsLockBtn" class="clear-flags-btn" style="display:none" onclick="toggleTermsLock()">Unlock</button>
-      <label class="terms-goal-inline">Score goal
+      <button type="button" id="termsLockBtn" class="clear-flags-btn terms-detail-only" style="display:none" onclick="toggleTermsLock()">Unlock</button>
+      <label class="terms-goal-inline terms-detail-only">Score goal
         <input id="termsGoal" type="number" min="0" step="1" value="0" disabled />
       </label>
       <span id="termsGoalReadout">No score terms</span>
-      <span class="terms-meta" id="termsMeta">Locked</span>
+      <span class="terms-meta terms-detail-only" id="termsMeta">Locked</span>
     </div>
     <textarea id="termsText" rows="1" maxlength="400" placeholder="What the terms are" disabled></textarea>
   </div>
@@ -268,24 +277,6 @@
       </div>
     </div>
     <div class="nego-body" id="negoBody">
-      <div class="nego-metrics">
-        <div class="nego-metric">
-          <div class="nego-metric-label">Record (Last 10)</div>
-          <div class="nego-metric-val" id="negoRecord">--</div>
-          <div class="nego-metric-sub" id="negoWinRate">--</div>
-        </div>
-        <div class="nego-metric">
-          <div class="nego-metric-label">Avg. Duration</div>
-          <div class="nego-metric-val" id="negoAvgDur">--</div>
-          <div class="nego-metric-sub" id="negoDurationHint">War duration reference</div>
-        </div>
-        <div class="nego-metric">
-          <div class="nego-metric-label">Avg. Losing Score</div>
-          <div class="nego-metric-val" id="negoLoseRatio">--</div>
-          <div class="nego-metric-sub" id="negoWarsSampled">0 wars sampled</div>
-        </div>
-      </div>
-
       <div class="nego-ffs-box">
         <div class="nego-ffs-top">
           <div class="nego-ffs-controls">
@@ -295,8 +286,27 @@
           </div>
           <span id="negoScoutStatus" style="color:#8fa1b3;font-size:0.72rem;font-weight:500;">Saved in DB til war end</span>
         </div>
-        <div class="nego-stat-list" id="negoTop3List"></div>
-        <div class="nego-tier-summary" id="negoTierCounts" style="display:none;"></div>
+        <div class="nego-compact-row">
+          <div class="nego-metrics-stack">
+            <div class="nego-mini-line">
+              <span class="nego-mini-lbl">Record</span>
+              <span class="nego-mini-val" id="negoRecord" title="50% Win Rate">--</span>
+            </div>
+            <div class="nego-mini-line">
+              <span class="nego-mini-lbl">Avg Dur</span>
+              <span class="nego-mini-val" id="negoAvgDur" title="War duration reference">--</span>
+            </div>
+            <div class="nego-mini-line">
+              <span class="nego-mini-lbl">Avg Lose</span>
+              <span class="nego-mini-val" id="negoLoseRatio" title="0 wars sampled">--</span>
+            </div>
+            <span id="negoWinRate" style="display:none;">--</span>
+            <span id="negoDurationHint" style="display:none;">War duration reference</span>
+            <span id="negoWarsSampled" style="display:none;">0 wars sampled</span>
+          </div>
+          <div class="nego-stat-list" id="negoTop3List"></div>
+          <div class="nego-tier-summary" id="negoTierCounts" style="display:none;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -480,6 +490,7 @@
     let flagAuditEntries = [];
     let latestBspRecord = null;
     let negoCollapsed = localStorage.getItem("razers_nego_collapsed") !== "false";
+    let termsCollapsed = localStorage.getItem("razers_terms_collapsed") === "true";
     let lastNegoEnemyId = 0;
     let negoBusy = false;
     let ffsBusy = false;
@@ -1248,13 +1259,20 @@
         const loseList = summaries.map(s => s.loseRatio).filter(v => typeof v === "number" && !Number.isNaN(v));
         const avgLosePct = loseList.length ? Math.round((loseList.reduce((a, b) => a + b, 0) / loseList.length) * 100) + "%" : "--";
 
-        document.getElementById("negoRecord").textContent = wins + "W - " + losses + "L";
-        document.getElementById("negoWinRate").textContent = totalWars ? (winRatePct + "% Win Rate") : "No war data";
-        document.getElementById("negoAvgDur").textContent = formatHoursDuration(avgDurSec);
-        document.getElementById("negoDurationHint").textContent = avgDurHours >= 24
+        const recStr = wins + "W-" + losses + "L (" + (totalWars ? (winRatePct + "%") : "0%") + ")";
+        const durStr = formatHoursDuration(avgDurSec) + (avgDurSec > 0 ? (avgDurHours >= 24 ? " 24h+" : " <24h") : "");
+        document.getElementById("negoRecord").textContent = recStr;
+        document.getElementById("negoRecord").title = wins + "W - " + losses + "L (" + (totalWars ? (winRatePct + "% Win Rate") : "No war data") + ")";
+        document.getElementById("negoAvgDur").textContent = durStr;
+        document.getElementById("negoAvgDur").title = avgDurHours >= 24
           ? "Decay-window pace (24h+)"
           : (avgDurSec > 0 ? "Sub-24h avg (pre-decay)" : "No duration data");
         document.getElementById("negoLoseRatio").textContent = avgLosePct;
+        document.getElementById("negoLoseRatio").title = "Avg losing score (" + totalWars + " wars sampled)";
+        document.getElementById("negoWinRate").textContent = totalWars ? (winRatePct + "% Win Rate") : "No war data";
+        document.getElementById("negoDurationHint").textContent = avgDurHours >= 24
+          ? "Decay-window pace (24h+)"
+          : (avgDurSec > 0 ? "Sub-24h avg (pre-decay)" : "No duration data");
         document.getElementById("negoWarsSampled").textContent = totalWars + " wars sampled";
 
         const expectedWarKey = getCurrentWarKey(oppId);
@@ -1284,6 +1302,18 @@
     }
     function termsKey() {
       return "_terms_" + termsFactionNumeric();
+    }
+    function applyTermsCollapseState() {
+      const panel = document.getElementById("termsPanel");
+      const btn = document.getElementById("termsCollapseBtn");
+      if (!panel || !btn) return;
+      panel.classList.toggle("collapsed", termsCollapsed);
+      btn.textContent = termsCollapsed ? "[+]" : "[-]";
+    }
+    function toggleTermsCollapse() {
+      termsCollapsed = !termsCollapsed;
+      localStorage.setItem("razers_terms_collapsed", String(termsCollapsed));
+      applyTermsCollapseState();
     }
     function growTermsBox() {
       const text = document.getElementById("termsText");
@@ -2818,6 +2848,7 @@
     applyCollapseStates();
     applyMyFlagsFilterState("ally");
     applyMyFlagsFilterState("enemy");
+    applyTermsCollapseState();
     applyNegoCollapseState();
     initFfsLimitedKeyInput();
     updateActiveTab();
