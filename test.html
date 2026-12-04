@@ -10,11 +10,13 @@
     .top-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .key-group { display: flex; gap: 5px; align-items: center; }
-    button { padding: 7px 11px; border: 1px solid #333; border-radius: 5px; background: #1e1e1e; color: #ccc; cursor: pointer; font-weight: 600; font-size: 0.83rem; }
-    button:hover { background: #2c2c2c; color: #fff; }
+    button, a.nav-link-btn { padding: 7px 11px; border: 1px solid #333; border-radius: 5px; background: #1e1e1e; color: #ccc; cursor: pointer; font-weight: 600; font-size: 0.83rem; text-decoration: none; display: inline-flex; align-items: center; }
+    button:hover, a.nav-link-btn:hover { background: #2c2c2c; color: #fff; }
     button.active { background: #2e7d32; color: #fff; border-color: #4caf50; }
     button.load-btn { background: #1565c0; color: #fff; border-color: #1976d2; }
     button.toggle-btn { background: #262626; color: #bbb; padding: 7px 9px; }
+    a.payout-handoff-btn { background: #1b3a2b; color: #a5d6a7; border-color: #2e7d32; }
+    a.payout-handoff-btn:hover { background: #244d39; color: #fff; }
     input { padding: 7px 10px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #fff; width: 140px; font-size: 0.83rem; }
     .find-box { width: 110px; }
     select { padding: 7px 8px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #ccc; font-size: 0.83rem; cursor: pointer; font-weight: 600; }
@@ -23,6 +25,9 @@
     .sub-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .clock-badge { color: #cfd8dc; font-family: monospace; font-size: 0.76rem; white-space: nowrap; }
     .loc-badge { color: #90caf9; font-weight: 600; white-space: nowrap; }
+    .reflag-alert { display: none; background: rgba(255, 167, 38, 0.16); border: 1px solid #ffa726; color: #ffe0b2; border-radius: 6px; padding: 7px 11px; margin-bottom: 10px; font-size: 0.82rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
+    .reflag-alert.show { display: flex; }
+    .reflag-dismiss { background: rgba(255, 167, 38, 0.22); border: 1px solid #ffa726; color: #fff; padding: 2px 7px; font-size: 0.74rem; border-radius: 4px; }
     .war-banner { display: none; background: #1a1a1a; border: 1px solid #303030; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
     .war-scores-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 700; margin-bottom: 6px; flex-wrap: wrap; }
     .war-team-ally { color: #81c784; }
@@ -166,7 +171,7 @@
     tbody tr.row-flagged-on_it { background-color: #232528 !important; border-left: 3px solid #9e9e9e; }
     td { padding: 2px 5px; line-height: 1.25; white-space: nowrap; vertical-align: middle; }
     .player-stack { display: flex; flex-direction: column; justify-content: center; }
-    .player-cell { display: flex; align-items: center; gap: 4px; max-width: 162px; line-height: 26px; }
+    .player-cell { display: flex; align-items: center; gap: 4px; max-width: 176px; line-height: 26px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
     .dot-Online { background: #4caf50; }
     .dot-Idle { background: #ff9800; }
@@ -183,7 +188,9 @@
     .flag-btn:hover { opacity: 0.85; color: #ddd; }
     .flag-btn.flag-med { opacity: 1; color: #ef9a9a; }
     .flag-btn.flag-on_it { opacity: 1; color: #bdbdbd; }
-    .flag-subline { display: flex; align-items: center; gap: 3px; padding-left: 14px; font-size: 0.71rem; line-height: 1.15; padding-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+    .admin-unflag-btn { background: rgba(229, 57, 53, 0.18); border: 1px solid rgba(229, 57, 53, 0.45); color: #ffcdd2; cursor: pointer; padding: 0 4px; font-size: 0.72rem; font-weight: 800; line-height: 15px; height: 16px; border-radius: 3px; flex-shrink: 0; }
+    .admin-unflag-btn:hover { background: #c62828; color: #fff; }
+    .flag-subline { display: flex; align-items: center; gap: 3px; padding-left: 14px; font-size: 0.71rem; line-height: 1.15; padding-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
     .flag-subline.flag-med { color: #ffcdd2; }
     .flag-subline.flag-on_it { color: #cfd8dc; }
     .flag-arrow { color: #888; font-weight: 700; flex-shrink: 0; }
@@ -210,8 +217,8 @@
       body { padding: 6px; }
       table { font-size: 0.76rem; }
       td, th { padding: 0 3px; }
-      .player-cell { max-width: 114px; }
-      .flag-subline { max-width: 150px; }
+      .player-cell { max-width: 126px; }
+      .flag-subline { max-width: 155px; }
       .timer { font-size: 0.75rem; padding: 1px 2px; }
       a.atk-btn { padding: 2px 5px; font-size: 0.72rem; }
       input { width: 110px; }
@@ -255,6 +262,7 @@
   <div class="top-bar">
     <div class="tabs" id="factionTabs"></div>
     <div class="key-group">
+      <a class="nav-link-btn payout-handoff-btn" id="payoutHandoffBtn" style="display:none" href="https://beavertamer.github.io/RazersaPayoutTracker/razerpay.html" target="_blank" rel="noopener noreferrer" title="Open RazersaPayoutTracker (Leaders, Co-Leaders, BeaverTamer & Trex)">Payouts</a>
       <input type="password" id="apiKey" autocomplete="on" placeholder="Public Torn API Key" />
       <button class="toggle-btn" id="toggleKeyBtn" onclick="toggleKeyVisibility()">Show</button>
       <select id="refreshIntervalSelect" onchange="updateRefreshInterval()">
@@ -272,6 +280,10 @@
       <span class="clock-badge" id="clockBadge">Local: --:--:-- | TCT: --:--:--</span>
       <span class="loc-badge" id="myLocBadge">Your Location: --</span>
     </div>
+  </div>
+  <div class="reflag-alert" id="reflagAlert" role="alert">
+    <span id="reflagAlertText"></span>
+    <button type="button" class="reflag-dismiss" onclick="dismissReflagAlert()">Dismiss</button>
   </div>
   <div class="terms-panel" id="termsPanel">
     <div class="terms-head">
@@ -361,7 +373,7 @@
             </svg>
           </button>
           <button class="master-alarm-btn" id="allyMasterBtn" onclick="toggleFactionMasterAlarm('ally')" title="Toggle All Ally Alarms">🔔 All</button>
-          <button class="my-flags-btn" id="allyMyFlagsBtn" onclick="toggleMyFlagsFilter('ally')" title="Show only targets you have flagged Medding or On It">👁 My Flags</button>
+          <button class="my-flags-btn" id="allyMyFlagsBtn" onclick="toggleMyFlagsFilter('ally')" title="Show targets flagged by you or with an alarm set">👁 My Flags</button>
           <button class="clear-flags-btn" onclick="clearFactionFlags('ally')" title="Clear your flags on this faction only">+⚔ Clear</button>
           <button class="clear-flags-btn" id="masterClearBtn" style="display:none" onclick="masterClearAllFlags()" title="Clear every flag on both factions visible on this page">⚔ All</button>
         </div>
@@ -395,7 +407,7 @@
             </svg>
           </button>
           <button class="master-alarm-btn" id="enemyMasterBtn" onclick="toggleFactionMasterAlarm('enemy')" title="Toggle All Enemy Alarms">🔔 All</button>
-          <button class="my-flags-btn" id="enemyMyFlagsBtn" onclick="toggleMyFlagsFilter('enemy')" title="Show only targets you have flagged Medding or On It">👁 My Flags</button>
+          <button class="my-flags-btn" id="enemyMyFlagsBtn" onclick="toggleMyFlagsFilter('enemy')" title="Show targets flagged by you or with an alarm set">👁 My Flags</button>
           <button class="clear-flags-btn" onclick="clearFactionFlags('enemy')" title="Clear your flags on this faction only">+⚔ Clear</button>
         </div>
         <span class="chain-badge" id="enemyChain">⛓️ --</span>
@@ -442,7 +454,7 @@
   </div>
   <div class="log-view" id="flagLogView">
     <div class="log-header">
-      <h2>Flag Clear Log (Leaders, Co-Leaders &amp; BeaverTamer)</h2>
+      <h2>Flag Clear Log (Leaders, Co-Leaders, BeaverTamer &amp; Trex)</h2>
       <div style="display:flex;gap:6px;">
         <button onclick="loadFlagAuditLog(true)">Refresh Log</button>
         <button onclick="switchTab(OUR_FACTIONS[0].id)">Back to Roster</button>
@@ -515,6 +527,7 @@
     let lastNegoEnemyId = 0;
     let negoBusy = false;
     let ffsBusy = false;
+    let reflagAlertTimer = null;
     const triggeredAlarms = new Set();
     let activeAlarms = {};
     try { activeAlarms = JSON.parse(localStorage.getItem("razers_alarms") || "{}"); } catch(e) { activeAlarms = {}; }
@@ -616,6 +629,37 @@
         return "&" + "#39;";
       });
     }
+    function showReflagAlert(msg) {
+      const box = document.getElementById("reflagAlert");
+      const textEl = document.getElementById("reflagAlertText");
+      if (!box || !textEl) return;
+      textEl.textContent = msg;
+      box.classList.add("show");
+      if (reflagAlertTimer) clearTimeout(reflagAlertTimer);
+      reflagAlertTimer = setTimeout(() => {
+        box.classList.remove("show");
+      }, 6000);
+    }
+    function dismissReflagAlert() {
+      const box = document.getElementById("reflagAlert");
+      if (box) box.classList.remove("show");
+      if (reflagAlertTimer) {
+        clearTimeout(reflagAlertTimer);
+        reflagAlertTimer = null;
+      }
+    }
+    function findMemberNameById(uid) {
+      const id = String(uid);
+      const pools = [
+        (cachedData.ally && cachedData.ally.members) || [],
+        (cachedData.enemy && cachedData.enemy.members) || []
+      ];
+      for (let p = 0; p < pools.length; p++) {
+        const found = pools[p].find(m => String(m.id) === id);
+        if (found && found.name) return found.name;
+      }
+      return "ID " + id;
+    }
     function getCalls(uid) {
       const id = String(uid);
       const calls = [];
@@ -705,14 +749,20 @@
       if (!fac || !currentUserId) return false;
       return currentUserId === Number(fac.leaderId) || currentUserId === Number(fac.coLeaderId);
     }
-    function canMasterClear() {
+    function canAccessLeadershipTools() {
       return isSuperAdmin() || isFactionLeaderOrCoLeader();
+    }
+    function canMasterClear() {
+      return canAccessLeadershipTools();
     }
     function canViewFlagLog() {
-      return isSuperAdmin() || isFactionLeaderOrCoLeader();
+      return canAccessLeadershipTools();
     }
     function canViewNegotiationCard() {
-      return isSuperAdmin() || isFactionLeaderOrCoLeader();
+      return canAccessLeadershipTools();
+    }
+    function canViewPayoutHandoff() {
+      return canAccessLeadershipTools();
     }
     function getActiveRosterFactionId() {
       const n = Number(selectedFactionId);
@@ -726,8 +776,11 @@
       return Boolean(currentUserFactionId && Number(currentUserFactionId) === Number(activeFacId));
     }
     function updateMasterClearVisibility() {
+      const canLead = canAccessLeadershipTools();
       const btn = document.getElementById("masterClearBtn");
-      if (btn) btn.style.display = canMasterClear() ? "inline-flex" : "none";
+      if (btn) btn.style.display = canLead ? "inline-flex" : "none";
+      const payoutBtn = document.getElementById("payoutHandoffBtn");
+      if (payoutBtn) payoutBtn.style.display = canViewPayoutHandoff() ? "inline-flex" : "none";
       if (typeof renderTermsPanel === "function") renderTermsPanel({ keepText: true, keepGoal: true });
       if (typeof syncNegotiationCardVisibility === "function") syncNegotiationCardVisibility();
       const logBtn = tabContainer.querySelector('button[data-id="' + LOG_TAB_ID + '"]');
@@ -1646,7 +1699,7 @@
       const body = document.getElementById("flagLogBody");
       if (!body) return;
       if (!canViewFlagLog()) {
-        body.innerHTML = '<tr><td colspan="5" style="color:#888;">Restricted to faction leaders, co-leaders, and BeaverTamer.</td></tr>';
+        body.innerHTML = '<tr><td colspan="5" style="color:#888;">Restricted to faction leaders, co-leaders, BeaverTamer &amp; Trex.</td></tr>';
         return;
       }
       if (!flagAuditEntries.length) {
@@ -1985,30 +2038,72 @@
       pruneInvalidFlags();
       const id = String(uid);
       migrateLegacy(id);
+      const existingCalls = getCalls(id);
+      const otherCallers = existingCalls.filter(c => c.by !== currentUserName);
       const key = callerKey(id, currentUserName);
       const cur = targetFlags[key];
       const now = nowTctEpochSec();
       const flaggerFactionId = getActiveFlaggerFactionId();
       let nextVal = null;
+      let actionLabel = "";
+
       if (!cur) {
         nextVal = { type: "med", by: currentUserName, byFactionId: flaggerFactionId, at: now };
         targetFlags[key] = nextVal;
+        actionLabel = "Medding (+)";
       } else if (cur.type === "med") {
         nextVal = { type: "on_it", by: currentUserName, byFactionId: flaggerFactionId, at: now };
         targetFlags[key] = nextVal;
+        actionLabel = "On It (⚔)";
       } else {
         delete targetFlags[key];
         if (targetFlags[id] && targetFlags[id].by === currentUserName) delete targetFlags[id];
+        actionLabel = "Off";
       }
+
+      if (otherCallers.length > 0 && nextVal) {
+        const targetName = findMemberNameById(id);
+        const callerNames = otherCallers.map(c => c.by + (c.type === "on_it" ? " [On It]" : " [Medding]")).join(", ");
+        const alertMsg = "Reflag Alert: " + targetName + " is already flagged by " + callerNames + " (" + currentUserName + " set " + actionLabel + ").";
+        showReflagAlert(alertMsg);
+        statusBarEl.textContent = alertMsg;
+      }
+
       const primary = refreshPrimaryLocal(id);
       lastKnownFlagKeys = new Set(Object.keys(targetFlags));
       saveKnownFlagKeys();
       saveLocalFlags();
       renderTables();
       pushFlagToRemote(key, nextVal, true).then(() => pushFlagToRemote(id, primary, true)).then(() => {
-        statusBarEl.textContent = "Flag synced to Firebase (" + new Date().toLocaleTimeString() + ")";
+        if (!(otherCallers.length > 0 && nextVal)) {
+          statusBarEl.textContent = "Flag synced to Firebase (" + new Date().toLocaleTimeString() + ")";
+        }
         setTimeout(syncFlagsFromRemote, 800);
       });
+    }
+
+    async function unflagSinglePlayer(uid) {
+      if (!canAccessLeadershipTools()) return;
+      pruneInvalidFlags();
+      const id = String(uid);
+      const targetName = findMemberNameById(id);
+      const keysToRemove = Object.keys(targetFlags).filter(k => {
+        const p = splitFlagKey(k);
+        return p.uid === id || k === id;
+      });
+      if (!keysToRemove.length) {
+        statusBarEl.textContent = "No active flags on " + targetName;
+        return;
+      }
+      setSuppressWipeLog(8000);
+      keysToRemove.forEach(k => { delete targetFlags[k]; });
+      lastKnownFlagKeys = new Set(Object.keys(targetFlags));
+      saveKnownFlagKeys();
+      saveLocalFlags();
+      renderTables();
+      await Promise.all(keysToRemove.map(k => pushFlagToRemote(k, null, true)));
+      await appendFlagAuditLog("single_unflag:" + targetName, 1, selectedFactionId);
+      statusBarEl.textContent = "Unflagged " + targetName + " (" + new Date().toLocaleTimeString() + ")";
     }
 
     function clearFactionFlags(side) {
@@ -2111,6 +2206,7 @@
       btn.classList.toggle("alarm-active", activeAlarms[id]);
       btn.textContent = activeAlarms[id] ? "🔔" : "🔕";
       updateMasterButtonStates();
+      if (myFlagsOnlyState.ally || myFlagsOnlyState.enemy) renderTables();
     }
     function toggleFactionMasterAlarm(type) {
       const factionData = type === 'ally' ? cachedData.ally : cachedData.enemy;
@@ -2126,7 +2222,7 @@
       const btn = document.getElementById(side === "enemy" ? "enemyMyFlagsBtn" : "allyMyFlagsBtn");
       if (!btn) return;
       btn.classList.toggle("filter-active", active);
-      btn.textContent = active ? "👁 My Flags" : "👁 All";
+      btn.textContent = active ? "👁 My Flags & 🔔" : "👁 All";
     }
     function toggleMyFlagsFilter(side) {
       if (side !== "ally" && side !== "enemy") return;
@@ -2430,7 +2526,7 @@
     const logTabBtn = document.createElement("button");
     logTabBtn.textContent = "Log";
     logTabBtn.dataset.id = LOG_TAB_ID;
-    logTabBtn.title = "Flag clear log (Leaders, Co-Leaders & BeaverTamer)";
+    logTabBtn.title = "Flag clear log (Leaders, Co-Leaders, BeaverTamer & Trex)";
     logTabBtn.style.display = "none";
     tabContainer.appendChild(logTabBtn);
 
@@ -2721,7 +2817,7 @@
         updateChains();
         updateMasterButtonStates();
         await syncTermsFromRemote();
-        if (!statusBarEl.textContent.startsWith("War ended") && !statusBarEl.textContent.startsWith("Terms sync")) {
+        if (!statusBarEl.textContent.startsWith("War ended") && !statusBarEl.textContent.startsWith("Terms sync") && !statusBarEl.textContent.startsWith("Reflag Alert:")) {
           statusBarEl.textContent = "Live • " + (currentRefreshInterval / 1000) + "s sync (3 calls) • Updated " + new Date().toLocaleTimeString();
         }
       } catch (err) {
@@ -2819,6 +2915,7 @@
       }
       pruneInvalidFlags();
       const now = nowTctEpochSec();
+      const leadCanUnflag = canAccessLeadershipTools();
       let list = factionData.members.map(m => {
         if ((m.rawState === "Hospital" || m.rawState === "Jail") && m.until > 0 && (now - m.until) >= 8) {
           const newTier = m.city === "TC" ? 4 : 3;
@@ -2828,8 +2925,10 @@
       });
       if (myFlagsOnlyState[side]) {
         list = list.filter(m => {
+          const hasAlarm = Boolean(activeAlarms[m.id]);
           const mine = getCalls(m.id).find(c => c.by === currentUserName);
-          return Boolean(mine && (mine.type === "med" || mine.type === "on_it"));
+          const hasMyFlag = Boolean(mine && (mine.type === "med" || mine.type === "on_it"));
+          return hasMyFlag || hasAlarm;
         });
       }
       if (playerQuery) list = list.filter(m => (m.name || "").toLowerCase().indexOf(playerQuery) !== -1);
@@ -2860,7 +2959,7 @@
       });
       if (!list.length) {
         const emptyMsg = myFlagsOnlyState[side]
-          ? "No players flagged Medding or On It by you on this faction."
+          ? "No players flagged by you or with an alarm set on this faction."
           : "No matching players.";
         tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(emptyMsg) + '</td></tr>';
         return;
@@ -2896,7 +2995,10 @@
         const flagBtnClass = "flag-btn" + (myType ? " flag-" + myType : "");
         const flagTitle = mine
           ? (myType === "med" ? "Medding. Tap for On It." : "On It. Tap for Off.")
-          : "Tap for Medding, again for On It, again for Off.";
+          : (calls.length ? "Already flagged! Tap to also flag Medding." : "Tap for Medding, again for On It, again for Off.");
+        const singleUnflagBtn = (leadCanUnflag && calls.length > 0)
+          ? '<button type="button" class="admin-unflag-btn" onclick="unflagSinglePlayer(\'' + m.id + '\')" title="Unflag ' + escHtml(m.name) + ' individually">×</button>'
+          : "";
         const rowFlagClass = (landedTimestamps[m.id] ? " row-landed" : "") + (flagType ? " row-flagged-" + flagType : "");
         const namesHtml = calls.map((c, i) => {
           const isOutsider = isOutsiderFlag(c.byFactionId);
@@ -2919,7 +3021,7 @@
           flagElapsedHtml = '<span class="flag-elapsed" data-at="' + latest.at + '">' + eText + '</span>';
         }
 
-        return '<tr class="' + rowFlagClass + '"><td><div class="player-stack"><div class="player-cell"><button class="' + (activeAlarms[m.id] ? "alarm-btn alarm-active" : "alarm-btn") + '" onclick="toggleAlarm(\'' + m.id + '\', this)">' + (activeAlarms[m.id] ? "🔔" : "🔕") + '</button><span class="dot dot-' + m.onlineState + '"></span><a class="' + nameClass + '" href="https://www.torn.com/profiles.php?XID=' + m.id + '" target="_blank" title="' + nameTitle + '">' + m.name + '</a><span class="last-act">' + m.lastAct + '</span><button class="' + flagBtnClass + '" onclick="cycleTargetFlag(\'' + m.id + '\')" title="' + flagTitle + '">' + flagIcon + '</button></div>' + subLineHtml + '</div></td><td>' + m.level + '</td><td class="' + m.rawState + '">' + m.label + '</td><td><span class="timer ' + alertClass + '"' + dataAttrs + '>' + timerText + '</span>' + flagElapsedHtml + '</td>' + actionCell + '</tr>';
+        return '<tr class="' + rowFlagClass + '"><td><div class="player-stack"><div class="player-cell"><button class="' + (activeAlarms[m.id] ? "alarm-btn alarm-active" : "alarm-btn") + '" onclick="toggleAlarm(\'' + m.id + '\', this)">' + (activeAlarms[m.id] ? "🔔" : "🔕") + '</button><span class="dot dot-' + m.onlineState + '"></span><a class="' + nameClass + '" href="https://www.torn.com/profiles.php?XID=' + m.id + '" target="_blank" title="' + nameTitle + '">' + m.name + '</a><span class="last-act">' + m.lastAct + '</span><button class="' + flagBtnClass + '" onclick="cycleTargetFlag(\'' + m.id + '\')" title="' + flagTitle + '">' + flagIcon + '</button>' + singleUnflagBtn + '</div>' + subLineHtml + '</div></td><td>' + m.level + '</td><td class="' + m.rawState + '">' + m.label + '</td><td><span class="timer ' + alertClass + '"' + dataAttrs + '>' + timerText + '</span>' + flagElapsedHtml + '</td>' + actionCell + '</tr>';
       }).join("");
     }
     function renderTables() {
