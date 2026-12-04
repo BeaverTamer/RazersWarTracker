@@ -6,24 +6,28 @@
   <title>Razers Alliance War Tracker</title>
   <style>
     * { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
     body { font-family: system-ui, -apple-system, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 10px; }
-    .top-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .key-group { display: flex; gap: 5px; align-items: center; }
-    button, a.nav-link-btn { padding: 7px 11px; border: 1px solid #333; border-radius: 5px; background: #1e1e1e; color: #ccc; cursor: pointer; font-weight: 600; font-size: 0.83rem; text-decoration: none; display: inline-flex; align-items: center; }
+    #app { width: 100%; max-width: 100%; min-width: 0; }
+    .top-bar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 8px; width: 100%; min-width: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; min-width: 0; }
+    .key-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; min-width: 0; }
+    button, a.nav-link-btn { padding: 7px 10px; border: 1px solid #333; border-radius: 5px; background: #1e1e1e; color: #ccc; cursor: pointer; font-weight: 600; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     button:hover, a.nav-link-btn:hover { background: #2c2c2c; color: #fff; }
     button.active { background: #2e7d32; color: #fff; border-color: #4caf50; }
     button.load-btn { background: #1565c0; color: #fff; border-color: #1976d2; }
     button.toggle-btn { background: #262626; color: #bbb; padding: 7px 9px; }
     a.payout-handoff-btn { background: #1b3a2b; color: #a5d6a7; border-color: #2e7d32; }
     a.payout-handoff-btn:hover { background: #244d39; color: #fff; }
-    input { padding: 7px 10px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #fff; width: 140px; font-size: 0.83rem; }
-    .find-box { width: 110px; }
-    select { padding: 7px 8px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #ccc; font-size: 0.83rem; cursor: pointer; font-weight: 600; }
+    input { padding: 7px 9px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #fff; width: 140px; max-width: 100%; font-size: 0.82rem; min-width: 0; }
+    .key-group input { flex: 1 1 135px; min-width: 110px; }
+    .find-box { flex: 1 1 90px; min-width: 78px; width: auto; }
+    select { padding: 7px 8px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #ccc; font-size: 0.8rem; cursor: pointer; font-weight: 600; max-width: 100%; min-width: 0; flex: 1 1 125px; }
     select:hover { background: #2c2c2c; color: #fff; }
-    .sub-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: 0.78rem; color: #999; margin-bottom: 8px; gap: 8px; }
-    .sub-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .clock-badge { color: #cfd8dc; font-family: monospace; font-size: 0.76rem; white-space: nowrap; }
+    .sub-bar { display: flex; flex-direction: column; align-items: flex-start; font-size: 0.78rem; color: #999; margin-bottom: 8px; gap: 4px; width: 100%; min-width: 0; }
+    .sub-bar span { max-width: 100%; overflow-wrap: anywhere; }
+    .sub-bar-right { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
+    .clock-badge { color: #cfd8dc; font-family: monospace; font-size: 0.74rem; white-space: normal; }
     .loc-badge { color: #90caf9; font-weight: 600; white-space: nowrap; }
     .reflag-alert { display: none; background: rgba(255, 167, 38, 0.16); border: 1px solid #ffa726; color: #ffe0b2; border-radius: 6px; padding: 7px 11px; margin-bottom: 10px; font-size: 0.82rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
     .reflag-alert.show { display: flex; }
@@ -215,14 +219,19 @@
     .bsp-stat-val { font-family: monospace; font-weight: 700; color: #ef5350; }
     @media (max-width: 480px) {
       body { padding: 6px; }
+      .tabs, .key-group { gap: 5px; }
+      button, a.nav-link-btn { padding: 6px 8px; font-size: 0.76rem; }
+      .key-group input { flex: 1 1 120px; min-width: 90px; }
+      select { flex: 1 1 115px; font-size: 0.74rem; padding: 6px 6px; }
+      .find-box { flex: 1 1 75px; min-width: 68px; }
+      .sub-bar { font-size: 0.74rem; }
+      .clock-badge { font-size: 0.7rem; }
       table { font-size: 0.76rem; }
       td, th { padding: 0 3px; }
       .player-cell { max-width: 126px; }
       .flag-subline { max-width: 155px; }
       .timer { font-size: 0.75rem; padding: 1px 2px; }
       a.atk-btn { padding: 2px 5px; font-size: 0.72rem; }
-      input { width: 110px; }
-      .find-box { width: 82px; }
       .faction-tag { height: 20px; }
     }
     @keyframes flashYellow { 0%, 100% { background-color: rgba(253, 216, 53, 0.28); color: #fff59d; } 50% { background-color: transparent; color: #fdd835; } }
