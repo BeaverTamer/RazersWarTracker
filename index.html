@@ -271,7 +271,7 @@
   <div class="top-bar">
     <div class="tabs" id="factionTabs"></div>
     <div class="key-group">
-      <a class="nav-link-btn payout-handoff-btn" id="payoutHandoffBtn" style="display:none" href="https://beavertamer.github.io/RazerPayoutTracker/razerpay.html" target="_blank" rel="noopener noreferrer" title="Open RazerPayoutTracker (Leaders, Co-Leaders, BeaverTamer & Trex)">Payouts</a>
+      <a class="nav-link-btn payout-handoff-btn" id="payoutHandoffBtn" href="https://beavertamer.github.io/RazerHub/" target="_blank" rel="noopener noreferrer" title="Open Razers Hub">Razers Hub</a>
       <input type="password" id="apiKey" autocomplete="on" placeholder="Public Torn API Key" />
       <button class="toggle-btn" id="toggleKeyBtn" onclick="toggleKeyVisibility()">Show</button>
       <select id="refreshIntervalSelect" onchange="updateRefreshInterval()">
@@ -770,9 +770,6 @@
     function canViewNegotiationCard() {
       return canAccessLeadershipTools();
     }
-    function canViewPayoutHandoff() {
-      return canAccessLeadershipTools();
-    }
     function getActiveRosterFactionId() {
       const n = Number(selectedFactionId);
       if (OUR_FACTIONS.some(f => f.id === n)) return n;
@@ -789,7 +786,7 @@
       const btn = document.getElementById("masterClearBtn");
       if (btn) btn.style.display = canLead ? "inline-flex" : "none";
       const payoutBtn = document.getElementById("payoutHandoffBtn");
-      if (payoutBtn) payoutBtn.style.display = canViewPayoutHandoff() ? "inline-flex" : "none";
+      if (payoutBtn) payoutBtn.style.display = "inline-flex";
       if (typeof renderTermsPanel === "function") renderTermsPanel({ keepText: true, keepGoal: true });
       if (typeof syncNegotiationCardVisibility === "function") syncNegotiationCardVisibility();
       const logBtn = tabContainer.querySelector('button[data-id="' + LOG_TAB_ID + '"]');
