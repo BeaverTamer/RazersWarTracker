@@ -1837,25 +1837,18 @@
       }
     }
 
-    async function pushReviveToRemote(uid, payload) {
-      const base = getDbBaseUrl();
-      if (!base) return;
-      try {
-        await fetch(base + "/revives/" + encodeURIComponent(String(uid)) + ".json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-      } catch(e) {}
-    }
-
     async function pushFlightToRemote(uid, payload) {
       const base = getDbBaseUrl();
       if (!base) return;
       try {
         const bodyData = payload === null
           ? null
-          : { start: Number(payload.start), route: String(payload.route || ""), exact: Boolean(payload.exact) };
+          : {
+              start: Number(payload.start),
+              route: String(payload.route || ""),
+              exact: Boolean(payload.exact),
+              ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
+            };
         const res = await fetch(base + "/flights/" + encodeURIComponent(String(uid)) + ".json", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -1867,18 +1860,21 @@
       }
     }
 
+
     function pickBetterFlight(a, b) {
       if (!a) return b || null;
       if (!b) return a;
+      const nowSec = nowTctEpochSec();
+      const aHasLand = Boolean(a.landAt && Number(a.landAt) > nowSec);
+      const bHasLand = Boolean(b.landAt && Number(b.landAt) > nowSec);
+      if (aHasLand !== bHasLand) return aHasLand ? a : b;
+
       if (a.route && b.route && a.route !== b.route) {
         return (Number(b.at || b.start || 0) >= Number(a.at || a.start || 0)) ? b : a;
       }
       const aExact = Boolean(a.exact);
       const bExact = Boolean(b.exact);
       if (aExact !== bExact) return aExact ? a : b;
-      // Prefer the record that has an exact landAt timestamp
-      if (a.landAt && !b.landAt) return a;
-      if (b.landAt && !a.landAt) return b;
       const aStart = Number(a.start || 0);
       const bStart = Number(b.start || 0);
       if (!aStart) return b;
