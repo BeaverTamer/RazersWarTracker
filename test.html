@@ -1603,6 +1603,39 @@
         statusBarEl.textContent = "Terms sync error: " + (err && err.message ? err.message : "Network error");
       }
     }
+    async function resetWarTermsForWarEnd(fid) {
+      const targetFid = Number(fid || termsFactionNumeric() || 0);
+      if (!targetFid) return;
+      if (termsSaveTimer) {
+        clearTimeout(termsSaveTimer);
+        termsSaveTimer = null;
+      }
+      const blank = blankTerms();
+      warTerms = blank;
+      lastTermsJson = JSON.stringify(blank);
+      if (termsFactionNumeric() === targetFid) {
+        renderTermsPanel();
+      }
+      const base = getDbBaseUrl();
+      if (!base) return;
+      const body = {
+        type: "med",
+        by: String(currentUserName || "System"),
+        at: nowTctEpochSec(),
+        byFactionId: targetFid,
+        termed: false,
+        terms: "",
+        scoreGoal: 0,
+        locked: true
+      };
+      try {
+        await fetch(base + "/flags/_terms_" + targetFid + ".json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+      } catch (e) {}
+    }
     async function saveTerms() {
       if (!canMasterClear()) return;
       const base = getDbBaseUrl();
@@ -1964,24 +1997,30 @@
         if (prev && prev.active && prev.warKey && prev.warKey !== warKey) {
           const oldIds = Array.from(new Set([...allyMemberIds, ...(prev.oppMembers || [])]));
           await autoClearPostWarState(oldIds, factionId, prev.oppId || 0);
+          await resetWarTermsForWarEnd(factionId);
         }
         warStateHistory[fKey] = { active: true, warKey, oppId: Number(warInfo.oppId), oppMembers: enemyMemberIds };
         saveWarStateHistory();
       } else if (warEndedNow) {
         const prevOppId = Number((prev && prev.oppId) || (warInfo && warInfo.oppId) || 0);
-        const shouldClean = Boolean((prev && prev.active) || prevOppId || Object.keys(targetFlags).length > 0 || Object.keys(reviveCache).length > 0 || Object.keys(flightStarts).length > 0);
-        if (shouldClean && (!prev || prev.cleanedForWarKey !== (warKey || prev.warKey || "ended"))) {
+        const effectiveWarKey = warKey || (prev && prev.warKey) || "ended";
+        const alreadyCleanedThisWar = Boolean(prev && prev.cleanedForWarKey && prev.cleanedForWarKey === effectiveWarKey);
+        const shouldClean = !alreadyCleanedThisWar && Boolean(
+          (prev && prev.active) || prevOppId || warTerms.termed || Number(warTerms.scoreGoal) > 0 || warTerms.terms
+        );
+        if (shouldClean) {
           const allWarMemberIds = Array.from(new Set([...allyMemberIds, ...enemyMemberIds]));
           await autoClearPostWarState(allWarMemberIds, factionId, prevOppId);
+          await resetWarTermsForWarEnd(factionId);
           warStateHistory[fKey] = {
             active: false,
             warKey: warKey || (prev && prev.warKey) || "",
-            cleanedForWarKey: warKey || (prev && prev.warKey) || "ended",
+            cleanedForWarKey: effectiveWarKey,
             oppId: 0,
             oppMembers: []
           };
           saveWarStateHistory();
-          statusBarEl.textContent = "War ended • Auto-cleared Med/On-It, Flight, Revive, History & BSP cache";
+          statusBarEl.textContent = "War ended • Auto-cleared Terms, Med/On-It, Flight, Revive, History & BSP cache";
         }
       }
     }
