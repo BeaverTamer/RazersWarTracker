@@ -286,8 +286,8 @@
       <input type="password" id="apiKey" autocomplete="on" placeholder="Public Key" title="Public Torn API key used only in your browser for loading faction data. Not stored." />
       <button class="toggle-btn" id="toggleKeyBtn" onclick="toggleKeyVisibility()">Show</button>
       <!-- Exact flight key controls sit where the refresh dropdown used to be -->
-      <span class="flight-key-inline" title="Optional. Stores an encrypted Minimal Access key so the alliance sees your exact landing time. The public key is never stored.">
-        <input type="password" id="flightKeyInput" autocomplete="off" placeholder="Minimal Access Key - Exact Flights" title="Optional Minimal Access key (basic, travel, profile). Encrypted on the server. Click Save to see the full terms." />
+      <span class="flight-key-inline" title="Optional. Stores an encrypted LIMITED Access key so the alliance sees your exact landing time. The public key is never stored.">
+        <input type="password" id="flightKeyInput" autocomplete="off" placeholder="LIMITED Access Key - Exact Flights" title="Optional LIMITED Access key (basic, travel, profile). Encrypted on the server. Click Save to see the full terms." />
         <button type="button" class="toggle-btn" id="flightKeyShowBtn" onclick="toggleFlightKeyVisibility()">Show</button>
         <button type="button" class="load-btn" id="saveFlightKeyBtn" onclick="saveFlightKey()">Save</button>
         <button type="button" class="clear-flags-btn" id="revokeFlightKeyBtn" onclick="revokeFlightKey()">Revoke</button>
@@ -2585,10 +2585,10 @@
       }
       const key = (document.getElementById("flightKeyInput").value || "").trim();
       if (!/^[A-Za-z0-9]{16}$/.test(key)) {
-        alert("Please enter a valid 16-character Minimal Access Torn API key.");
+        alert("Please enter a valid 16-character LIMITED Access Torn API key.");
         return;
       }
-      const notice = "API Terms Notice: By opting in, your Minimal Access key (`user: basic, travel, profile`) is encrypted (AES-GCM) and stored remotely on our server solely to fetch your active flight route and exact landing time, which is shared with Razers alliance members on this war tracker. Nobody—including site admins—can view your raw key, and you can permanently delete your key and flight data anytime using Revoke.";
+      const notice = "API Terms Notice: By opting in, your LIMITED Access key (`user: basic, travel, profile`) is encrypted (AES-GCM) and stored remotely on our server solely to fetch your active flight route and exact landing time, which is shared with Razers alliance members on this war tracker. Nobody—including site admins—can view your raw key, and you can permanently delete your key and flight data anytime using Revoke.";
       if (!confirm(notice)) return;
       const statusEl = document.getElementById("flightKeyStatus");
       statusEl.textContent = "Saving…";
@@ -2620,7 +2620,7 @@
       }
       const proofKey = (document.getElementById("flightKeyInput").value || "").trim();
       if (!/^[A-Za-z0-9]{16}$/.test(proofKey)) {
-        alert("To revoke, enter any Torn API key in the Minimal API Key box that is associated with your account. It is used only to prove you own this player ID (the worker verifies it with Torn) and is not stored.");
+        alert("To revoke, enter any Torn API key in the LIMITED API Key box that is associated with your account. It is used only to prove you own this player ID (the worker verifies it with Torn) and is not stored.");
         return;
       }
       if (!confirm("Permanently delete your stored flight key and any associated flight data?")) return;
@@ -3128,7 +3128,7 @@
           const fInfo = flightStarts[m.id];
           const landAt = Number(fInfo.landAt || 0);
           if (fInfo.exact && landAt > now) {
-            // Exact landing countdown via Minimal Access Key
+            // Exact landing countdown via LIMITED Access Key
             const rem = landAt - now;
             timerText = "L " + formatElapsedFlight(rem);
             alertClass = "timer-flight-minkey";
