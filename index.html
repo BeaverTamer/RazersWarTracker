@@ -11,7 +11,7 @@
     #app { width: 100%; max-width: 100%; min-width: 0; }
     .top-bar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 8px; width: 100%; min-width: 0; }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; min-width: 0; }
-    .key-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; min-width: 0; }
+    .key-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; min-width: 0; justify-content: flex-start; }
     button, a.nav-link-btn { padding: 7px 10px; border: 1px solid #333; border-radius: 5px; background: #1e1e1e; color: #ccc; cursor: pointer; font-weight: 600; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     button:hover, a.nav-link-btn:hover { background: #2c2c2c; color: #fff; }
     button.active { background: #2e7d32; color: #fff; border-color: #4caf50; }
@@ -20,13 +20,22 @@
     a.payout-handoff-btn { background: #1b3a2b; color: #a5d6a7; border-color: #2e7d32; }
     a.payout-handoff-btn:hover { background: #244d39; color: #fff; }
     input { padding: 7px 9px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #fff; width: 140px; max-width: 100%; font-size: 0.82rem; min-width: 0; }
-    .key-group input { flex: 1 1 135px; min-width: 110px; }
+    .key-group > input#apiKey { flex: 0 1 112px; min-width: 88px; max-width: 130px; }
     .find-box { flex: 1 1 90px; min-width: 78px; width: auto; }
-    select { padding: 7px 8px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #ccc; font-size: 0.8rem; cursor: pointer; font-weight: 600; max-width: 100%; min-width: 0; flex: 1 1 125px; }
+    select { padding: 7px 8px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #ccc; font-size: 0.8rem; cursor: pointer; font-weight: 600; max-width: 100%; min-width: 0; flex: 0 0 auto; width: auto; }
     select:hover { background: #2c2c2c; color: #fff; }
     .sub-bar { display: flex; flex-direction: column; align-items: flex-start; font-size: 0.78rem; color: #999; margin-bottom: 8px; gap: 4px; width: 100%; min-width: 0; }
     .sub-bar span { max-width: 100%; overflow-wrap: anywhere; }
     .sub-bar-right { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
+    /* Compact Exact Flight Key controls (inline in top bar, widened for full placeholder) */
+    .flight-key-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+    .flight-key-inline input { width: 248px; flex: 0 1 248px; min-width: 180px; max-width: 100%; padding: 7px 9px; font-size: 0.82rem; height: auto; }
+    .flight-key-inline button { padding: 7px 10px; font-size: 0.82rem; height: auto; }
+    .flight-key-status { font-size: 0.72rem; color: #a5d6a7; font-family: monospace; white-space: nowrap; margin-left: 2px; }
+    .key-group .public-key-cluster { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+    .key-group .public-key-cluster input { flex: 0 0 130px; width: 130px; max-width: 140px; }
+    #refreshIntervalSelect { flex: 0 0 auto; width: auto; min-width: 0; max-width: 130px; }
+
     .clock-badge { color: #cfd8dc; font-family: monospace; font-size: 0.74rem; white-space: normal; }
     .loc-badge { color: #90caf9; font-weight: 600; white-space: nowrap; }
     .reflag-alert { display: none; background: rgba(255, 167, 38, 0.16); border: 1px solid #ffa726; color: #ffe0b2; border-radius: 6px; padding: 7px 11px; margin-bottom: 10px; font-size: 0.82rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
@@ -207,7 +216,8 @@
     .Traveling { color: #42a5f5; }
     .Fallen { color: #757575; font-style: italic; }
     .timer { font-family: monospace; font-size: 0.82rem; padding: 1px 4px; border-radius: 3px; }
-    .timer-flight-exact { color: #42a5f5; font-weight: 600; }
+    .timer-flight-minkey { color: #69f0ae; font-weight: 700; }
+    .timer-flight-exact { color: #4fc3f7; font-weight: 600; }
     .timer-flight-approx { color: #ffffff; }
     .timer-hospital { color: #ef5350; }
     .flag-elapsed { display: block; font-size: 0.62rem; color: #999; line-height: 1.1; margin-top: 1px; font-family: monospace; white-space: nowrap; }
@@ -221,7 +231,8 @@
       body { padding: 6px; }
       .tabs, .key-group { gap: 5px; }
       button, a.nav-link-btn { padding: 6px 8px; font-size: 0.76rem; }
-      .key-group input { flex: 1 1 120px; min-width: 90px; }
+      .key-group > input#apiKey { flex: 0 1 100px; min-width: 80px; max-width: 140px; }
+      .flight-key-inline input { width: 220px; flex: 1 1 200px; font-size: 0.76rem; }
       select { flex: 1 1 115px; font-size: 0.74rem; padding: 6px 6px; }
       .find-box { flex: 1 1 75px; min-width: 68px; }
       .sub-bar { font-size: 0.74rem; }
@@ -272,13 +283,22 @@
     <div class="tabs" id="factionTabs"></div>
     <div class="key-group">
       <a class="nav-link-btn payout-handoff-btn" id="payoutHandoffBtn" href="https://beavertamer.github.io/RazerHub/" target="_blank" rel="noopener noreferrer" title="Open Razers Hub">Razers Hub</a>
-      <input type="password" id="apiKey" autocomplete="on" placeholder="Public Torn API Key" />
+      <input type="password" id="apiKey" autocomplete="on" placeholder="Public Key" title="Public Torn API key used only in your browser for loading faction data. Not stored." />
       <button class="toggle-btn" id="toggleKeyBtn" onclick="toggleKeyVisibility()">Show</button>
-      <select id="refreshIntervalSelect" onchange="updateRefreshInterval()">
-        <option value="15000">15s (12 calls/min)</option>
-        <option value="30000">30s (6 calls/min)</option>
-        <option value="60000">1m (3 calls/min)</option>
-        <option value="300000">5m (0.6 calls/min)</option>
+      <!-- Exact flight key controls sit where the refresh dropdown used to be -->
+      <span class="flight-key-inline" title="Optional. Stores an encrypted LIMITED Access key so the alliance sees your exact landing time. The public key is never stored.">
+        <input type="password" id="flightKeyInput" autocomplete="off" placeholder="LIMITED Access Key - Exact Flights" title="Optional LIMITED Access key (basic, travel, profile). Encrypted on the server. Click Save to see the full terms." />
+        <button type="button" class="toggle-btn" id="flightKeyShowBtn" onclick="toggleFlightKeyVisibility()">Show</button>
+        <button type="button" class="load-btn" id="saveFlightKeyBtn" onclick="saveFlightKey()">Save</button>
+        <button type="button" class="clear-flags-btn" id="revokeFlightKeyBtn" onclick="revokeFlightKey()">Revoke</button>
+        <span class="flight-key-status" id="flightKeyStatus">Not saved</span>
+      </span>
+      <!-- Small refresh frequency on the right -->
+      <select id="refreshIntervalSelect" onchange="updateRefreshInterval()" title="Refresh interval">
+        <option value="15000">15s (12/min)</option>
+        <option value="30000">30s (6/min)</option>
+        <option value="60000">1m (3/min)</option>
+        <option value="300000">5m (0.6/min)</option>
       </select>
       <button class="load-btn" onclick="manualLoad()">Load</button>
     </div>
@@ -290,6 +310,7 @@
       <span class="loc-badge" id="myLocBadge">Your Location: --</span>
     </div>
   </div>
+
   <div class="reflag-alert" id="reflagAlert" role="alert">
     <span id="reflagAlertText"></span>
     <button type="button" class="reflag-dismiss" onclick="dismissReflagAlert()">Dismiss</button>
@@ -829,6 +850,8 @@
         currentUserPosition = position;
         sessionStorage.setItem("razers_user_position", currentUserPosition);
       }
+      // Check if this user has an encrypted flight key stored
+      if (typeof checkFlightKeyStatus === "function") checkFlightKeyStatus();
     }
     function getDbBaseUrl() {
       return FLAGS_DB_URL.trim().replace(/\/+$/, "");
@@ -1580,6 +1603,39 @@
         statusBarEl.textContent = "Terms sync error: " + (err && err.message ? err.message : "Network error");
       }
     }
+    async function resetWarTermsForWarEnd(fid) {
+      const targetFid = Number(fid || termsFactionNumeric() || 0);
+      if (!targetFid) return;
+      if (termsSaveTimer) {
+        clearTimeout(termsSaveTimer);
+        termsSaveTimer = null;
+      }
+      const blank = blankTerms();
+      warTerms = blank;
+      lastTermsJson = JSON.stringify(blank);
+      if (termsFactionNumeric() === targetFid) {
+        renderTermsPanel();
+      }
+      const base = getDbBaseUrl();
+      if (!base) return;
+      const body = {
+        type: "med",
+        by: String(currentUserName || "System"),
+        at: nowTctEpochSec(),
+        byFactionId: targetFid,
+        termed: false,
+        terms: "",
+        scoreGoal: 0,
+        locked: true
+      };
+      try {
+        await fetch(base + "/flags/_terms_" + targetFid + ".json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+      } catch (e) {}
+    }
     async function saveTerms() {
       if (!canMasterClear()) return;
       const base = getDbBaseUrl();
@@ -1781,25 +1837,18 @@
       }
     }
 
-    async function pushReviveToRemote(uid, payload) {
-      const base = getDbBaseUrl();
-      if (!base) return;
-      try {
-        await fetch(base + "/revives/" + encodeURIComponent(String(uid)) + ".json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-      } catch(e) {}
-    }
-
     async function pushFlightToRemote(uid, payload) {
       const base = getDbBaseUrl();
       if (!base) return;
       try {
         const bodyData = payload === null
           ? null
-          : { start: Number(payload.start), route: String(payload.route || ""), exact: Boolean(payload.exact) };
+          : {
+              start: Number(payload.start),
+              route: String(payload.route || ""),
+              exact: Boolean(payload.exact),
+              ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
+            };
         const res = await fetch(base + "/flights/" + encodeURIComponent(String(uid)) + ".json", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -1811,9 +1860,15 @@
       }
     }
 
+
     function pickBetterFlight(a, b) {
       if (!a) return b || null;
       if (!b) return a;
+      const nowSec = nowTctEpochSec();
+      const aHasLand = Boolean(a.landAt && Number(a.landAt) > nowSec);
+      const bHasLand = Boolean(b.landAt && Number(b.landAt) > nowSec);
+      if (aHasLand !== bHasLand) return aHasLand ? a : b;
+
       if (a.route && b.route && a.route !== b.route) {
         return (Number(b.at || b.start || 0) >= Number(a.at || a.start || 0)) ? b : a;
       }
@@ -1850,7 +1905,8 @@
               start: start,
               route: String(info.route || ""),
               exact: Boolean(info.exact),
-              at: Number(info.at || start)
+              at: Number(info.at || start),
+              landAt: info.landAt ? Number(info.landAt) : 0
             };
             next[String(uid)] = pickBetterFlight(candidate, next[uid]);
           }
@@ -1937,24 +1993,30 @@
         if (prev && prev.active && prev.warKey && prev.warKey !== warKey) {
           const oldIds = Array.from(new Set([...allyMemberIds, ...(prev.oppMembers || [])]));
           await autoClearPostWarState(oldIds, factionId, prev.oppId || 0);
+          await resetWarTermsForWarEnd(factionId);
         }
         warStateHistory[fKey] = { active: true, warKey, oppId: Number(warInfo.oppId), oppMembers: enemyMemberIds };
         saveWarStateHistory();
       } else if (warEndedNow) {
         const prevOppId = Number((prev && prev.oppId) || (warInfo && warInfo.oppId) || 0);
-        const shouldClean = Boolean((prev && prev.active) || prevOppId || Object.keys(targetFlags).length > 0 || Object.keys(reviveCache).length > 0 || Object.keys(flightStarts).length > 0);
-        if (shouldClean && (!prev || prev.cleanedForWarKey !== (warKey || prev.warKey || "ended"))) {
+        const effectiveWarKey = warKey || (prev && prev.warKey) || "ended";
+        const alreadyCleanedThisWar = Boolean(prev && prev.cleanedForWarKey && prev.cleanedForWarKey === effectiveWarKey);
+        const shouldClean = !alreadyCleanedThisWar && Boolean(
+          (prev && prev.active) || prevOppId || warTerms.termed || Number(warTerms.scoreGoal) > 0 || warTerms.terms
+        );
+        if (shouldClean) {
           const allWarMemberIds = Array.from(new Set([...allyMemberIds, ...enemyMemberIds]));
           await autoClearPostWarState(allWarMemberIds, factionId, prevOppId);
+          await resetWarTermsForWarEnd(factionId);
           warStateHistory[fKey] = {
             active: false,
             warKey: warKey || (prev && prev.warKey) || "",
-            cleanedForWarKey: warKey || (prev && prev.warKey) || "ended",
+            cleanedForWarKey: effectiveWarKey,
             oppId: 0,
             oppMembers: []
           };
           saveWarStateHistory();
-          statusBarEl.textContent = "War ended • Auto-cleared Med/On-It, Flight, Revive, History & BSP cache";
+          statusBarEl.textContent = "War ended • Auto-cleared Terms, Med/On-It, Flight, Revive, History & BSP cache";
         }
       }
     }
@@ -2445,19 +2507,18 @@
           if (!existing) {
             const entry = { start: now, route: route, exact: trulyWitnessed };
             flightStarts[id] = entry;
-            if (trulyWitnessed) {
-              pushFlightToRemote(id, entry);
-            }
+            if (trulyWitnessed) pushFlightToRemote(id, entry);
             changed = true;
-          } else if (existing.route !== route) {
+          } else if (existing.route !== route && !(existing.landAt && existing.landAt > now)) {
+            // Only overwrite if we don't already have a future exact landAt from the worker
             const entry = { start: now, route: route, exact: trulyWitnessed };
+            if (existing.landAt) entry.landAt = existing.landAt;
             flightStarts[id] = entry;
-            if (trulyWitnessed) {
-              pushFlightToRemote(id, entry);
-            }
+            if (trulyWitnessed) pushFlightToRemote(id, entry);
             changed = true;
-          } else if (trulyWitnessed && !existing.exact) {
+          } else if (trulyWitnessed && !existing.exact && !existing.landAt) {
             const entry = { start: now, route: route, exact: true };
+            if (existing.landAt) entry.landAt = existing.landAt;
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
             changed = true;
@@ -2505,6 +2566,90 @@
       if (keyInput.type === "password") { keyInput.type = "text"; btn.textContent = "Hide"; }
       else { keyInput.type = "password"; btn.textContent = "Show"; }
     }
+    // ===== Exact Flight Key (optional, encrypted storage via TornProxy) =====
+    const TORN_PROXY_URL = "https://tornproxy.thebeavertamer.workers.dev";
+    function toggleFlightKeyVisibility() {
+      const input = document.getElementById("flightKeyInput");
+      const btn = document.getElementById("flightKeyShowBtn");
+      if (input.type === "password") { input.type = "text"; btn.textContent = "Hide"; }
+      else { input.type = "password"; btn.textContent = "Show"; }
+    }
+    async function saveFlightKey() {
+      if (!currentUserId) {
+        alert("Please unlock the tracker with your Public key first so we can identify your player ID.");
+        return;
+      }
+      const key = (document.getElementById("flightKeyInput").value || "").trim();
+      if (!/^[A-Za-z0-9]{16}$/.test(key)) {
+        alert("Please enter a valid 16-character LIMITED Access Torn API key.");
+        return;
+      }
+      const notice = "API Terms Notice: By opting in, your LIMITED Access key (`user: basic, travel, profile`) is encrypted (AES-GCM) and stored remotely on our server solely to fetch your active flight route and exact landing time, which is shared with Razers alliance members on this war tracker. Nobody—including site admins—can view your raw key, and you can permanently delete your key and flight data anytime using Revoke.";
+      if (!confirm(notice)) return;
+      const statusEl = document.getElementById("flightKeyStatus");
+      statusEl.textContent = "Saving…";
+      try {
+        const res = await fetch(TORN_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "opt-in",
+            player_id: String(currentUserId),
+            apiKey: key
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) throw new Error(data.error || ("Proxy HTTP " + res.status));
+        statusEl.textContent = "Saved (encrypted)";
+        document.getElementById("flightKeyInput").value = "";
+        localStorage.setItem("razers_flight_key_saved", "1");
+        alert("Key saved. Exact flight data will be shared with the alliance while you are traveling.");
+      } catch (e) {
+        statusEl.textContent = "Save failed";
+        alert("Could not save key: " + (e.message || "Check that the key is valid and the Worker is running."));
+      }
+    }
+    async function revokeFlightKey() {
+      if (!currentUserId) {
+        alert("Please unlock the tracker with your Public key first.");
+        return;
+      }
+      const proofKey = (document.getElementById("flightKeyInput").value || "").trim();
+      if (!/^[A-Za-z0-9]{16}$/.test(proofKey)) {
+        alert("To revoke, enter any Torn API key in the LIMITED API Key box that is associated with your account. It is used only to prove you own this player ID (the worker verifies it with Torn) and is not stored.");
+        return;
+      }
+      if (!confirm("Permanently delete your stored flight key and any associated flight data?")) return;
+      const statusEl = document.getElementById("flightKeyStatus");
+      statusEl.textContent = "Revoking…";
+      try {
+        const res = await fetch(TORN_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "revoke",
+            player_id: String(currentUserId),
+            proofKey: proofKey
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) throw new Error(data.error || ("Proxy HTTP " + res.status));
+        statusEl.textContent = "Revoked";
+        document.getElementById("flightKeyInput").value = "";
+        localStorage.removeItem("razers_flight_key_saved");
+        alert("Your key and flight data have been permanently deleted.");
+      } catch (e) {
+        statusEl.textContent = "Revoke failed";
+        alert("Could not revoke: " + (e.message || "The key must belong to your player ID."));
+      }
+    }
+    // Status is tracked locally after a successful opt-in (worker has no public status endpoint)
+    function checkFlightKeyStatus() {
+      const statusEl = document.getElementById("flightKeyStatus");
+      if (!statusEl) return;
+      statusEl.textContent = localStorage.getItem("razers_flight_key_saved") === "1" ? "Saved (encrypted)" : "Not saved";
+    }
+
     function manualLoad() {
       saveApiKey(keyInput.value.trim());
       homeDetected = false;
@@ -2774,6 +2919,8 @@
       statusBarEl.textContent = "Syncing live data...";
       try {
         await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
+        // Background ping so TornProxy refreshes exact flight data for opted-in players
+        // Runs only on the normal refresh interval (15s/30s/1m), not every 2 seconds
         const userData = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
         const detectedName = (userData.profile && userData.profile.name) || userData.name;
         const detectedId = (userData.profile && (userData.profile.id || userData.profile.player_id)) || userData.id || userData.player_id || 0;
@@ -2975,10 +3122,19 @@
         let timerText = "-", alertClass = "", dataAttrs = "";
         if (m.rawState === "Traveling" && flightStarts[m.id]) {
           const fInfo = flightStarts[m.id];
-          const prefix = fInfo.exact ? "+" : "~+";
-          timerText = prefix + formatElapsedFlight(Math.max(0, now - fInfo.start));
-          alertClass = fInfo.exact ? "timer-flight-exact" : "timer-flight-approx";
-          dataAttrs = ' data-flight-start="' + fInfo.start + '" data-flight-prefix="' + prefix + '" data-id="' + m.id + '" data-ally="' + (isAlly ? "1" : "0") + '"';
+          const landAt = Number(fInfo.landAt || 0);
+          if (fInfo.exact && landAt > now) {
+            // Exact landing countdown via LIMITED Access Key
+            const rem = landAt - now;
+            timerText = "L " + formatElapsedFlight(rem);
+            alertClass = "timer-flight-minkey";
+            dataAttrs = ' data-land-at="' + landAt + '" data-id="' + m.id + '" data-ally="' + (isAlly ? "1" : "0") + '"';
+          } else {
+            const prefix = fInfo.exact ? "+" : "~+";
+            timerText = prefix + formatElapsedFlight(Math.max(0, now - fInfo.start));
+            alertClass = fInfo.exact ? "timer-flight-exact" : "timer-flight-approx";
+            dataAttrs = ' data-flight-start="' + fInfo.start + '" data-flight-prefix="' + prefix + '" data-id="' + m.id + '" data-ally="' + (isAlly ? "1" : "0") + '"';
+          }
         } else if (m.until > 0) {
           timerText = formatHHMMSS(diff);
           alertClass = getTimerAlertClass(m.rawState, diff);
@@ -3034,7 +3190,7 @@
       renderRoster(cachedData.ally, allyBodyEl, true);
       renderRoster(cachedData.enemy, enemyBodyEl, false);
       liveCountdownNodes = Array.from(document.querySelectorAll(".timer[data-until]"));
-      liveFlightNodes = Array.from(document.querySelectorAll(".timer[data-flight-start]"));
+      liveFlightNodes = Array.from(document.querySelectorAll(".timer[data-flight-start], .timer[data-land-at]"));
       updateMasterButtonStates();
     }
     function tickTimers() {
@@ -3044,7 +3200,12 @@
       let needsFullResort = false;
       for (let i = 0; i < liveFlightNodes.length; i++) {
         const el = liveFlightNodes[i];
-        el.textContent = el.dataset.flightPrefix + formatElapsedFlight(now - Number(el.dataset.flightStart));
+        if (el.dataset.landAt) {
+          const rem = Number(el.dataset.landAt) - now;
+          el.textContent = rem > 0 ? "L " + formatElapsedFlight(rem) : "Landed";
+        } else {
+          el.textContent = el.dataset.flightPrefix + formatElapsedFlight(now - Number(el.dataset.flightStart));
+        }
       }
       document.querySelectorAll(".flag-elapsed").forEach(el => {
         const at = Number(el.dataset.at);
