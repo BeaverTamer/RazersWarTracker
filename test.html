@@ -2581,7 +2581,7 @@
       }
       const proofKey = (document.getElementById("flightKeyInput").value || "").trim();
       if (!/^[A-Za-z0-9]{16}$/.test(proofKey)) {
-        alert("To revoke, enter your Torn API key in the box above. It is used only to prove you own this player ID (the worker verifies it with Torn) and is not stored.");
+        alert("To revoke, enter any Torn API key in the Minimal API Key box that is associated with your account. It is used only to prove you own this player ID (the worker verifies it with Torn) and is not stored.");
         return;
       }
       if (!confirm("Permanently delete your stored flight key and any associated flight data?")) return;
