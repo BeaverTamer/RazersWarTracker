@@ -122,6 +122,7 @@
     .nego-tier-val { color: #eceff1; font-weight: 700; white-space: nowrap; }
     .nego-stat-est { color: #ef5350; font-weight: 700; white-space: nowrap; }
 
+    .bsp-faction-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .bsp-pull-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 8px 10px; margin-bottom: 10px; }
     .bsp-pull-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .bsp-pull-controls input { width: 185px; padding: 5px 8px; font-size: 0.78rem; }
@@ -463,9 +464,10 @@
       <h2 id="bspHeading">Battle Stats Predictor (BSP)</h2>
       <div style="display:flex;gap:6px;">
         <button onclick="openBspWindow()">Open New Tab</button>
-        <button onclick="switchTab(OUR_FACTIONS[0].id)">Back to Roster</button>
+        <button onclick="switchTab(bspFactionId)">Back to Roster</button>
       </div>
     </div>
+    <div class="bsp-faction-tabs" id="bspFactionTabs"></div>
     <div class="bsp-pull-bar">
       <div class="bsp-pull-controls">
         <input type="password" id="bspLimitedKey" autocomplete="off" placeholder="Limited Torn API Key" />
@@ -487,7 +489,7 @@
       <h2>Flag Clear Log (Leaders, Co-Leaders, BeaverTamer &amp; Trex)</h2>
       <div style="display:flex;gap:6px;">
         <button onclick="loadFlagAuditLog(true)">Refresh Log</button>
-        <button onclick="switchTab(OUR_FACTIONS[0].id)">Back to Roster</button>
+        <button onclick="switchTab(activeRosterFactionId)">Back to Roster</button>
       </div>
     </div>
     <table>
@@ -528,6 +530,14 @@
     let selectedFactionId = sessionStorage.getItem("razers_tab") === LOG_TAB_ID
       ? LOG_TAB_ID
       : (sessionStorage.getItem("razers_tab") === BSP_TAB_ID ? BSP_TAB_ID : (Number(sessionStorage.getItem("razers_tab")) || 40449));
+    let activeRosterFactionId = OUR_FACTIONS.some(f => f.id === Number(selectedFactionId))
+      ? Number(selectedFactionId)
+      : (Number(sessionStorage.getItem("razers_active_roster")) || 40449);
+    let bspFactionId = OUR_FACTIONS.some(f => f.id === Number(sessionStorage.getItem("razers_bsp_faction")))
+      ? Number(sessionStorage.getItem("razers_bsp_faction"))
+      : activeRosterFactionId;
+    let bspResolvedTarget = null;
+    let bspLoadSeq = 0;
     let homeDetected = Boolean(sessionStorage.getItem("razers_tab"));
     let myCityCode = "TC";
     let currentUserName = sessionStorage.getItem("razers_user_name") || "Razer";
@@ -712,13 +722,12 @@
           cachedData.ally.members.some(m => String(m.id) === String(currentUserId));
         if (onAlly) return Number(cachedData.ally.ID);
       }
-      if (typeof selectedFactionId === "number") return Number(selectedFactionId);
-      return Number(OUR_FACTIONS[0].id);
+      return Number(activeRosterFactionId || OUR_FACTIONS[0].id);
     }
     function isOutsiderFlag(flaggerFactionId) {
       const fId = Number(flaggerFactionId || 0);
       if (!fId) return false;
-      const allyId = Number((cachedData.ally && cachedData.ally.ID) || (typeof selectedFactionId === "number" ? selectedFactionId : 0));
+      const allyId = Number((cachedData.ally && cachedData.ally.ID) || activeRosterFactionId || 0);
       const enemyId = Number((cachedData.enemy && cachedData.enemy.ID) || (activeWarInfo && activeWarInfo.oppId) || 0);
       if (allyId && fId === allyId) return false;
       if (enemyId && fId === enemyId) return false;
@@ -794,7 +803,7 @@
     function getActiveRosterFactionId() {
       const n = Number(selectedFactionId);
       if (OUR_FACTIONS.some(f => f.id === n)) return n;
-      return Number((cachedData.ally && cachedData.ally.ID) || OUR_FACTIONS[0].id);
+      return Number(activeRosterFactionId || (cachedData.ally && cachedData.ally.ID) || OUR_FACTIONS[0].id);
     }
     function canViewBspTab() {
       if (isSuperAdmin()) return true;
@@ -815,7 +824,7 @@
         const allowed = canViewFlagLog();
         logBtn.style.display = allowed ? "" : "none";
         if (!allowed && selectedFactionId === LOG_TAB_ID) {
-          selectedFactionId = OUR_FACTIONS[0].id;
+          selectedFactionId = activeRosterFactionId;
           sessionStorage.setItem("razers_tab", String(selectedFactionId));
           updateActiveTab();
         }
@@ -825,7 +834,7 @@
         const bspAllowed = canViewBspTab();
         bspBtnTab.style.display = bspAllowed ? "" : "none";
         if (!bspAllowed && selectedFactionId === BSP_TAB_ID) {
-          selectedFactionId = OUR_FACTIONS[0].id;
+          selectedFactionId = activeRosterFactionId;
           sessionStorage.setItem("razers_tab", String(selectedFactionId));
           updateActiveTab();
         }
@@ -915,14 +924,134 @@
     function getTargetOpponentId() {
       if (cachedData.enemy && cachedData.enemy.ID) return Number(cachedData.enemy.ID);
       if (activeWarInfo && activeWarInfo.oppId) return Number(activeWarInfo.oppId);
-      const fKey = String(typeof selectedFactionId === "number" ? selectedFactionId : OUR_FACTIONS[0].id);
+      const fKey = String(activeRosterFactionId || OUR_FACTIONS[0].id);
       const hist = warStateHistory[fKey];
       if (hist && hist.oppId) return Number(hist.oppId);
       if (latestHistoryRecord && latestHistoryRecord.oppId) return Number(latestHistoryRecord.oppId);
       if (latestBspRecord && latestBspRecord.oppId) return Number(latestBspRecord.oppId);
       return 0;
     }
+    function renderBspFactionSubTabs() {
+      const container = document.getElementById("bspFactionTabs");
+      if (!container) return;
+      container.innerHTML = OUR_FACTIONS.map(f =>
+        '<button type="button" class="' + (Number(f.id) === Number(bspFactionId) ? "active" : "") + '" onclick="selectBspFaction(' + f.id + ')">' + escHtml(f.name) + '</button>'
+      ).join("");
+    }
+    async function selectBspFaction(facId, silent) {
+      const parsed = Number(facId);
+      if (!OUR_FACTIONS.some(f => f.id === parsed)) return;
+      bspFactionId = parsed;
+      sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
+      renderBspFactionSubTabs();
+      await loadBspForSelectedFaction(silent);
+    }
+    async function loadBspForSelectedFaction(silent) {
+      const seq = ++bspLoadSeq;
+      const targetFacId = Number(bspFactionId || activeRosterFactionId || OUR_FACTIONS[0].id);
+      const facObj = OUR_FACTIONS.find(f => f.id === targetFacId);
+      const facLabel = facObj ? facObj.name : ("Faction " + targetFacId);
+      const statusEl = document.getElementById("bspPullStatus");
+      if (statusEl && !silent) statusEl.textContent = "Checking war & cached stats for " + facLabel + "...";
+
+      let resolved = null;
+      if (cachedData.ally && Number(cachedData.ally.ID) === targetFacId) {
+        if (cachedData.enemy && Array.isArray(cachedData.enemy.members) && cachedData.enemy.members.length) {
+          resolved = {
+            id: Number(cachedData.enemy.ID),
+            name: cachedData.enemy.name || (activeWarInfo && activeWarInfo.enemyName) || "Opponent",
+            members: cachedData.enemy.members,
+            warKey: activeWarInfo
+              ? (String(activeWarInfo.type || "war") + "_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0))
+              : ("faction_" + Number(cachedData.enemy.ID)),
+            isOpponent: true,
+            allyName: facLabel
+          };
+        } else if (Array.isArray(cachedData.ally.members) && cachedData.ally.members.length) {
+          resolved = {
+            id: Number(cachedData.ally.ID),
+            name: cachedData.ally.name || facLabel,
+            members: cachedData.ally.members,
+            warKey: "faction_" + Number(cachedData.ally.ID),
+            isOpponent: false,
+            allyName: facLabel
+          };
+        }
+      }
+
+      const key = keyInput.value.trim();
+      if (!resolved && key) {
+        try {
+          const allyLoaded = await loadFactionCombined(targetFacId, key);
+          if (seq !== bspLoadSeq) return;
+          const warInfo = extractActiveWar(allyLoaded, targetFacId);
+          if (warInfo && warInfo.oppId) {
+            const enemyLoaded = await loadFactionCombined(warInfo.oppId, key);
+            if (seq !== bspLoadSeq) return;
+            resolved = {
+              id: Number(enemyLoaded.ID || warInfo.oppId),
+              name: enemyLoaded.name || warInfo.enemyName || ("Faction " + warInfo.oppId),
+              members: enemyLoaded.members || [],
+              warKey: String(warInfo.type || "war") + "_" + Number(warInfo.oppId) + "_" + Number(warInfo.start || 0),
+              isOpponent: true,
+              allyName: facLabel
+            };
+          } else {
+            resolved = {
+              id: Number(allyLoaded.ID || targetFacId),
+              name: allyLoaded.name || facLabel,
+              members: allyLoaded.members || [],
+              warKey: "faction_" + Number(allyLoaded.ID || targetFacId),
+              isOpponent: false,
+              allyName: facLabel
+            };
+          }
+        } catch (e) {}
+      }
+
+      if (!resolved) {
+        const hist = warStateHistory[String(targetFacId)];
+        if (hist && hist.oppId) {
+          resolved = {
+            id: Number(hist.oppId),
+            name: "Opponent [" + hist.oppId + "]",
+            members: [],
+            warKey: hist.warKey || ("faction_" + Number(hist.oppId)),
+            isOpponent: true,
+            allyName: facLabel
+          };
+        } else {
+          resolved = {
+            id: targetFacId,
+            name: facLabel,
+            members: [],
+            warKey: "faction_" + targetFacId,
+            isOpponent: false,
+            allyName: facLabel
+          };
+        }
+      }
+
+      if (seq !== bspLoadSeq) return;
+      bspResolvedTarget = resolved;
+      latestBspRecord = null;
+      const cached = await loadCachedFfscouterRecord(resolved.id, resolved.warKey);
+      if (seq !== bspLoadSeq) return;
+      renderBspTable();
+      if (statusEl && !silent) {
+        if (cached) {
+          statusEl.textContent = "Showing cached stats for " + resolved.name + " (" + new Date(cached.at * 1000).toLocaleTimeString() + ")";
+        } else {
+          statusEl.textContent = resolved.isOpponent
+            ? (facLabel + " war opponent: " + resolved.name + " [" + resolved.id + "]")
+            : (facLabel + " has no active war — showing " + resolved.name + " [" + resolved.id + "]");
+        }
+      }
+    }
     function getBspTargetFaction() {
+      if (selectedFactionId === BSP_TAB_ID && bspResolvedTarget) {
+        return bspResolvedTarget;
+      }
       if (cachedData.enemy && Array.isArray(cachedData.enemy.members) && cachedData.enemy.members.length) {
         return {
           id: Number(cachedData.enemy.ID || getTargetOpponentId() || 0),
@@ -945,10 +1074,13 @@
       return Number(getTargetOpponentId() || getActiveRosterFactionId() || 0);
     }
     function getCurrentWarKey(oppId) {
+      if (selectedFactionId === BSP_TAB_ID && bspResolvedTarget && Number(bspResolvedTarget.id) === Number(oppId) && bspResolvedTarget.warKey) {
+        return String(bspResolvedTarget.warKey);
+      }
       if (activeWarInfo && activeWarInfo.oppId) {
         return String(activeWarInfo.type || "war") + "_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0);
       }
-      const fKey = String(typeof selectedFactionId === "number" ? selectedFactionId : OUR_FACTIONS[0].id);
+      const fKey = String(activeRosterFactionId || OUR_FACTIONS[0].id);
       const hist = warStateHistory[fKey];
       if (hist && hist.warKey) return String(hist.warKey);
       return oppId ? ("faction_" + Number(oppId)) : "";
@@ -1215,10 +1347,11 @@
       const targetFac = getBspTargetFaction();
       const rec = latestBspRecord;
       if (headEl) {
+        const allyPrefix = (targetFac && targetFac.allyName && targetFac.isOpponent) ? (targetFac.allyName + " vs ") : "";
         if (rec && rec.oppName) {
-          headEl.textContent = "Battle Stats Predictor (BSP) — " + rec.oppName + " [" + rec.oppId + "]";
+          headEl.textContent = "Battle Stats Predictor (BSP) — " + allyPrefix + rec.oppName + " [" + rec.oppId + "]";
         } else if (targetFac && targetFac.name) {
-          headEl.textContent = "Battle Stats Predictor (BSP) — " + targetFac.name + " [" + targetFac.id + "]";
+          headEl.textContent = "Battle Stats Predictor (BSP) — " + allyPrefix + targetFac.name + " [" + targetFac.id + "]";
         } else {
           headEl.textContent = "Battle Stats Predictor (BSP)";
         }
@@ -1378,19 +1511,24 @@
       let targetFac = getBspTargetFaction();
       const pubKey = keyInput.value.trim();
       if ((!targetFac || !targetFac.members || !targetFac.members.length) && pubKey) {
-        const facIdToLoad = getActiveRosterFactionId();
-        try {
-          const loaded = await loadFactionCombined(facIdToLoad, pubKey);
-          if (loaded && Array.isArray(loaded.members) && loaded.members.length) {
-            cachedData.ally = loaded;
-            const warInfo = extractActiveWar(loaded, facIdToLoad);
-            if (warInfo && warInfo.oppId) {
-              const oppLoaded = await loadFactionCombined(warInfo.oppId, pubKey);
-              cachedData.enemy = oppLoaded;
+        if (selectedFactionId === BSP_TAB_ID) {
+          await loadBspForSelectedFaction(true);
+          targetFac = getBspTargetFaction();
+        } else {
+          const facIdToLoad = getActiveRosterFactionId();
+          try {
+            const loaded = await loadFactionCombined(facIdToLoad, pubKey);
+            if (loaded && Array.isArray(loaded.members) && loaded.members.length) {
+              cachedData.ally = loaded;
+              const warInfo = extractActiveWar(loaded, facIdToLoad);
+              if (warInfo && warInfo.oppId) {
+                const oppLoaded = await loadFactionCombined(warInfo.oppId, pubKey);
+                cachedData.enemy = oppLoaded;
+              }
+              targetFac = getBspTargetFaction();
             }
-            targetFac = getBspTargetFaction();
-          }
-        } catch (e) {}
+          } catch (e) {}
+        }
       }
 
       if (!targetFac || !Array.isArray(targetFac.members) || !targetFac.members.length) {
@@ -1499,8 +1637,7 @@
       return { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     }
     function termsFactionNumeric() {
-      const n = Number(selectedFactionId);
-      return OUR_FACTIONS.some(f => f.id === n) ? n : 0;
+      return getActiveRosterFactionId();
     }
     function termsKey() {
       return "_terms_" + termsFactionNumeric();
@@ -1712,7 +1849,7 @@
         by: String(currentUserName || "Unknown"),
         byId: Number(currentUserId || 0),
         action: String(action || "clear"),
-        factionId: Number(factionId || selectedFactionId || 0),
+        factionId: Number(factionId || getActiveRosterFactionId() || 0),
         count: Number(clearedCount || 0)
       };
       try {
@@ -1803,7 +1940,7 @@
         if (vanishedKeys.length > 0 && Date.now() > suppressWipeLogUntil) {
           const vanishedPlayers = new Set(vanishedKeys.map(k => splitFlagKey(k).uid)).size;
           if (vanishedPlayers > 0) {
-            await appendFlagAuditLog("db_or_external_clear", vanishedPlayers, selectedFactionId);
+            await appendFlagAuditLog("db_or_external_clear", vanishedPlayers, getActiveRosterFactionId());
           }
         }
         lastKnownFlagKeys = nextKeys;
@@ -1813,6 +1950,26 @@
       } catch(err) {
         statusBarEl.textContent = "Flag sync read error: " + (err && err.message ? err.message : "Network error");
       }
+    }
+
+    async function pushReviveToRemote(uid, payload) {
+      const base = getDbBaseUrl();
+      if (!base) return;
+      try {
+        const bodyData = payload === null
+          ? null
+          : {
+              revivable: Boolean(payload.revivable),
+              at: Number(payload.at || nowTctEpochSec()),
+              hospUntil: Number(payload.hospUntil || 0)
+            };
+        const res = await fetch(base + "/revives/" + encodeURIComponent(String(uid)) + ".json", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyData)
+        });
+        if (!res.ok) throw new Error("Revives write HTTP " + res.status);
+      } catch (e) {}
     }
 
     async function syncRevivesFromRemote() {
@@ -2170,7 +2327,7 @@
       saveLocalFlags();
       renderTables();
       await Promise.all(keysToRemove.map(k => pushFlagToRemote(k, null, true)));
-      await appendFlagAuditLog("single_unflag:" + targetName, 1, selectedFactionId);
+      await appendFlagAuditLog("single_unflag:" + targetName, 1, getActiveRosterFactionId());
       statusBarEl.textContent = "Unflagged " + targetName + " (" + new Date().toLocaleTimeString() + ")";
     }
 
@@ -2238,7 +2395,7 @@
       saveLocalFlags();
       renderTables();
       if (clearedPlayers > 0) {
-        appendFlagAuditLog("user_clear", clearedPlayers, Number(targetFaction.ID) || selectedFactionId);
+        appendFlagAuditLog("user_clear", clearedPlayers, Number(targetFaction.ID) || getActiveRosterFactionId());
       }
       statusBarEl.textContent = "Cleared your flag(s) on " + clearedPlayers + " player(s) on " + (targetFaction.name || "this faction");
     }
@@ -2264,7 +2421,7 @@
       saveLocalFlags();
       renderTables();
       await Promise.all(keys.map(k => pushFlagToRemote(k, null, true)));
-      await appendFlagAuditLog("master_clear", clearedPlayerIds.size, selectedFactionId);
+      await appendFlagAuditLog("master_clear", clearedPlayerIds.size, getActiveRosterFactionId());
       statusBarEl.textContent = "Cleared flags on " + clearedPlayerIds.size + " player(s) across both visible factions";
     }
 
@@ -2701,12 +2858,19 @@
     });
     async function switchTab(id) {
       if (id === LOG_TAB_ID && !canViewFlagLog()) {
-        id = OUR_FACTIONS[0].id;
+        id = activeRosterFactionId;
       }
       if (id === BSP_TAB_ID && !canViewBspTab()) {
-        id = OUR_FACTIONS[0].id;
+        id = activeRosterFactionId;
       }
+      const wasBsp = selectedFactionId === BSP_TAB_ID;
       selectedFactionId = (id === LOG_TAB_ID || id === BSP_TAB_ID) ? id : Number(id);
+      if (typeof selectedFactionId === "number" && OUR_FACTIONS.some(f => f.id === selectedFactionId)) {
+        activeRosterFactionId = selectedFactionId;
+        sessionStorage.setItem("razers_active_roster", String(activeRosterFactionId));
+        bspFactionId = selectedFactionId;
+        sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
+      }
       sessionStorage.setItem("razers_tab", String(selectedFactionId));
       lastKnownStates = {};
       termsFactionId = 0;
@@ -2715,9 +2879,12 @@
       if (selectedFactionId === LOG_TAB_ID) {
         loadFlagAuditLog(true);
       } else if (selectedFactionId === BSP_TAB_ID) {
-        const bspId = getBspStorageId();
-        if (bspId) await loadCachedFfscouterRecord(bspId, getCurrentWarKey(bspId));
-        renderBspTable();
+        if (!wasBsp && OUR_FACTIONS.some(f => f.id === activeRosterFactionId)) {
+          bspFactionId = activeRosterFactionId;
+          sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
+        }
+        renderBspFactionSubTabs();
+        await loadBspForSelectedFaction(false);
       } else {
         fetchAllData();
       }
@@ -2733,10 +2900,11 @@
         const bId = (raw === LOG_TAB_ID || raw === BSP_TAB_ID) ? raw : Number(raw);
         b.classList.toggle("active", bId === selectedFactionId);
       });
-      const current = OUR_FACTIONS.find(f => f.id === selectedFactionId);
+      const current = OUR_FACTIONS.find(f => f.id === activeRosterFactionId);
       if (current) {
         setFactionTitle(allyTitleLinkEl, current.name, current.id, "");
       }
+      if (isBsp) renderBspFactionSubTabs();
       updateMasterClearVisibility();
     }
     let touchStartX = 0, touchStartY = 0;
@@ -2749,7 +2917,7 @@
       const dx = e.changedTouches[0].screenX - touchStartX;
       const dy = e.changedTouches[0].screenY - touchStartY;
       if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        const currentFactionId = typeof selectedFactionId === "number" ? selectedFactionId : OUR_FACTIONS[0].id;
+        const currentFactionId = getActiveRosterFactionId();
         const idx = OUR_FACTIONS.findIndex(f => f.id === currentFactionId);
         const safeIdx = idx === -1 ? 0 : idx;
         const nextIdx = dx < 0 ? (safeIdx + 1) % OUR_FACTIONS.length : (safeIdx - 1 + OUR_FACTIONS.length) % OUR_FACTIONS.length;
@@ -2933,7 +3101,7 @@
           if (status.state === "Traveling") { myCityCode = "TRAVEL"; myLocBadgeEl.textContent = "Your Location: Flying"; }
           else { myCityCode = detectCityCode((status.description || "") + " " + (status.details || "")); myLocBadgeEl.textContent = "Your Location: " + myCityCode; }
         }
-        const activeFactionId = typeof selectedFactionId === "number" ? selectedFactionId : OUR_FACTIONS[0].id;
+        const activeFactionId = getActiveRosterFactionId();
         const allyData = await loadFactionCombined(activeFactionId, key);
         cachedData.ally = allyData;
         updateHospitalTrackers(allyData);
@@ -2948,22 +3116,29 @@
           updateFlightTrackers(enemyData, false);
           setFactionTitle(enemyTitleLinkEl, enemyData.name, enemyData.ID, enemyData.tagImage, enemyData.tag);
           updateWarBanner(warInfo, enemyData);
-          const warKeyNow = String(warInfo.type || "war") + "_" + Number(warInfo.oppId) + "_" + Number(warInfo.start || 0);
-          await Promise.all([
-            loadCachedWarHistoryRecord(warInfo.oppId, warKeyNow),
-            loadCachedFfscouterRecord(warInfo.oppId, warKeyNow)
-          ]);
+          if (selectedFactionId !== BSP_TAB_ID) {
+            const warKeyNow = String(warInfo.type || "war") + "_" + Number(warInfo.oppId) + "_" + Number(warInfo.start || 0);
+            await Promise.all([
+              loadCachedWarHistoryRecord(warInfo.oppId, warKeyNow),
+              loadCachedFfscouterRecord(warInfo.oppId, warKeyNow)
+            ]);
+          }
         } else {
           cachedData.enemy = null;
           setFactionTitle(enemyTitleLinkEl, "No Active War", null, "", "—");
           updateWarBanner(null, null);
-          const allyIdNum = Number(allyData.ID || activeFactionId || 0);
-          if (allyIdNum) {
-            await Promise.all([
-              loadCachedWarHistoryRecord(allyIdNum, "faction_" + allyIdNum),
-              loadCachedFfscouterRecord(allyIdNum, "faction_" + allyIdNum)
-            ]);
+          if (selectedFactionId !== BSP_TAB_ID) {
+            const allyIdNum = Number(allyData.ID || activeFactionId || 0);
+            if (allyIdNum) {
+              await Promise.all([
+                loadCachedWarHistoryRecord(allyIdNum, "faction_" + allyIdNum),
+                loadCachedFfscouterRecord(allyIdNum, "faction_" + allyIdNum)
+              ]);
+            }
           }
+        }
+        if (selectedFactionId === BSP_TAB_ID) {
+          await loadBspForSelectedFaction(true);
         }
         await checkAndHandleWarEnd(activeFactionId, allyData, warInfo, enemyData);
         renderTables();
@@ -3303,11 +3478,6 @@
         const who = await readOwner(key);
         if (!OUR_FACTIONS.some(f => f.id === who.factionId)) { lockBoard(who.playerName + " is no longer in a Razer faction."); return; }
         localStorage.setItem("razers_verified_at", String(Date.now()));
-        if (typeof selectedFactionId === "number" && who.factionId !== selectedFactionId) {
-          selectedFactionId = who.factionId;
-          sessionStorage.setItem("razers_tab", String(selectedFactionId));
-          updateActiveTab();
-        }
         scheduleVerify();
       } catch (err) {
         verifyTimer = setTimeout(runVerify, 30 * 60 * 1000);
@@ -3323,9 +3493,8 @@
       updateActiveTab();
       if (selectedFactionId === LOG_TAB_ID) loadFlagAuditLog(false);
       else if (selectedFactionId === BSP_TAB_ID) {
-        const bspId = getBspStorageId();
-        if (bspId) await loadCachedFfscouterRecord(bspId, getCurrentWarKey(bspId));
-        renderBspTable();
+        renderBspFactionSubTabs();
+        await loadBspForSelectedFaction(false);
       } else fetchAllData();
       scheduleVerify();
     }
@@ -3342,7 +3511,11 @@
         }
         localStorage.setItem("razers_verified_at", String(Date.now()));
         selectedFactionId = who.factionId;
+        activeRosterFactionId = who.factionId;
+        bspFactionId = who.factionId;
         sessionStorage.setItem("razers_tab", String(selectedFactionId));
+        sessionStorage.setItem("razers_active_roster", String(activeRosterFactionId));
+        sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
         openBoard(key);
       } catch (err) {
         lockError.textContent = (err && err.message) ? err.message : "Could not reach Torn.";
