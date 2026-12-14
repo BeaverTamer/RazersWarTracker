@@ -4433,19 +4433,31 @@
           fetchAllData();
         }
       }
-      async function verifyKey(key) {
-        const res = await fetch(`${TORN_API}/user/?selections=basic&key=${encodeURIComponent(key)}&comment=RazersAuth`);
+    async function verifyKey(key) {
+        const res = await fetch(`${TORN_API}/user/?selections=basic,faction&key=${encodeURIComponent(key)}&comment=RazersAuth`);
         if (!res.ok) throw new Error(`Torn API returned HTTP ${res.status}.`);
         const data = await res.json();
         if (data.error) throw new Error(data.error.error || "Invalid API key.");
-        const factionId = Number(data.faction?.faction_id ?? 0);
-        if (!ALLOWED_FACTIONS.has(factionId)) throw new Error("Access denied: this tracker is only for Razers factions.");
+        const prof = (data.profile && typeof data.profile === "object") ? data.profile : data;
+        const fac = (data.faction && typeof data.faction === "object")
+          ? data.faction
+          : ((prof.faction && typeof prof.faction === "object") ? prof.faction : {});
+        const factionId = Number(
+          fac.faction_id ??
+          fac.ID ??
+          fac.id ??
+          prof.faction_id ??
+          0
+        );
+        if (!ALLOWED_FACTIONS.has(factionId)) {
+          throw new Error("Access denied: this tracker is only for Razers factions.");
+        }
         return {
           key,
           factionId,
-          userName: String(data.name || ""),
-          userId: Number(data.player_id || 0),
-          position: String(data.faction?.position || "")
+          userName: String(prof.name || data.name || ""),
+          userId: Number(prof.player_id || prof.id || data.player_id || data.id || 0),
+          position: String(fac.position || prof.position || "")
         };
       }
       lockShow.addEventListener("click", () => {
