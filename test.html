@@ -72,22 +72,22 @@
     /* Ranked War Filter + Saved Presets */
     .rw-filter-panel { background: #181c22; border: 1px solid #2b384b; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; width: 100%; min-width: 0; }
     .rw-filter-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
-.rw-filter-title-btn {
-  background: none;
-  border: none;
-  color: #e3f2fd;
-  font-size: 0.84rem;
-  font-weight: 600;
-  padding: 2px 4px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+    .rw-filter-title-btn {
+      background: none;
+      border: none;
+      color: #e3f2fd;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 2px 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
 
-#rwFilterArrow {
-  font-weight: 600;
-}
+    #rwFilterArrow {
+      font-weight: 600;
+    }
     .rw-filter-title-btn:hover { color: #90caf9; }
     .rw-filter-count { font-family: monospace; font-size: 0.74rem; color: #90caf9; font-weight: 700; }
     .rw-filter-body { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
@@ -1183,13 +1183,13 @@
       localStorage.setItem("razers_rw_filter_collapsed", String(rwFilterCollapsed));
       applyRwFilterCollapseState();
     }
-function applyRwFilterCollapseState() {
-  const panel = document.getElementById("rwFilterPanel");
-  const arrow = document.getElementById("rwFilterArrow");
-  if (!panel) return;
-  panel.classList.toggle("collapsed", rwFilterCollapsed);
-  if (arrow) arrow.textContent = rwFilterCollapsed ? "[+]" : "[-]";
-}
+    function applyRwFilterCollapseState() {
+      const panel = document.getElementById("rwFilterPanel");
+      const arrow = document.getElementById("rwFilterArrow");
+      if (!panel) return;
+      panel.classList.toggle("collapsed", rwFilterCollapsed);
+      if (arrow) arrow.textContent = rwFilterCollapsed ? "[+]" : "[-]";
+    }
     function getCheckedValues(groupName) {
       return Array.from(document.querySelectorAll('input[data-filter-group="' + groupName + '"]:checked')).map(el => el.value);
     }
@@ -1242,6 +1242,14 @@ function applyRwFilterCollapseState() {
         }
       }
       return 0;
+    }
+    function formatMemberStatSubline(uid) {
+      const bspVal = getMemberStatEstimate(uid);
+      const ffVal = getMemberFfEstimate(uid);
+      const parts = [];
+      if (bspVal > 0) parts.push("BSP: " + formatStatEstimateShort(bspVal));
+      if (ffVal > 0) parts.push("FF: " + ffVal.toFixed(2));
+      return parts.join(" · ");
     }
     function matchesBspBracket(statVal, bracket) {
       if (bracket === "na") return !statVal || statVal <= 0;
@@ -4110,202 +4118,192 @@ function applyRwFilterCollapseState() {
           return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
         }
         if (activeSort.col === "timer") {
-          const cmp = getTimerSortMetric(a, now) - getTimerSortMetric(b, now);
-          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
+          const tA = getTimerSortMetric(a, now);
+          const tB = getTimerSortMetric(b, now);
+          if (tA !== tB) return (tA - tB) * dirSign;
+          return compareDefaultStatus(a, b, now);
         }
         if (activeSort.col === "action") {
-          const aDiff = a.until > 0 ? a.until - now : 0;
-          const bDiff = b.until > 0 ? b.until - now : 0;
-          const aRdy = isAttackReady(a.rawState, aDiff, a.city) ? 1 : 0;
-          const bRdy = isAttackReady(b.rawState, bDiff, b.city) ? 1 : 0;
-          const cmp = bRdy - aRdy;
-          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
+          const rA = isAttackReady(a.rawState, a.until > 0 ? a.until - now : 0, a.city) ? 1 : 0;
+          const rB = isAttackReady(b.rawState, b.until > 0 ? b.until - now : 0, b.city) ? 1 : 0;
+          if (rA !== rB) return (rB - rA) * dirSign;
+          return compareDefaultStatus(a, b, now);
         }
         return compareDefaultStatus(a, b, now) * dirSign;
       });
-      if (!list.length) {
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No matching players.</td></tr>';
-        return { shown: 0, total: totalCount };
-      }
       const frag = document.createDocumentFragment();
       for (let i = 0; i < list.length; i++) {
         const m = list[i];
-        const tr = document.createElement("tr");
-        const isLanded = Boolean(landedTimestamps[m.id] && (now - landedTimestamps[m.id]) < 5);
+        const diff = m.until > 0 ? m.until - now : 0;
+        const isAlarmOn = Boolean(activeAlarms[m.id]);
         const isPinned = isPlayerPinned(m.id);
         const calls = getCalls(m.id);
+        const mine = calls.find(c => c.by === currentUserName);
+        const myFlagType = mine ? mine.type : "";
         const latestCall = calls[0] || null;
-        const myCall = calls.find(c => c.by === currentUserName) || null;
-        const myFlagType = myCall ? myCall.type : null;
-        const primaryType = latestCall ? latestCall.type : null;
+        const rowFlagType = latestCall ? latestCall.type : "";
+        const isRevivable = isMemberRevivableEveryone(m.id, m);
 
-        if (isLanded) tr.classList.add("row-landed");
-        if (isPinned) tr.classList.add("row-pinned");
-        if (primaryType === "med") tr.classList.add("row-flagged-med");
-        else if (primaryType === "on_it") tr.classList.add("row-flagged-on_it");
+        if (isAlarmOn && !triggeredAlarms.has(m.id)) {
+          if (((m.rawState === "Hospital" || m.rawState === "Jail") && diff <= 20 && diff > 0) || (m.rawState === "Okay" && m.city === myCityCode)) {
+            triggeredAlarms.add(m.id);
+            playSustainedAlarm(isAlly);
+          }
+        }
+        const tr = document.createElement("tr");
+        const rowClasses = [];
+        if (isPinned) rowClasses.push("row-pinned");
+        if (rowFlagType === "med") rowClasses.push("row-flagged-med");
+        else if (rowFlagType === "on_it") rowClasses.push("row-flagged-on_it");
+        if (landedTimestamps[m.id] && (now - landedTimestamps[m.id]) <= 5) rowClasses.push("row-landed");
+        if (rowClasses.length) tr.className = rowClasses.join(" ");
 
         const tdPlayer = document.createElement("td");
         const stackDiv = document.createElement("div");
         stackDiv.className = "player-stack";
-        const cellDiv = document.createElement("div");
-        cellDiv.className = "player-cell";
+        const pCell = document.createElement("div");
+        pCell.className = "player-cell";
+        const pinBtn = document.createElement("button");
+        pinBtn.className = "pin-btn" + (isPinned ? " pinned" : "");
+        pinBtn.type = "button";
+        pinBtn.title = isPinned ? "Unpin from top (local to you)" : "Pin to top (local to you)";
+        pinBtn.textContent = "📌";
+        pinBtn.addEventListener("click", ((uid) => () => togglePinPlayer(uid))(m.id));
+        pCell.appendChild(pinBtn);
 
         const dot = document.createElement("span");
         dot.className = "dot dot-" + m.onlineState;
         dot.title = m.onlineState;
-        cellDiv.appendChild(dot);
-
-        const link = document.createElement("a");
-        link.className = "player-link";
-        if (isMemberRevivableEveryone(m.id, m)) {
-          link.classList.add("revivable-on");
-          link.title = "Revives ON (Everyone)";
-        }
-        link.href = "https://www.torn.com/profiles.php?XID=" + m.id;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = m.name;
-        cellDiv.appendChild(link);
-
+        const aName = document.createElement("a");
+        aName.className = "player-link" + (isRevivable ? " revivable-on" : "");
+        aName.href = "https://www.torn.com/profiles.php?XID=" + m.id;
+        aName.target = "_blank";
+        aName.rel = "noopener noreferrer";
+        aName.textContent = m.name;
+        aName.title = isRevivable ? m.name + " [Revives ON: Everyone]" : m.name;
+        const alarmBtn = document.createElement("button");
+        alarmBtn.className = "alarm-btn" + (isAlarmOn ? " alarm-active" : "");
+        alarmBtn.type = "button";
+        alarmBtn.title = isAlarmOn ? "Alarm ON - Click to disable" : "Set Alarm for Ready/Landing";
+        alarmBtn.textContent = isAlarmOn ? "🔔" : "🔕";
+        alarmBtn.addEventListener("click", ((uid, btn) => () => toggleAlarm(uid, btn))(m.id, alarmBtn));
+        const flagBtn = document.createElement("button");
+        flagBtn.className = "flag-btn" + (myFlagType ? (" flag-" + myFlagType) : "");
+        flagBtn.type = "button";
+        flagBtn.textContent = myFlagType === "on_it" ? "⚔" : "+";
+        flagBtn.title = myFlagType === "med" ? "Your call: Medding (click for On It)" : (myFlagType === "on_it" ? "Your call: On It (click to clear)" : "Flag Medding (+) / On It (⚔)");
+        flagBtn.addEventListener("click", ((uid) => () => cycleTargetFlag(uid))(m.id));
+        pCell.appendChild(dot);
+        pCell.appendChild(aName);
         if (m.lastAct) {
           const actSpan = document.createElement("span");
           actSpan.className = "last-act";
           actSpan.textContent = m.lastAct;
-          cellDiv.appendChild(actSpan);
+          actSpan.title = "Last active: " + m.lastAct;
+          pCell.appendChild(actSpan);
         }
-
-        const alarmBtn = document.createElement("button");
-        alarmBtn.type = "button";
-        const isAlarmSet = Boolean(activeAlarms[m.id]);
-        alarmBtn.className = "alarm-btn" + (isAlarmSet ? " alarm-active" : "");
-        alarmBtn.title = isAlarmSet ? "Alarm ON - Click to disable" : "Set sound alarm";
-        alarmBtn.textContent = isAlarmSet ? "🔔" : "🔕";
-        alarmBtn.onclick = () => toggleAlarm(m.id, alarmBtn);
-        cellDiv.appendChild(alarmBtn);
-
-        const pinBtn = document.createElement("button");
-        pinBtn.type = "button";
-        pinBtn.className = "pin-btn" + (isPinned ? " pinned" : "");
-        pinBtn.title = isPinned ? "Unpin target (local only)" : "Pin target to top (local only)";
-        pinBtn.textContent = "📌";
-        pinBtn.onclick = () => togglePinPlayer(m.id);
-        cellDiv.appendChild(pinBtn);
-
-        const flagBtn = document.createElement("button");
-        flagBtn.type = "button";
-        flagBtn.className = "flag-btn" + (myFlagType ? " flag-" + myFlagType : "");
-        flagBtn.textContent = myFlagType === "on_it" ? "⚔" : "+";
-        flagBtn.title = myFlagType === "med"
-          ? "You set Medding (+) - Click for On It (⚔)"
-          : (myFlagType === "on_it" ? "You set On It (⚔) - Click to clear your flag" : "Flag: Medding (+) → On It (⚔) → Off");
-        flagBtn.onclick = () => cycleTargetFlag(m.id);
-        cellDiv.appendChild(flagBtn);
-
+        pCell.appendChild(flagBtn);
+        pCell.appendChild(alarmBtn);
         if (leadCanUnflag && calls.length > 0) {
           const unflagBtn = document.createElement("button");
-          unflagBtn.type = "button";
           unflagBtn.className = "admin-unflag-btn";
+          unflagBtn.type = "button";
           unflagBtn.textContent = "×";
-          unflagBtn.title = "Leadership: remove all flags on " + m.name;
-          unflagBtn.onclick = () => unflagSinglePlayer(m.id);
-          cellDiv.appendChild(unflagBtn);
+          unflagBtn.title = "Clear all flags on " + m.name;
+          unflagBtn.addEventListener("click", ((uid) => () => unflagSinglePlayer(uid))(m.id));
+          pCell.appendChild(unflagBtn);
         }
-
-        stackDiv.appendChild(cellDiv);
-
+        stackDiv.appendChild(pCell);
+        const statSub = formatMemberStatSubline(m.id);
+        if (statSub) {
+          const statDiv = document.createElement("div");
+          statDiv.className = "stat-subline";
+          statDiv.textContent = statSub;
+          stackDiv.appendChild(statDiv);
+        }
         if (calls.length > 0) {
-          const subLine = document.createElement("div");
-          subLine.className = "flag-subline flag-" + primaryType;
-          const badge = document.createElement("span");
-          badge.textContent = primaryType === "med" ? "[+]" : "[⚔]";
-          subLine.appendChild(badge);
-
+          const fSub = document.createElement("div");
+          fSub.className = "flag-subline flag-" + calls[0].type;
+          const arrowSpan = document.createElement("span");
+          arrowSpan.className = "flag-arrow";
+          arrowSpan.textContent = "↳";
+          fSub.appendChild(arrowSpan);
           calls.forEach((c, idx) => {
             if (idx > 0) {
               const sep = document.createElement("span");
               sep.className = "flag-arrow";
-              sep.textContent = "›";
-              subLine.appendChild(sep);
+              sep.textContent = "·";
+              fSub.appendChild(sep);
             }
-            const nameSpan = document.createElement("span");
-            nameSpan.className = "flag-by" + (idx === 0 ? " flag-by-latest" : "") + (isOutsiderFlag(c.byFactionId) ? " flag-by-outsider" : "");
-            nameSpan.textContent = (c.type === "on_it" ? "⚔" : "+") + c.by;
-            subLine.appendChild(nameSpan);
+            const iconSpan = document.createElement("span");
+            iconSpan.textContent = c.type === "on_it" ? "⚔" : "+";
+            const bySpan = document.createElement("span");
+            const outsider = isOutsiderFlag(c.byFactionId);
+            bySpan.className = "flag-by" + (idx === 0 ? " flag-by-latest" : "") + (outsider ? " flag-by-outsider" : "");
+            bySpan.textContent = c.by;
+            fSub.appendChild(iconSpan);
+            fSub.appendChild(bySpan);
           });
-
-          stackDiv.appendChild(subLine);
+          fSub.title = calls.map(c => (c.type === "on_it" ? "On It" : "Medding") + " by " + c.by + (isOutsiderFlag(c.byFactionId) ? " [Outside Faction]" : "")).join(" · ");
+          stackDiv.appendChild(fSub);
         }
-
         tdPlayer.appendChild(stackDiv);
-        tr.appendChild(tdPlayer);
-
         const tdLvl = document.createElement("td");
         tdLvl.textContent = m.level;
-        tr.appendChild(tdLvl);
-
         const tdStatus = document.createElement("td");
-        tdStatus.className = m.rawState;
-        tdStatus.textContent = m.label;
-        tr.appendChild(tdStatus);
-
-        const tdTimer = document.createElement("td");
-        const diff = m.until > 0 ? m.until - now : 0;
-        let hasTimerContent = false;
-
-        if ((m.rawState === "Hospital" || m.rawState === "Jail") && diff > 0) {
-          const span = document.createElement("span");
-          span.className = "timer " + getTimerAlertClass(m.rawState, diff);
-          span.textContent = formatHHMMSS(diff);
-          tdTimer.appendChild(span);
-          liveCountdownNodes.push({ el: span, until: m.until, rawState: m.rawState, city: m.city, isAlly: isAlly, uid: m.id });
-          hasTimerContent = true;
-        }
-
-        if (m.rawState === "Traveling") {
-          const fl = flightStarts[m.id];
-          const fSpan = document.createElement("span");
-          const hasExactArrival = Boolean(fl && fl.landAt && Number(fl.landAt) > now);
-          const isExact = Boolean(fl && fl.exact);
-          fSpan.className = "timer " + (hasExactArrival ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx"));
-          if (hasExactArrival) {
-            fSpan.textContent = "⏱" + formatHHMMSS(Number(fl.landAt) - now);
-            liveFlightNodes.push({ el: fSpan, landAt: Number(fl.landAt), exactArrival: true });
-          } else {
-            const fStart = fl ? fl.start : now;
-            fSpan.textContent = (isExact ? "⏱" : "~") + formatElapsedFlight(now - fStart);
-            liveFlightNodes.push({ el: fSpan, start: fStart, exact: isExact, exactArrival: false });
-          }
-          tdTimer.appendChild(fSpan);
-          hasTimerContent = true;
-        }
-
-        if (latestCall && latestCall.at > 0) {
-          const fElapsed = document.createElement("span");
-          fElapsed.className = "flag-elapsed";
-          fElapsed.textContent = (latestCall.type === "med" ? "+ " : "⚔ ") + formatElapsedFlight(Math.max(0, now - Number(latestCall.at)));
-          tdTimer.appendChild(fElapsed);
-          liveFlightNodes.push({ el: fElapsed, start: Number(latestCall.at), prefix: (latestCall.type === "med" ? "+ " : "⚔ "), isFlagAge: true });
-          hasTimerContent = true;
-        }
-
-        if (!hasTimerContent) {
-          tdTimer.textContent = "-";
-        }
-        tr.appendChild(tdTimer);
-
-        const tdAct = document.createElement("td");
-        if (m.rawState === "Fallen") {
-          tdAct.textContent = "-";
+        const flightInfo = m.rawState === "Traveling" ? flightStarts[m.id] : null;
+        if (m.rawState === "Traveling" && flightInfo && flightInfo.route) {
+          tdStatus.textContent = flightInfo.route;
+          tdStatus.className = "Traveling";
+          tdStatus.title = m.label + (flightInfo.exact ? " (Live departure tracked)" : " (Departure approximate)");
         } else {
-          const atkLink = document.createElement("a");
-          atkLink.className = "atk-btn" + (isAttackReady(m.rawState, diff, m.city) ? " atk-ready" : "");
-          atkLink.href = "https://www.torn.com/page.php?sid=attack&user2ID=" + m.id;
-          atkLink.target = "_blank";
-          atkLink.rel = "noopener noreferrer";
-          atkLink.textContent = "Attack";
-          tdAct.appendChild(atkLink);
+          tdStatus.textContent = m.label;
+          tdStatus.className = m.rawState;
         }
-        tr.appendChild(tdAct);
+        const tdTimer = document.createElement("td");
+        const spanTimer = document.createElement("span");
+        spanTimer.className = "timer";
+        const latestAt = (latestCall && Number(latestCall.at)) ? Number(latestCall.at) : 0;
+        const flagElapsedHtml = latestAt > 0
+          ? '<span class="flag-elapsed" data-flag-at="' + latestAt + '">+' + formatMMSS(Math.max(0, now - latestAt)) + '</span>'
+          : "";
+        if (m.rawState === "Traveling" && flightInfo && flightInfo.start) {
+          const isExact = Boolean(flightInfo.exact);
+          const hasLandAt = Boolean(flightInfo.landAt && Number(flightInfo.landAt) > now);
+          const colorCls = hasLandAt ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx");
+          spanTimer.classList.add(colorCls);
+          spanTimer.innerHTML = (isExact ? "" : "~") + formatElapsedFlight(Math.max(0, now - flightInfo.start)) + flagElapsedHtml;
+          liveFlightNodes.push({
+            el: spanTimer,
+            start: flightInfo.start,
+            exact: isExact,
+            landAt: hasLandAt ? Number(flightInfo.landAt) : 0,
+            flagAt: latestAt
+          });
+        } else if ((m.rawState === "Hospital" || m.rawState === "Jail") && diff > 0) {
+          const alertCls = getTimerAlertClass(m.rawState, diff);
+          if (alertCls) spanTimer.classList.add(alertCls);
+          spanTimer.innerHTML = formatHHMMSS(diff) + flagElapsedHtml;
+          liveCountdownNodes.push({ el: spanTimer, until: m.until, state: m.rawState, flagAt: latestAt });
+        } else {
+          spanTimer.innerHTML = (flagElapsedHtml ? "--" + flagElapsedHtml : "--");
+          if (latestAt > 0) {
+            liveCountdownNodes.push({ el: spanTimer, until: 0, state: m.rawState, flagAt: latestAt });
+          }
+        }
+        tdTimer.appendChild(spanTimer);
+        const tdAction = document.createElement("td");
+        if (m.rawState === "Fallen") tdAction.innerHTML = '<span style="color:#666;">-</span>';
+        else {
+          const aAtk = document.createElement("a");
+          aAtk.className = "atk-btn" + (isAttackReady(m.rawState, diff, m.city) ? " atk-ready" : "");
+          aAtk.href = "https://www.torn.com/page.php?sid=attack&user2ID=" + m.id;
+          aAtk.target = "_blank";
+          aAtk.rel = "noopener noreferrer";
+          aAtk.textContent = "Attack";
+          tdAction.appendChild(aAtk);
+        }
+        tr.appendChild(tdPlayer); tr.appendChild(tdLvl); tr.appendChild(tdStatus); tr.appendChild(tdTimer); tr.appendChild(tdAction);
         frag.appendChild(tr);
       }
       tbodyEl.innerHTML = "";
@@ -4319,201 +4317,151 @@ function applyRwFilterCollapseState() {
       const allyStats = renderRoster(cachedData.ally, allyBodyEl, true, fState);
       const enemyStats = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
       updateRwFilterCount(allyStats.shown, allyStats.total, enemyStats.shown, enemyStats.total);
+      updateMasterButtonStates();
+      renderBspTables();
     }
     setInterval(() => {
-      updateClocks();
-      if (activeWarInfo) refreshWarBannerDynamic(activeWarInfo);
+      if (document.hidden) return;
       const now = nowTctEpochSec();
+      updateClocks();
       for (let i = 0; i < liveCountdownNodes.length; i++) {
         const item = liveCountdownNodes[i];
+        const flagHtml = item.flagAt > 0
+          ? '<span class="flag-elapsed">+' + formatMMSS(Math.max(0, now - item.flagAt)) + '</span>'
+          : "";
+        if (!item.until || item.until <= 0) {
+          if (flagHtml) item.el.innerHTML = "--" + flagHtml;
+          continue;
+        }
         const diff = item.until - now;
-        if (diff <= 0) {
-          item.el.textContent = "00:00:00";
+        if (diff > 0) {
           item.el.className = "timer";
-          const alarmKey = item.uid + "_" + item.until;
-          if (activeAlarms[item.uid] && !triggeredAlarms.has(alarmKey)) {
-            triggeredAlarms.add(alarmKey);
-            playSustainedAlarm(item.isAlly);
-          }
+          const alertCls = getTimerAlertClass(item.state, diff);
+          if (alertCls) item.el.classList.add(alertCls);
+          item.el.innerHTML = formatHHMMSS(diff) + flagHtml;
         } else {
-          item.el.textContent = formatHHMMSS(diff);
-          item.el.className = "timer " + getTimerAlertClass(item.rawState, diff);
+          item.el.className = "timer";
+          item.el.innerHTML = "00:00:00" + flagHtml;
         }
       }
       for (let i = 0; i < liveFlightNodes.length; i++) {
-        const fn = liveFlightNodes[i];
-        if (fn.exactArrival) {
-          const rem = Math.max(0, Number(fn.landAt) - now);
-          fn.el.textContent = "⏱" + formatHHMMSS(rem);
-        } else if (fn.isFlagAge) {
-          fn.el.textContent = (fn.prefix || "") + formatElapsedFlight(Math.max(0, now - Number(fn.start)));
-        } else {
-          fn.el.textContent = (fn.exact ? "⏱" : "~") + formatElapsedFlight(now - fn.start);
-        }
+        const fl = liveFlightNodes[i];
+        const elapsed = Math.max(0, now - fl.start);
+        const hasLandAt = Boolean(fl.landAt && fl.landAt > now);
+        const colorCls = hasLandAt ? "timer-flight-minkey" : (fl.exact ? "timer-flight-exact" : "timer-flight-approx");
+        const flagHtml = fl.flagAt > 0
+          ? '<span class="flag-elapsed">+' + formatMMSS(Math.max(0, now - fl.flagAt)) + '</span>'
+          : "";
+        fl.el.className = "timer " + colorCls;
+        fl.el.innerHTML = (fl.exact ? "" : "~") + formatElapsedFlight(elapsed) + flagHtml;
       }
-      if (cachedData.ally || cachedData.enemy) updateChains();
+      updateChains();
+      if (activeWarInfo) refreshWarBannerDynamic(activeWarInfo);
     }, 1000);
-    updateClocks();
-    loadPinnedTargets();
-    applyCollapseStates();
-    applyRwFilterCollapseState();
-    renderRwPresetSelect("");
-    initFfsLimitedKeyInput();
-    applyNegoCollapseState();
-    applyBspRosterCollapseStates();
-    applyTermsCollapseState();
+    const RAZERS_FACTIONS = new Set(OUR_FACTIONS.map(f => Number(f.id)));
+    const lockScreenEl = document.getElementById("lockScreen");
+    const lockFormEl = document.getElementById("lockForm");
+    const lockKeyEl = document.getElementById("lockKey");
+    const lockShowEl = document.getElementById("lockShow");
+    const lockErrorEl = document.getElementById("lockError");
+    const appEl = document.getElementById("app");
+    function showLockScreen(message) {
+      if (apiIntervalId) { clearInterval(apiIntervalId); apiIntervalId = null; }
+      if (flagsIntervalId) { clearInterval(flagsIntervalId); flagsIntervalId = null; }
+      lockErrorEl.textContent = message || "";
+      appEl.style.display = "none";
+      lockScreenEl.hidden = false;
+      lockKeyEl.focus();
+    }
+    function unlockApp() {
+      lockErrorEl.textContent = "";
+      lockScreenEl.hidden = true;
+      appEl.style.display = "";
+      loadPinnedTargets();
+      applyCollapseStates();
+      applyRwFilterCollapseState();
+      renderRwPresetSelect("");
+      syncRwChipStyles();
+      applyTermsCollapseState();
+      applyNegoCollapseState();
+      applyBspRosterCollapseStates();
+      updateClocks();
+      initFfsLimitedKeyInput();
+      checkFlightKeyStatus();
+      updateMasterClearVisibility();
+      updateActiveTab();
+      setupApiInterval();
+      setupFlagsInterval();
+      if (selectedFactionId === LOG_TAB_ID) loadFlagAuditLog(false);
+      else if (selectedFactionId === BSP_TAB_ID) {
+        renderBspFactionSubTabs();
+        loadBspForSelectedFaction(false);
+      }
+      fetchAllData();
+    }
+    async function verifyRazerKey(rawKey) {
+      const key = String(rawKey || "").trim();
+      if (!key) throw new Error("Please enter a public Torn API key.");
+      const data = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
+      const faction = data.faction || {};
+      const profile = data.profile || {};
+      const factionId = Number(faction.id || faction.faction_id || profile.faction_id || 0);
+      const userName = profile.name || data.name || "Razer";
+      const userId = Number((profile && (profile.id || profile.player_id)) || data.id || data.player_id || 0);
+      const userPos = String(faction.position || profile.position || "");
+      if (!RAZER_FACTIONS_CHECK(factionId)) throw new Error("Access is restricted to Razers faction members.");
+      rememberUser(userName, userId, factionId, userPos);
+      return { key, factionId };
+    }
+    function RAZER_FACTIONS_CHECK(fid) {
+      return RAZERS_FACTIONS.has(Number(fid));
+    }
+    lockShowEl.addEventListener("click", () => {
+      const isHidden = lockKeyEl.type === "password";
+      lockKeyEl.type = isHidden ? "text" : "password";
+      lockShowEl.textContent = isHidden ? "Hide" : "Show";
+    });
+    lockFormEl.addEventListener("submit", async event => {
+      event.preventDefault();
+      lockErrorEl.textContent = "Checking faction membership...";
+      try {
+        const { key, factionId } = await verifyRazerKey(lockKeyEl.value);
+        saveApiKey(key);
+        keyInput.value = key;
+        if (!sessionStorage.getItem("razers_tab")) {
+          selectedFactionId = factionId;
+          activeRosterFactionId = factionId;
+          bspFactionId = factionId;
+          sessionStorage.setItem("razers_tab", String(factionId));
+          sessionStorage.setItem("razers_active_roster", String(factionId));
+          sessionStorage.setItem("razers_bsp_faction", String(factionId));
+        }
+        lockKeyEl.value = "";
+        unlockApp();
+      } catch (err) {
+        showLockScreen(err.message || "Could not verify your API key.");
+      }
+    });
     document.getElementById("termsText").addEventListener("input", onTermsInput);
     document.getElementById("termsGoal").addEventListener("input", onGoalInput);
-    renderTermsPanel();
-    syncNegotiationCardVisibility();
-    updateActiveTab();
-    setupApiInterval();
-    setupFlagsInterval();
-  </script>
-  <script>
-    (function () {
-      const TORN_API = "https://api.torn.com";
-      const AUTH_STORAGE_KEY = "razers_auth_v1";
-      const AUTH_TTL_MS = 12 * 60 * 60 * 1000;
-      const ALLOWED_FACTIONS = new Set([40449, 48277, 48628, 40385]);
-      const lockScreen = document.getElementById("lockScreen");
-      const lockForm = document.getElementById("lockForm");
-      const lockKey = document.getElementById("lockKey");
-      const lockShow = document.getElementById("lockShow");
-      const lockError = document.getElementById("lockError");
-      const app = document.getElementById("app");
-      const mainKey = document.getElementById("apiKey");
-      function setError(msg) { lockError.textContent = msg || ""; }
-      function readCachedAuth() {
-        try {
-          const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-          if (!raw) return null;
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== "object") return null;
-          const savedAt = Number(parsed.savedAt || 0);
-          const key = String(parsed.key || "").trim();
-          const factionId = Number(parsed.factionId || 0);
-          if (!key || !savedAt || (Date.now() - savedAt) > AUTH_TTL_MS) return null;
-          if (!ALLOWED_FACTIONS.has(factionId)) return null;
-          return {
-            key,
-            factionId,
-            userName: String(parsed.userName || ""),
-            userId: Number(parsed.userId || 0),
-            position: String(parsed.position || "")
-          };
-        } catch (e) {
-          return null;
+    (async function initAuthGate() {
+      const savedKey = loadSavedApiKey();
+      if (!savedKey) { showLockScreen(""); return; }
+      keyInput.value = savedKey;
+      try {
+        const { factionId } = await verifyRazerKey(savedKey);
+        if (!sessionStorage.getItem("razers_tab")) {
+          selectedFactionId = factionId;
+          activeRosterFactionId = factionId;
+          bspFactionId = factionId;
+          sessionStorage.setItem("razers_tab", String(factionId));
+          sessionStorage.setItem("razers_active_roster", String(factionId));
+          sessionStorage.setItem("razers_bsp_faction", String(factionId));
         }
+        unlockApp();
+      } catch (err) {
+        showLockScreen(err.message || "Enter a valid Razers faction public API key.");
       }
-      function writeCachedAuth(payload) {
-        try {
-          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
-            key: String(payload.key || "").trim(),
-            factionId: Number(payload.factionId || 0),
-            userName: String(payload.userName || ""),
-            userId: Number(payload.userId || 0),
-            position: String(payload.position || ""),
-            savedAt: Date.now()
-          }));
-        } catch (e) {}
-      }
-      function clearCachedAuth() {
-        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
-      }
-      function showApp(key, authMeta) {
-        setError("");
-        if (key) {
-          mainKey.value = key;
-          if (typeof saveApiKey === "function") saveApiKey(key);
-        }
-        if (authMeta && typeof rememberUser === "function") {
-          rememberUser(authMeta.userName, authMeta.userId, authMeta.factionId, authMeta.position);
-        }
-        if (typeof updateMasterClearVisibility === "function") updateMasterClearVisibility();
-        lockScreen.hidden = true;
-        lockScreen.style.display = "none";
-        app.style.display = "";
-        if (typeof checkFlightKeyStatus === "function") checkFlightKeyStatus();
-        if (typeof syncFlagsFromRemote === "function") syncFlagsFromRemote();
-        if (typeof syncRevivesFromRemote === "function") syncRevivesFromRemote();
-        if (typeof syncFlightsFromRemote === "function") syncFlightsFromRemote();
-        if (typeof syncTermsFromRemote === "function") syncTermsFromRemote();
-        if (typeof selectedFactionId !== "undefined" && selectedFactionId === "flag_log") {
-          if (typeof loadFlagAuditLog === "function") loadFlagAuditLog(false);
-        } else if (typeof selectedFactionId !== "undefined" && selectedFactionId === "bsp_tab") {
-          if (typeof renderBspFactionSubTabs === "function") renderBspFactionSubTabs();
-          if (typeof loadBspForSelectedFaction === "function") loadBspForSelectedFaction(true);
-        } else if (typeof fetchAllData === "function") {
-          fetchAllData();
-        }
-      }
-   async function verifyKey(key) {
-        const res = await fetch(`${TORN_API}/v2/user?selections=basic,faction&key=${encodeURIComponent(key)}&comment=RazersAuth`);
-        if (!res.ok) throw new Error(`Torn API returned HTTP ${res.status}.`);
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.error || "Invalid API key.");
-        const prof = (data.profile && typeof data.profile === "object") ? data.profile : data;
-        const fac = (data.faction && typeof data.faction === "object")
-          ? data.faction
-          : ((prof.faction && typeof prof.faction === "object") ? prof.faction : {});
-        const factionId = Number(
-          fac.id ??
-          fac.faction_id ??
-          fac.ID ??
-          prof.faction_id ??
-          0
-        );
-        if (!ALLOWED_FACTIONS.has(factionId)) {
-          throw new Error("Access denied: this tracker is only for Razers factions.");
-        }
-        return {
-          key,
-          factionId,
-          userName: String(prof.name || data.name || ""),
-          userId: Number(prof.id || prof.player_id || data.id || data.player_id || 0),
-          position: String(fac.position || prof.position || "")
-        };
-      }
-      lockShow.addEventListener("click", () => {
-        const showing = lockKey.type === "text";
-        lockKey.type = showing ? "password" : "text";
-        lockShow.textContent = showing ? "Show" : "Hide";
-      });
-      lockForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const key = lockKey.value.trim();
-        if (!key) return setError("Please enter a Torn API key.");
-        setError("Checking faction membership...");
-        try {
-          const authMeta = await verifyKey(key);
-          writeCachedAuth(authMeta);
-          showApp(key, authMeta);
-        } catch (err) {
-          clearCachedAuth();
-          setError(err.message || "Could not verify API key.");
-        }
-      });
-      (async function init() {
-        const cached = readCachedAuth();
-        if (cached && cached.key) {
-          showApp(cached.key, cached);
-          return;
-        }
-        const saved = (typeof loadSavedApiKey === "function" ? loadSavedApiKey() : "") || mainKey.value.trim();
-        if (!saved) { lockScreen.hidden = false; lockScreen.style.display = ""; return; }
-        setError("Checking saved key...");
-        try {
-          const authMeta = await verifyKey(saved);
-          writeCachedAuth(authMeta);
-          showApp(saved, authMeta);
-        } catch (err) {
-          clearCachedAuth();
-          lockScreen.hidden = false;
-          lockScreen.style.display = "";
-          setError(err.message || "Saved key could not be verified.");
-        }
-      })();
     })();
   </script>
 </body>
