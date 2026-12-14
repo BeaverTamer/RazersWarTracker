@@ -112,10 +112,15 @@
       display: block;
       flex: 0 0 175px;
       width: 175px;
+      min-width: 175px;
+      max-width: 175px;
       height: 28px;
+      min-height: 28px;
+      max-height: 28px;
       line-height: 20px;
       padding: 4px 8px;
       font-size: 0.76rem;
+      box-sizing: border-box;
     }
     select.rw-side-select {
       display: block;
@@ -310,7 +315,7 @@
       .flight-key-inline input { width: 220px; flex: 1 1 200px; font-size: 0.76rem; }
       select { flex: 1 1 115px; font-size: 0.74rem; padding: 6px 6px; }
       .rw-preset-row select, select.rw-side-select { flex: 0 0 auto; }
-      .rw-preset-row input#rwPresetName, input.rw-name-input { flex: 0 0 140px; width: 140px; }
+      .rw-preset-row input#rwPresetName, input.rw-name-input { flex: 0 0 140px; width: 140px; min-width: 140px; max-width: 140px; height: 28px; min-height: 28px; max-height: 28px; }
       .find-box { flex: 1 1 75px; min-width: 68px; }
       .sub-bar { font-size: 0.74rem; }
       .clock-badge { font-size: 0.7rem; }
