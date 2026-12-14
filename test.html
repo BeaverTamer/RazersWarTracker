@@ -1899,6 +1899,7 @@
       liveMembers.forEach(m => {
         const uid = String(m.id);
         seen.add(uid);
+        if (String(m.rawState || "").toLowerCase() === "fallen") return;
         const s = statById.get(uid);
         merged.push({
           id: uid,
@@ -1913,6 +1914,8 @@
         const uid = String(s.id);
         if (seen.has(uid)) return;
         seen.add(uid);
+        const liveM = findLiveMemberById(uid);
+        if (liveM && String(liveM.rawState || "").toLowerCase() === "fallen") return;
         merged.push({
           id: uid,
           name: s.name || ("ID " + uid),
@@ -3766,9 +3769,11 @@
       const rawMembers = Array.isArray(data.members) ? data.members : (data.members && typeof data.members === "object" ? Object.entries(data.members).map(([k, v]) => ({ ...v, id: v.id || k })) : []);
       for (let i = 0; i < rawMembers.length; i++) {
         const m = rawMembers[i];
+        const rawState = (m.status && m.status.state) ? m.status.state : "Okay";
+        if (String(rawState).toLowerCase() === "fallen") continue;
         const parsed = parseMemberStatus(m);
         const rawRevSetting = String(m.revive_setting || m.revives || (typeof m.revivable === "string" ? m.revivable : "") || "").trim().toLowerCase();
-        normalized.members.push({ id: String(m.id), name: m.name, level: m.level, onlineState: (m.last_action && m.last_action.status) ? m.last_action.status : "Offline", lastAct: formatLastAction(m.last_action ? m.last_action.relative : ""), rawState: (m.status && m.status.state) ? m.status.state : "Okay", until: (m.status && m.status.until) ? Number(m.status.until) : 0, label: parsed.label, tier: parsed.tier, city: parsed.city, sortKey: parsed.sortKey, reviveSetting: rawRevSetting });
+        normalized.members.push({ id: String(m.id), name: m.name, level: m.level, onlineState: (m.last_action && m.last_action.status) ? m.last_action.status : "Offline", lastAct: formatLastAction(m.last_action ? m.last_action.relative : ""), rawState: rawState, until: (m.status && m.status.until) ? Number(m.status.until) : 0, label: parsed.label, tier: parsed.tier, city: parsed.city, sortKey: parsed.sortKey, reviveSetting: rawRevSetting });
       }
       if (data.wars) {
         if (data.wars.ranked && data.wars.ranked.factions) {
