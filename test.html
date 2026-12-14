@@ -108,6 +108,14 @@
     .rw-chip.none-chip.active-none { background: rgba(144, 202, 249, 0.16); border-color: #90caf9; color: #e3f2fd; }
     .rw-level-inputs { display: inline-flex; align-items: center; gap: 4px; height: 28px; }
     .rw-level-inputs input { width: 52px; height: 28px; padding: 3px 5px; font-size: 0.76rem; font-family: monospace; text-align: center; }
+    .rw-ff-bottom-row { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; width: 100%; }
+    .rw-ff-range-inputs { display: inline-flex; align-items: center; gap: 5px; height: 28px; }
+    .rw-ff-range-inputs input { width: 64px; height: 28px; padding: 3px 6px; font-size: 0.76rem; font-family: monospace; text-align: center; }
+    .rw-ff-clear-btn { height: 28px; padding: 3px 8px; font-size: 0.74rem; }
+    .rw-scouter-pull-box { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .rw-scouter-pull-box input { width: 145px; height: 28px; padding: 3px 7px; font-size: 0.75rem; }
+    .rw-scouter-pull-box button { height: 28px; padding: 3px 9px; font-size: 0.75rem; }
+    .rw-scouter-status { font-size: 0.7rem; color: #90a4ae; font-family: monospace; }
     input.rw-name-input {
       display: block;
       flex: 0 0 175px;
@@ -316,6 +324,8 @@
       select { flex: 1 1 115px; font-size: 0.74rem; padding: 6px 6px; }
       .rw-preset-row select, select.rw-side-select { flex: 0 0 auto; }
       .rw-preset-row input#rwPresetName, input.rw-name-input { flex: 0 0 140px; width: 140px; min-width: 140px; max-width: 140px; height: 28px; min-height: 28px; max-height: 28px; }
+      .rw-ff-range-inputs input { width: 58px; }
+      .rw-scouter-pull-box input { width: 120px; }
       .find-box { flex: 0 1 95px; width: 95px; min-width: 68px; max-width: 115px; }
       .sub-bar { font-size: 0.74rem; }
       .clock-badge { font-size: 0.7rem; }
@@ -480,6 +490,26 @@
           <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="20m_250m" onchange="onRwFilterChange()" />20m - 250m</label>
           <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="over_200m" onchange="onRwFilterChange()" />Over 200m</label>
           <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="na" onchange="onRwFilterChange()" />N/A</label>
+        </div>
+      </div>
+      <div class="rw-ff-bottom-row">
+        <div class="rw-filter-group">
+          <span class="rw-filter-label">FF Range (empty left = 0, empty right = ∞)</span>
+          <div class="rw-ff-range-inputs">
+            <input type="number" id="rwFfMin" step="0.01" min="0" placeholder="0" oninput="onRwFilterChange()" />
+            <span style="color:#888;">to</span>
+            <input type="number" id="rwFfMax" step="0.01" min="0" placeholder="∞" oninput="onRwFilterChange()" />
+            <button type="button" class="clear-flags-btn rw-ff-clear-btn" onclick="clearRwFfRange()" title="Clear FF range">✕</button>
+          </div>
+        </div>
+        <div class="rw-filter-group">
+          <span class="rw-filter-label">BSP &amp; FF Pull (cached until war end or re-pull)</span>
+          <div class="rw-scouter-pull-box">
+            <input type="password" id="rwPullKeyInput" autocomplete="off" placeholder="Limited Torn Key" />
+            <button type="button" class="toggle-btn" id="rwPullKeyShowBtn" onclick="toggleRwPullKeyVisibility()">Show</button>
+            <button type="button" class="load-btn" id="rwPullScouterBtn" onclick="pullAndSaveFfscouterStats('both')">Pull BSP / FF</button>
+            <span class="rw-scouter-status" id="rwScouterStatus"></span>
+          </div>
         </div>
       </div>
       <span class="rw-filter-hint">Leave a group unchecked to include everyone. Pinned targets stay at the top locally for you only. N/A means no BSP/FF estimate.</span>
@@ -1161,6 +1191,13 @@
       document.querySelectorAll('input[data-filter-group="bsp"]').forEach(cb => { cb.checked = false; });
       onRwFilterChange();
     }
+    function clearRwFfRange() {
+      const minEl = document.getElementById("rwFfMin");
+      const maxEl = document.getElementById("rwFfMax");
+      if (minEl) minEl.value = "";
+      if (maxEl) maxEl.value = "";
+      onRwFilterChange();
+    }
     function getMemberStatEstimate(uid) {
       const id = String(uid);
       const records = Object.values(bspRecordsByFaction || {});
@@ -1206,6 +1243,8 @@
     function getCurrentRwFilterState() {
       const minRaw = parseInt(document.getElementById("rwLevelMin")?.value, 10);
       const maxRaw = parseInt(document.getElementById("rwLevelMax")?.value, 10);
+      const ffMinRaw = (document.getElementById("rwFfMin")?.value || "").trim();
+      const ffMaxRaw = (document.getElementById("rwFfMax")?.value || "").trim();
       return {
         pinnedOnly: Boolean(document.getElementById("rwPinnedOnlyCheck")?.checked),
         activity: getCheckedValues("activity"),
@@ -1214,7 +1253,9 @@
         levelMax: Number.isFinite(maxRaw) ? Math.max(1, Math.min(100, maxRaw)) : 100,
         name: (document.getElementById("rwNameInput")?.value || "").trim(),
         side: document.getElementById("rwSideSelect")?.value || "both",
-        bsp: getCheckedValues("bsp")
+        bsp: getCheckedValues("bsp"),
+        ffMin: ffMinRaw,
+        ffMax: ffMaxRaw
       };
     }
     function applyRwFilterState(state) {
@@ -1231,10 +1272,14 @@
       const maxEl = document.getElementById("rwLevelMax");
       const nameEl = document.getElementById("rwNameInput");
       const sideEl = document.getElementById("rwSideSelect");
+      const ffMinEl = document.getElementById("rwFfMin");
+      const ffMaxEl = document.getElementById("rwFfMax");
       if (minEl) minEl.value = String(st.levelMin ?? 1);
       if (maxEl) maxEl.value = String(st.levelMax ?? 100);
       if (nameEl) nameEl.value = String(st.name || "");
       if (sideEl) sideEl.value = ["both", "ally", "enemy"].includes(st.side) ? st.side : "both";
+      if (ffMinEl) ffMinEl.value = String(st.ffMin ?? "");
+      if (ffMaxEl) ffMaxEl.value = String(st.ffMax ?? "");
       playerQuery = (nameEl ? nameEl.value : "").trim().toLowerCase();
       if (findInput && findInput.value !== (nameEl ? nameEl.value : "")) {
         findInput.value = nameEl ? nameEl.value : "";
@@ -1261,7 +1306,9 @@
         levelMax: 100,
         name: "",
         side: "both",
-        bsp: []
+        bsp: [],
+        ffMin: "",
+        ffMax: ""
       });
       const sel = document.getElementById("rwPresetSelect");
       if (sel) sel.value = "";
@@ -1327,6 +1374,17 @@
         const matchesAnyBracket = fState.bsp.some(br => matchesBspBracket(estVal, br));
         if (!matchesAnyBracket) return false;
       }
+      const hasFfMin = fState.ffMin !== undefined && fState.ffMin !== "";
+      const hasFfMax = fState.ffMax !== undefined && fState.ffMax !== "";
+      if (hasFfMin || hasFfMax) {
+        const ffVal = getMemberFfEstimate(m.id);
+        if (!ffVal || ffVal <= 0) return false;
+        const parsedMin = hasFfMin ? parseFloat(fState.ffMin) : 0;
+        const parsedMax = hasFfMax ? parseFloat(fState.ffMax) : Infinity;
+        const minFf = Number.isFinite(parsedMin) ? parsedMin : 0;
+        const maxFf = Number.isFinite(parsedMax) ? parsedMax : Infinity;
+        if (ffVal < minFf || ffVal > maxFf) return false;
+      }
       return true;
     }
     function updateRwFilterCount(allyShown, allyTotal, enemyShown, enemyTotal) {
@@ -1344,8 +1402,10 @@
       const v = String(val || "");
       const negoEl = document.getElementById("ffsLimitedKey");
       const bspEl = document.getElementById("bspLimitedKey");
+      const rwEl = document.getElementById("rwPullKeyInput");
       if (negoEl && negoEl.value !== v) negoEl.value = v;
       if (bspEl && bspEl.value !== v) bspEl.value = v;
+      if (rwEl && rwEl.value !== v) rwEl.value = v;
       const trimmed = v.trim();
       if (trimmed) localStorage.setItem("razers_ffs_limited_key", trimmed);
       else localStorage.removeItem("razers_ffs_limited_key");
@@ -1353,10 +1413,19 @@
     function initFfsLimitedKeyInput() {
       const negoEl = document.getElementById("ffsLimitedKey");
       const bspEl = document.getElementById("bspLimitedKey");
+      const rwEl = document.getElementById("rwPullKeyInput");
       const saved = localStorage.getItem("razers_ffs_limited_key") || "";
       if (saved) syncLimitedKeyInputs(saved);
       if (negoEl) negoEl.addEventListener("input", () => syncLimitedKeyInputs(negoEl.value));
       if (bspEl) bspEl.addEventListener("input", () => syncLimitedKeyInputs(bspEl.value));
+      if (rwEl) rwEl.addEventListener("input", () => syncLimitedKeyInputs(rwEl.value));
+    }
+    function toggleRwPullKeyVisibility() {
+      const el = document.getElementById("rwPullKeyInput");
+      const btn = document.getElementById("rwPullKeyShowBtn");
+      if (!el || !btn) return;
+      if (el.type === "password") { el.type = "text"; btn.textContent = "Hide"; }
+      else { el.type = "password"; btn.textContent = "Show"; }
     }
     function toggleFfsKeyVisibility() {
       const el = document.getElementById("ffsLimitedKey");
@@ -1774,7 +1843,7 @@
         const data = await res.json();
         if (!data || !Array.isArray(data.allStats) || !data.allStats.length) return null;
         if (expectedWarKey && data.warKey && String(data.warKey) !== String(expectedWarKey)) {
-          return null;
+          return bspRecordsByFaction[String(facId)] || null;
         }
         bspRecordsByFaction[String(facId)] = data;
         if (Number(facId) === Number(getTargetOpponentId())) {
@@ -1786,27 +1855,58 @@
         }
         return data;
       } catch (e) {}
-      return null;
+      return bspRecordsByFaction[String(facId)] || null;
+    }
+    function mergeFfscouterRecord(existingRec, newEntries) {
+      const mergedMap = new Map();
+      if (existingRec && Array.isArray(existingRec.allStats)) {
+        existingRec.allStats.forEach(item => {
+          if (item && item.id) mergedMap.set(String(item.id), { ...item });
+        });
+      }
+      (newEntries || []).forEach(item => {
+        if (!item || !item.id) return;
+        const uid = String(item.id);
+        const prev = mergedMap.get(uid) || {};
+        mergedMap.set(uid, {
+          id: uid,
+          name: String(item.name || prev.name || ""),
+          level: item.level || prev.level || "",
+          estStats: Number(item.estStats || prev.estStats || 0)
+        });
+      });
+      const mergedList = Array.from(mergedMap.values()).sort((a, b) => Number(b.estStats || 0) - Number(a.estStats || 0));
+      let over1T = 0, over1B = 0, over100M = 0;
+      for (let i = 0; i < mergedList.length; i++) {
+        const s = Number(mergedList[i].estStats || 0);
+        if (s >= 1e12) over1T++;
+        else if (s >= 1e9) over1B++;
+        else if (s >= 1e8) over100M++;
+      }
+      return {
+        top3: mergedList.slice(0, 3),
+        allStats: mergedList,
+        over1T,
+        over1B,
+        over100M
+      };
     }
     async function saveFfscouterRecord(facId, facName, payload, warKeyOverride) {
       const base = getDbBaseUrl();
       if (!base || !facId) return;
       const warKey = warKeyOverride || getCurrentWarKey(facId);
-      const sharedStats = (payload.allStats || payload.top3 || []).map(item => ({
-        id: String(item.id),
-        name: String(item.name || ""),
-        level: item.level || "",
-        estStats: Number(item.estStats || 0)
-      }));
+      const existing = bspRecordsByFaction[String(facId)];
+      const sameWar = existing && (!warKey || !existing.warKey || String(existing.warKey) === String(warKey));
+      const merged = mergeFfscouterRecord(sameWar ? existing : null, payload.allStats || payload.top3 || []);
       const recordObj = {
         oppId: Number(facId),
         oppName: String(facName || ""),
         warKey: String(warKey || ""),
-        top3: sharedStats.slice(0, 3),
-        allStats: sharedStats,
-        over1T: Number(payload.over1T || 0),
-        over1B: Number(payload.over1B || 0),
-        over100M: Number(payload.over100M || 0),
+        top3: merged.top3,
+        allStats: merged.allStats,
+        over1T: merged.over1T,
+        over1B: merged.over1B,
+        over100M: merged.over100M,
         at: nowTctEpochSec()
       };
       bspRecordsByFaction[String(facId)] = recordObj;
@@ -1847,8 +1947,10 @@
       const tiersEl = document.getElementById("negoTierCounts");
       const statusEl = document.getElementById("negoScoutStatus");
       const bspStatusEl = document.getElementById("bspPullStatus");
+      const rwStatusEl = document.getElementById("rwScouterStatus");
       if (statusEl && statusText) statusEl.textContent = statusText;
       if (bspStatusEl && statusText) bspStatusEl.textContent = statusText;
+      if (rwStatusEl && statusText) rwStatusEl.textContent = statusText;
       if (!listEl || !tiersEl) return;
 
       if (!record || !Array.isArray(record.top3) || !record.top3.length) {
@@ -2155,9 +2257,15 @@
       const pullScope = scope || "both";
       const bspKeyEl = document.getElementById("bspLimitedKey");
       const negoKeyEl = document.getElementById("ffsLimitedKey");
-      const rawKey = (selectedFactionId === BSP_TAB_ID && bspKeyEl && bspKeyEl.value.trim())
-        ? bspKeyEl.value.trim()
-        : ((negoKeyEl && negoKeyEl.value.trim()) || (bspKeyEl && bspKeyEl.value.trim()) || localStorage.getItem("razers_ffs_limited_key") || "").trim();
+      const rwKeyEl = document.getElementById("rwPullKeyInput");
+      const rawKey = (
+        (rwKeyEl && rwKeyEl.value.trim()) ||
+        (selectedFactionId === BSP_TAB_ID && bspKeyEl && bspKeyEl.value.trim()) ||
+        (negoKeyEl && negoKeyEl.value.trim()) ||
+        (bspKeyEl && bspKeyEl.value.trim()) ||
+        localStorage.getItem("razers_ffs_limited_key") ||
+        ""
+      ).trim();
       if (!rawKey) {
         renderSavedFfscouterStats(null, "Enter a limited API key to pull BSP & personal FF");
         return;
@@ -2203,7 +2311,7 @@
       const warKey = pair.warKey || getCurrentWarKey(pair.enemy ? pair.enemy.id : pair.ally.id);
       ffsBusy = true;
       const totalMembers = targetsToPull.reduce((sum, f) => sum + f.members.length, 0);
-      renderSavedFfscouterStats(null, "Pulling " + totalMembers + " players across " + targetsToPull.length + " faction(s) from FFScouter...");
+      renderSavedFfscouterStats(null, "Pulling " + totalMembers + " players across " + targetsToPull.length + " faction(s)...");
 
       try {
         const allIds = Array.from(new Set(targetsToPull.flatMap(f => f.members.map(m => String(m.id)))));
@@ -2224,12 +2332,12 @@
         }
 
         if (savedTotal === 0) {
-          renderSavedFfscouterStats(null, "No stat estimates returned (not cached).");
+          renderSavedFfscouterStats(null, "No stat estimates returned (existing cache kept).");
           return;
         }
         renderSavedFfscouterStats(
           enemyParsed || latestBspRecord,
-          "Cached " + savedTotal + " BSP (shared) & FF (personal) in Firebase (" + new Date().toLocaleTimeString() + ")"
+          "Cached " + savedTotal + " BSP & FF until war end (" + new Date().toLocaleTimeString() + ")"
         );
       } catch (err) {
         renderSavedFfscouterStats(null, "FFScouter error: " + (err && err.message ? err.message : "Failed"));
@@ -2299,11 +2407,11 @@
         }
 
         if (cachedScout && Array.isArray(cachedScout.top3) && cachedScout.top3.length) {
-          renderSavedFfscouterStats(cachedScout, "Shared BSP cache (" + new Date(cachedScout.at * 1000).toLocaleTimeString() + ")");
+          renderSavedFfscouterStats(cachedScout, "Cached BSP & FF (" + new Date(cachedScout.at * 1000).toLocaleTimeString() + ")");
         } else if (cachedHistory) {
-          renderSavedFfscouterStats(null, "War history cached in DB (" + new Date(cachedHistory.at * 1000).toLocaleTimeString() + ") — click Pull FFScouter");
+          renderSavedFfscouterStats(null, "War history cached in DB (" + new Date(cachedHistory.at * 1000).toLocaleTimeString() + ") — click Pull BSP / FF");
         } else {
-          renderSavedFfscouterStats(null, "Not pulled yet for this war — click Pull FFScouter");
+          renderSavedFfscouterStats(null, "Not pulled yet for this war — click Pull BSP / FF");
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = "War history error: " + (err && err.message ? err.message : "API error");
@@ -3971,288 +4079,415 @@
         });
       }
       list = list.filter(m => matchesRwFilter(m, side, fState));
-      const shownCount = list.length;
       const activeSort = sortState[side] || { col: "status", dir: "asc" };
-      const mult = activeSort.dir === "desc" ? -1 : 1;
+      const dirSign = activeSort.dir === "desc" ? -1 : 1;
       list.sort((a, b) => {
-        // Viewer's local pinned players always float to the top regardless of status/sort
-        const pinA = isPlayerPinned(a.id) ? 1 : 0;
-        const pinB = isPlayerPinned(b.id) ? 1 : 0;
-        if (pinA !== pinB) return pinB - pinA;
+        const aPin = isPlayerPinned(a.id) ? 1 : 0;
+        const bPin = isPlayerPinned(b.id) ? 1 : 0;
+        if (aPin !== bPin) return bPin - aPin;
 
-        let cmp = 0;
         if (activeSort.col === "player") {
-          cmp = String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" });
-        } else if (activeSort.col === "level") {
-          cmp = (Number(a.level) || 0) - (Number(b.level) || 0);
-        } else if (activeSort.col === "timer") {
-          const ta = getTimerSortMetric(a, now);
-          const tb = getTimerSortMetric(b, now);
-          if (ta === tb) cmp = 0;
-          else if (!Number.isFinite(ta)) cmp = 1;
-          else if (!Number.isFinite(tb)) cmp = -1;
-          else cmp = ta - tb;
-        } else if (activeSort.col === "action") {
-          const ra = isAttackReady(a.rawState, a.until > 0 ? a.until - now : 0, a.city) ? 0 : (a.rawState === "Fallen" ? 2 : 1);
-          const rb = isAttackReady(b.rawState, b.until > 0 ? b.until - now : 0, b.city) ? 0 : (b.rawState === "Fallen" ? 2 : 1);
-          cmp = ra - rb;
-        } else {
-          cmp = compareDefaultStatus(a, b, now);
+          const cmp = a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
         }
-        if (cmp !== 0) return cmp * mult;
-        return compareDefaultStatus(a, b, now);
+        if (activeSort.col === "level") {
+          const cmp = (Number(a.level) || 0) - (Number(b.level) || 0);
+          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
+        }
+        if (activeSort.col === "timer") {
+          const cmp = getTimerSortMetric(a, now) - getTimerSortMetric(b, now);
+          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
+        }
+        if (activeSort.col === "action") {
+          const aDiff = a.until > 0 ? a.until - now : 0;
+          const bDiff = b.until > 0 ? b.until - now : 0;
+          const aRdy = isAttackReady(a.rawState, aDiff, a.city) ? 1 : 0;
+          const bRdy = isAttackReady(b.rawState, bDiff, b.city) ? 1 : 0;
+          const cmp = bRdy - aRdy;
+          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
+        }
+        return compareDefaultStatus(a, b, now) * dirSign;
       });
       if (!list.length) {
-        const emptyMsg = myFlagsOnlyState[side]
-          ? "No players flagged by you or with an alarm set on this faction."
-          : "No matching players.";
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(emptyMsg) + '</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No matching players.</td></tr>';
         return { shown: 0, total: totalCount };
       }
-      tbodyEl.innerHTML = list.map(m => {
-        const diff = m.until > 0 ? m.until - now : 0;
-        let timerText = "-", alertClass = "", dataAttrs = "";
-        if (m.rawState === "Traveling" && flightStarts[m.id]) {
-          const fInfo = flightStarts[m.id];
-          const landAt = Number(fInfo.landAt || 0);
-          if (fInfo.exact && landAt > now) {
-            const rem = landAt - now;
-            timerText = "L " + formatElapsedFlight(rem);
-            alertClass = "timer-flight-minkey";
-            dataAttrs = ' data-land-at="' + landAt + '" data-id="' + m.id + '" data-ally="' + (isAlly ? "1" : "0") + '"';
-          } else {
-            const prefix = fInfo.exact ? "+" : "~+";
-            timerText = prefix + formatElapsedFlight(Math.max(0, now - fInfo.start));
-            alertClass = fInfo.exact ? "timer-flight-exact" : "timer-flight-approx";
-            dataAttrs = ' data-flight-start="' + fInfo.start + '" data-flight-prefix="' + prefix + '" data-id="' + m.id + '" data-ally="' + (isAlly ? "1" : "0") + '"';
-          }
-        } else if (m.until > 0) {
-          timerText = formatHHMMSS(diff);
-          alertClass = getTimerAlertClass(m.rawState, diff);
-          dataAttrs = ' data-until="' + m.until + '" data-state="' + m.rawState + '" data-city="' + m.city + '" data-id="' + m.id + '" data-ally="' + (isAlly ? "1" : "0") + '"';
-        }
-        const readyClass = isAttackReady(m.rawState, diff, m.city) ? " atk-ready" : "";
-        const actionCell = m.rawState === "Fallen" ? '<td style="color:#666;">-</td>' : '<td><a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + m.id + '" target="_blank">Attack</a></td>';
-
-        const isRevivable = isMemberRevivableEveryone(m.id, m);
-        const nameClass = "player-link" + (isRevivable ? " revivable-on" : "");
-        const nameTitle = isRevivable ? "Revives ON (Everyone)" : "";
-
-        const estVal = getMemberStatEstimate(m.id);
-        const ffVal = getMemberFfEstimate(m.id);
-        const statParts = [];
-        if (estVal > 0) statParts.push("BSP: " + formatStatEstimateShort(estVal));
-        if (ffVal > 0) statParts.push("FF " + ffVal.toFixed(2));
-        const statSublineHtml = statParts.length
-          ? '<div class="stat-subline">' + escHtml(statParts.join(" · ")) + '</div>'
-          : "";
-
-        const calls = getCalls(m.id);
-        const latest = calls[0] || null;
-        const mine = calls.find(c => c.by === currentUserName) || null;
-        const flagType = latest ? latest.type : "";
-        const myType = mine ? mine.type : "";
-        const flagIcon = myType === "med" ? "+" : (myType === "on_it" ? "⚔" : "+");
-        const flagBtnClass = "flag-btn" + (myType ? " flag-" + myType : "");
-        const flagTitle = mine
-          ? (myType === "med" ? "Medding. Tap for On It." : "On It. Tap for Off.")
-          : (calls.length ? "Already flagged! Tap to also flag Medding." : "Tap for Medding, again for On It, again for Off.");
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        const tr = document.createElement("tr");
+        const isLanded = Boolean(landedTimestamps[m.id] && (now - landedTimestamps[m.id]) < 5);
         const isPinned = isPlayerPinned(m.id);
-        const pinBtnClass = "pin-btn" + (isPinned ? " pinned" : "");
-        const pinBtnTitle = isPinned ? "Pinned to top for you only. Tap to unpin." : "Pin to top for you only (private to your browser).";
-        const singleUnflagBtn = (leadCanUnflag && calls.length > 0)
-          ? '<button type="button" class="admin-unflag-btn" onclick="unflagSinglePlayer(\'' + m.id + '\')" title="Unflag ' + escHtml(m.name) + ' individually">×</button>'
-          : "";
-        const rowFlagClass = (landedTimestamps[m.id] ? " row-landed" : "") + (isPinned ? " row-pinned" : "") + (flagType ? " row-flagged-" + flagType : "");
-        const namesHtml = calls.map((c, i) => {
-          const isOutsider = isOutsiderFlag(c.byFactionId);
-          const nameCls = isOutsider
-            ? "flag-by flag-by-outsider"
-            : ("flag-by" + (i === 0 ? " flag-by-latest" : ""));
-          const suffix = isOutsider ? " (outsider)" : "";
-          return '<span class="' + nameCls + '" title="' + escHtml(c.by + suffix) + '">· ' + escHtml(c.by) + " " + (c.type === "on_it" ? "⚔" : "+") + '</span>';
-        }).join("");
-        const subLineHtml = flagType
-          ? '<div class="flag-subline flag-' + flagType + '"><span class="flag-arrow">↳</span><span>' + (flagType === "med" ? "+ Medding" : "⚔ On It") + '</span>' + namesHtml + '</div>'
-          : "";
+        const calls = getCalls(m.id);
+        const latestCall = calls[0] || null;
+        const myCall = calls.find(c => c.by === currentUserName) || null;
+        const myFlagType = myCall ? myCall.type : null;
+        const primaryType = latestCall ? latestCall.type : null;
 
-        let flagElapsedHtml = "";
-        if (latest && latest.at) {
-          const elapsed = Math.max(0, now - Number(latest.at));
-          const em = Math.floor(elapsed / 60);
-          const es = elapsed % 60;
-          const eText = em > 0 ? em + "m" + (es < 10 ? "0" : "") + es + "s" : es + "s";
-          flagElapsedHtml = '<span class="flag-elapsed" data-at="' + latest.at + '">' + eText + '</span>';
+        if (isLanded) tr.classList.add("row-landed");
+        if (isPinned) tr.classList.add("row-pinned");
+        if (primaryType === "med") tr.classList.add("row-flagged-med");
+        else if (primaryType === "on_it") tr.classList.add("row-flagged-on_it");
+
+        const tdPlayer = document.createElement("td");
+        const stackDiv = document.createElement("div");
+        stackDiv.className = "player-stack";
+        const cellDiv = document.createElement("div");
+        cellDiv.className = "player-cell";
+
+        const dot = document.createElement("span");
+        dot.className = "dot dot-" + m.onlineState;
+        dot.title = m.onlineState;
+        cellDiv.appendChild(dot);
+
+        const link = document.createElement("a");
+        link.className = "player-link";
+        if (isMemberRevivableEveryone(m.id, m)) {
+          link.classList.add("revivable-on");
+          link.title = "Revives ON (Everyone)";
+        }
+        link.href = "https://www.torn.com/profiles.php?XID=" + m.id;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = m.name;
+        cellDiv.appendChild(link);
+
+        if (m.lastAct) {
+          const actSpan = document.createElement("span");
+          actSpan.className = "last-act";
+          actSpan.textContent = m.lastAct;
+          cellDiv.appendChild(actSpan);
         }
 
-        return '<tr class="' + rowFlagClass + '"><td><div class="player-stack"><div class="player-cell"><button class="' + (activeAlarms[m.id] ? "alarm-btn alarm-active" : "alarm-btn") + '" onclick="toggleAlarm(\'' + m.id + '\', this)">' + (activeAlarms[m.id] ? "🔔" : "🔕") + '</button><span class="dot dot-' + m.onlineState + '"></span><a class="' + nameClass + '" href="https://www.torn.com/profiles.php?XID=' + m.id + '" target="_blank" title="' + nameTitle + '">' + m.name + '</a><span class="last-act">' + m.lastAct + '</span><button class="' + flagBtnClass + '" onclick="cycleTargetFlag(\'' + m.id + '\')" title="' + flagTitle + '">' + flagIcon + '</button><button class="' + pinBtnClass + '" onclick="togglePinPlayer(\'' + m.id + '\')" title="' + pinBtnTitle + '">📌</button>' + singleUnflagBtn + '</div>' + statSublineHtml + subLineHtml + '</div></td><td>' + m.level + '</td><td class="' + m.rawState + '">' + m.label + '</td><td><span class="timer ' + alertClass + '"' + dataAttrs + '>' + timerText + '</span>' + flagElapsedHtml + '</td>' + actionCell + '</tr>';
-      }).join("");
-      return { shown: shownCount, total: totalCount };
+        const alarmBtn = document.createElement("button");
+        alarmBtn.type = "button";
+        const isAlarmSet = Boolean(activeAlarms[m.id]);
+        alarmBtn.className = "alarm-btn" + (isAlarmSet ? " alarm-active" : "");
+        alarmBtn.title = isAlarmSet ? "Alarm ON - Click to disable" : "Set sound alarm";
+        alarmBtn.textContent = isAlarmSet ? "🔔" : "🔕";
+        alarmBtn.onclick = () => toggleAlarm(m.id, alarmBtn);
+        cellDiv.appendChild(alarmBtn);
+
+        const pinBtn = document.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.className = "pin-btn" + (isPinned ? " pinned" : "");
+        pinBtn.title = isPinned ? "Unpin target (local only)" : "Pin target to top (local only)";
+        pinBtn.textContent = "📌";
+        pinBtn.onclick = () => togglePinPlayer(m.id);
+        cellDiv.appendChild(pinBtn);
+
+        const flagBtn = document.createElement("button");
+        flagBtn.type = "button";
+        flagBtn.className = "flag-btn" + (myFlagType ? " flag-" + myFlagType : "");
+        flagBtn.textContent = myFlagType === "on_it" ? "⚔" : "+";
+        flagBtn.title = myFlagType === "med"
+          ? "You set Medding (+) - Click for On It (⚔)"
+          : (myFlagType === "on_it" ? "You set On It (⚔) - Click to clear your flag" : "Flag: Medding (+) → On It (⚔) → Off");
+        flagBtn.onclick = () => cycleTargetFlag(m.id);
+        cellDiv.appendChild(flagBtn);
+
+        if (leadCanUnflag && calls.length > 0) {
+          const unflagBtn = document.createElement("button");
+          unflagBtn.type = "button";
+          unflagBtn.className = "admin-unflag-btn";
+          unflagBtn.textContent = "×";
+          unflagBtn.title = "Leadership: remove all flags on " + m.name;
+          unflagBtn.onclick = () => unflagSinglePlayer(m.id);
+          cellDiv.appendChild(unflagBtn);
+        }
+
+        stackDiv.appendChild(cellDiv);
+
+        if (calls.length > 0) {
+          const subLine = document.createElement("div");
+          subLine.className = "flag-subline flag-" + primaryType;
+          const badge = document.createElement("span");
+          badge.textContent = primaryType === "med" ? "[+]" : "[⚔]";
+          subLine.appendChild(badge);
+
+          calls.forEach((c, idx) => {
+            if (idx > 0) {
+              const sep = document.createElement("span");
+              sep.className = "flag-arrow";
+              sep.textContent = "›";
+              subLine.appendChild(sep);
+            }
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "flag-by" + (idx === 0 ? " flag-by-latest" : "") + (isOutsiderFlag(c.byFactionId) ? " flag-by-outsider" : "");
+            nameSpan.textContent = (c.type === "on_it" ? "⚔" : "+") + c.by;
+            subLine.appendChild(nameSpan);
+          });
+
+          stackDiv.appendChild(subLine);
+        }
+
+        tdPlayer.appendChild(stackDiv);
+        tr.appendChild(tdPlayer);
+
+        const tdLvl = document.createElement("td");
+        tdLvl.textContent = m.level;
+        tr.appendChild(tdLvl);
+
+        const tdStatus = document.createElement("td");
+        tdStatus.className = m.rawState;
+        tdStatus.textContent = m.label;
+        tr.appendChild(tdStatus);
+
+        const tdTimer = document.createElement("td");
+        const diff = m.until > 0 ? m.until - now : 0;
+        let hasTimerContent = false;
+
+        if ((m.rawState === "Hospital" || m.rawState === "Jail") && diff > 0) {
+          const span = document.createElement("span");
+          span.className = "timer " + getTimerAlertClass(m.rawState, diff);
+          span.textContent = formatHHMMSS(diff);
+          tdTimer.appendChild(span);
+          liveCountdownNodes.push({ el: span, until: m.until, rawState: m.rawState, city: m.city, isAlly: isAlly, uid: m.id });
+          hasTimerContent = true;
+        }
+
+        if (m.rawState === "Traveling") {
+          const fl = flightStarts[m.id];
+          const fSpan = document.createElement("span");
+          const hasExactArrival = Boolean(fl && fl.landAt && Number(fl.landAt) > now);
+          const isExact = Boolean(fl && fl.exact);
+          fSpan.className = "timer " + (hasExactArrival ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx"));
+          if (hasExactArrival) {
+            fSpan.textContent = "⏱" + formatHHMMSS(Number(fl.landAt) - now);
+            liveFlightNodes.push({ el: fSpan, landAt: Number(fl.landAt), exactArrival: true });
+          } else {
+            const fStart = fl ? fl.start : now;
+            fSpan.textContent = (isExact ? "⏱" : "~") + formatElapsedFlight(now - fStart);
+            liveFlightNodes.push({ el: fSpan, start: fStart, exact: isExact, exactArrival: false });
+          }
+          tdTimer.appendChild(fSpan);
+          hasTimerContent = true;
+        }
+
+        if (latestCall && latestCall.at > 0) {
+          const fElapsed = document.createElement("span");
+          fElapsed.className = "flag-elapsed";
+          fElapsed.textContent = (latestCall.type === "med" ? "+ " : "⚔ ") + formatElapsedFlight(Math.max(0, now - Number(latestCall.at)));
+          tdTimer.appendChild(fElapsed);
+          liveFlightNodes.push({ el: fElapsed, start: Number(latestCall.at), prefix: (latestCall.type === "med" ? "+ " : "⚔ "), isFlagAge: true });
+          hasTimerContent = true;
+        }
+
+        if (!hasTimerContent) {
+          tdTimer.textContent = "-";
+        }
+        tr.appendChild(tdTimer);
+
+        const tdAct = document.createElement("td");
+        if (m.rawState === "Fallen") {
+          tdAct.textContent = "-";
+        } else {
+          const atkLink = document.createElement("a");
+          atkLink.className = "atk-btn" + (isAttackReady(m.rawState, diff, m.city) ? " atk-ready" : "");
+          atkLink.href = "https://www.torn.com/page.php?sid=attack&user2ID=" + m.id;
+          atkLink.target = "_blank";
+          atkLink.rel = "noopener noreferrer";
+          atkLink.textContent = "Attack";
+          tdAct.appendChild(atkLink);
+        }
+        tr.appendChild(tdAct);
+        frag.appendChild(tr);
+      }
+      tbodyEl.innerHTML = "";
+      tbodyEl.appendChild(frag);
+      return { shown: list.length, total: totalCount };
     }
     function renderTables() {
+      liveCountdownNodes = [];
+      liveFlightNodes = [];
       const fState = getCurrentRwFilterState();
-      const allyCounts = renderRoster(cachedData.ally, allyBodyEl, true, fState);
-      const enemyCounts = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
-      updateRwFilterCount(allyCounts.shown, allyCounts.total, enemyCounts.shown, enemyCounts.total);
-      liveCountdownNodes = Array.from(document.querySelectorAll(".timer[data-until]"));
-      liveFlightNodes = Array.from(document.querySelectorAll(".timer[data-flight-start], .timer[data-land-at]"));
+      const allyStats = renderRoster(cachedData.ally, allyBodyEl, true, fState);
+      const enemyStats = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
+      updateRwFilterCount(allyStats.shown, allyStats.total, enemyStats.shown, enemyStats.total);
     }
     setInterval(() => {
       updateClocks();
       if (activeWarInfo) refreshWarBannerDynamic(activeWarInfo);
-      if (selectedFactionId === LOG_TAB_ID || selectedFactionId === BSP_TAB_ID) return;
       const now = nowTctEpochSec();
-      for (let i = 0; i < liveFlightNodes.length; i++) {
-        const el = liveFlightNodes[i];
-        const landAt = Number(el.dataset.landAt || 0);
-        if (landAt > 0) {
-          const rem = landAt - now;
-          if (rem <= 0) {
-            const uid = el.dataset.id;
-            const isAlly = el.dataset.ally === "1";
-            delete flightStarts[uid];
-            saveFlightStarts();
-            pushFlightToRemote(uid, null);
-            if (activeAlarms[uid]) playSustainedAlarm(isAlly);
-            el.textContent = "Landed";
-            el.className = "timer timer-flight-minkey";
-          } else {
-            el.textContent = "L " + formatElapsedFlight(rem);
-          }
-          continue;
-        }
-        const start = Number(el.dataset.flightStart || 0);
-        const prefix = el.dataset.flightPrefix || "~+";
-        el.textContent = prefix + formatElapsedFlight(Math.max(0, now - start));
-      }
-      const elapsedNodes = document.querySelectorAll(".flag-elapsed[data-at]");
-      for (let eIdx = 0; eIdx < elapsedNodes.length; eIdx++) {
-        const fel = elapsedNodes[eIdx];
-        const atSec = Number(fel.dataset.at || 0);
-        if (atSec > 0) {
-          const sec = Math.max(0, now - atSec);
-          const m = Math.floor(sec / 60);
-          const s = sec % 60;
-          fel.textContent = m > 0 ? m + "m" + (s < 10 ? "0" : "") + s + "s" : s + "s";
-        }
-      }
-      let needRosterRefresh = false;
       for (let i = 0; i < liveCountdownNodes.length; i++) {
-        const el = liveCountdownNodes[i];
-        const until = Number(el.dataset.until);
-        const diff = until - now;
-        const id = el.dataset.id;
-        const state = el.dataset.state;
-        const city = el.dataset.city;
-        const isAlly = el.dataset.ally === "1";
+        const item = liveCountdownNodes[i];
+        const diff = item.until - now;
         if (diff <= 0) {
-          if (diff <= -8) {
-            needRosterRefresh = true;
-          } else {
-            el.textContent = "00:00:00";
-            el.className = "timer timer-flight-minkey";
+          item.el.textContent = "00:00:00";
+          item.el.className = "timer";
+          const alarmKey = item.uid + "_" + item.until;
+          if (activeAlarms[item.uid] && !triggeredAlarms.has(alarmKey)) {
+            triggeredAlarms.add(alarmKey);
+            playSustainedAlarm(item.isAlly);
           }
-          if (activeAlarms[id] && !triggeredAlarms.has(id + "_" + until)) {
-            triggeredAlarms.add(id + "_" + until);
-            playSustainedAlarm(isAlly);
-          }
-          const tr = el.closest("tr");
-          const atkLink = tr ? tr.querySelector("a.atk-btn") : null;
-          if (atkLink && isAttackReady(state, diff, city)) atkLink.classList.add("atk-ready");
-          continue;
-        }
-        el.textContent = formatHHMMSS(diff);
-        const newClass = getTimerAlertClass(state, diff);
-        const desiredClass = newClass ? "timer " + newClass : "timer";
-        if (el.className !== desiredClass) el.className = desiredClass;
-        const tr = el.closest("tr");
-        const atkLink = tr ? tr.querySelector("a.atk-btn") : null;
-        if (atkLink) {
-          if (isAttackReady(state, diff, city)) atkLink.classList.add("atk-ready");
-          else atkLink.classList.remove("atk-ready");
+        } else {
+          item.el.textContent = formatHHMMSS(diff);
+          item.el.className = "timer " + getTimerAlertClass(item.rawState, diff);
         }
       }
-      if (needRosterRefresh) renderTables();
-      updateChains();
+      for (let i = 0; i < liveFlightNodes.length; i++) {
+        const fn = liveFlightNodes[i];
+        if (fn.exactArrival) {
+          const rem = Math.max(0, Number(fn.landAt) - now);
+          fn.el.textContent = "⏱" + formatHHMMSS(rem);
+        } else if (fn.isFlagAge) {
+          fn.el.textContent = (fn.prefix || "") + formatElapsedFlight(Math.max(0, now - Number(fn.start)));
+        } else {
+          fn.el.textContent = (fn.exact ? "⏱" : "~") + formatElapsedFlight(now - fn.start);
+        }
+      }
+      if (cachedData.ally || cachedData.enemy) updateChains();
     }, 1000);
-    async function verifyPublicKey(key) {
-      const data = await fetchTornApi("/v2/faction/" + OUR_FACTIONS[0].id + "?selections=basic&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
-      if (!data || data.error || !(data.basic || data.id || data.ID)) {
-        throw new Error((data && data.error && data.error.error) || "Invalid public key");
-      }
-      try {
-        const u = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
-        const uName = (u.profile && u.profile.name) || u.name;
-        const uId = (u.profile && (u.profile.id || u.profile.player_id)) || u.id || u.player_id || 0;
-        const uFac = u.faction || {};
-        const uFacId = Number(uFac.id || uFac.faction_id || (u.profile && u.profile.faction_id) || 0);
-        const uPos = String(uFac.position || (u.profile && u.profile.position) || "");
-        if (uName || uId || uFacId || uPos) rememberUser(uName, uId, uFacId, uPos);
-      } catch (e) {}
-    }
-    function unlockApp(key) {
-      saveApiKey(key);
-      keyInput.value = key;
-      document.getElementById("lockScreen").hidden = true;
-      document.getElementById("app").style.display = "";
-      updateActiveTab();
-      updateClocks();
-      applyRwFilterCollapseState();
-      renderRwPresetSelect("");
-      initFfsLimitedKeyInput();
-      applyNegoCollapseState();
-      applyTermsCollapseState();
-      renderTermsPanel();
-      renderBspFactionSubTabs();
-      renderBspTables();
-      checkFlightKeyStatus();
-      setupApiInterval();
-      setupFlagsInterval();
-      if (selectedFactionId === LOG_TAB_ID) loadFlagAuditLog(true);
-      else if (selectedFactionId === BSP_TAB_ID) loadBspForSelectedFaction(false);
-      else fetchAllData();
-    }
-    document.getElementById("lockShow").addEventListener("click", () => {
-      const inp = document.getElementById("lockKey");
-      const btn = document.getElementById("lockShow");
-      inp.type = inp.type === "password" ? "text" : "password";
-      btn.textContent = inp.type === "password" ? "Show" : "Hide";
-    });
-    document.getElementById("lockForm").addEventListener("submit", async e => {
-      e.preventDefault();
-      const inp = document.getElementById("lockKey");
-      const err = document.getElementById("lockError");
-      const k = inp.value.trim();
-      err.textContent = "";
-      if (!k) { err.textContent = "Please enter a public Torn API key."; return; }
-      try {
-        await verifyPublicKey(k);
-        unlockApp(k);
-      } catch (ex) {
-        err.textContent = ex.message || "Could not verify public key.";
-      }
-    });
-    document.getElementById("termsText").addEventListener("input", onTermsInput);
-    document.getElementById("termsGoal").addEventListener("input", onGoalInput);
     updateClocks();
+    loadPinnedTargets();
     applyCollapseStates();
     applyRwFilterCollapseState();
     renderRwPresetSelect("");
     initFfsLimitedKeyInput();
     applyNegoCollapseState();
+    applyBspRosterCollapseStates();
     applyTermsCollapseState();
+    document.getElementById("termsText").addEventListener("input", onTermsInput);
+    document.getElementById("termsGoal").addEventListener("input", onGoalInput);
     renderTermsPanel();
-    renderBspFactionSubTabs();
-    renderBspTables();
-    checkFlightKeyStatus();
-    const savedKey = loadSavedApiKey();
-    if (savedKey) {
-      verifyPublicKey(savedKey).then(() => unlockApp(savedKey)).catch(() => {
-        document.getElementById("lockScreen").hidden = false;
+    syncNegotiationCardVisibility();
+    updateActiveTab();
+    setupApiInterval();
+    setupFlagsInterval();
+  </script>
+  <script>
+    (function () {
+      const TORN_API = "https://api.torn.com";
+      const AUTH_STORAGE_KEY = "razers_auth_v1";
+      const AUTH_TTL_MS = 12 * 60 * 60 * 1000;
+      const ALLOWED_FACTIONS = new Set([40449, 48277, 48628, 40385]);
+      const lockScreen = document.getElementById("lockScreen");
+      const lockForm = document.getElementById("lockForm");
+      const lockKey = document.getElementById("lockKey");
+      const lockShow = document.getElementById("lockShow");
+      const lockError = document.getElementById("lockError");
+      const app = document.getElementById("app");
+      const mainKey = document.getElementById("apiKey");
+      function setError(msg) { lockError.textContent = msg || ""; }
+      function readCachedAuth() {
+        try {
+          const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return null;
+          const savedAt = Number(parsed.savedAt || 0);
+          const key = String(parsed.key || "").trim();
+          const factionId = Number(parsed.factionId || 0);
+          if (!key || !savedAt || (Date.now() - savedAt) > AUTH_TTL_MS) return null;
+          if (!ALLOWED_FACTIONS.has(factionId)) return null;
+          return {
+            key,
+            factionId,
+            userName: String(parsed.userName || ""),
+            userId: Number(parsed.userId || 0),
+            position: String(parsed.position || "")
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+      function writeCachedAuth(payload) {
+        try {
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+            key: String(payload.key || "").trim(),
+            factionId: Number(payload.factionId || 0),
+            userName: String(payload.userName || ""),
+            userId: Number(payload.userId || 0),
+            position: String(payload.position || ""),
+            savedAt: Date.now()
+          }));
+        } catch (e) {}
+      }
+      function clearCachedAuth() {
+        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
+      }
+      function showApp(key, authMeta) {
+        setError("");
+        if (key) {
+          mainKey.value = key;
+          if (typeof saveApiKey === "function") saveApiKey(key);
+        }
+        if (authMeta && typeof rememberUser === "function") {
+          rememberUser(authMeta.userName, authMeta.userId, authMeta.factionId, authMeta.position);
+        }
+        if (typeof updateMasterClearVisibility === "function") updateMasterClearVisibility();
+        lockScreen.hidden = true;
+        lockScreen.style.display = "none";
+        app.style.display = "";
+        if (typeof checkFlightKeyStatus === "function") checkFlightKeyStatus();
+        if (typeof syncFlagsFromRemote === "function") syncFlagsFromRemote();
+        if (typeof syncRevivesFromRemote === "function") syncRevivesFromRemote();
+        if (typeof syncFlightsFromRemote === "function") syncFlightsFromRemote();
+        if (typeof syncTermsFromRemote === "function") syncTermsFromRemote();
+        if (typeof selectedFactionId !== "undefined" && selectedFactionId === "flag_log") {
+          if (typeof loadFlagAuditLog === "function") loadFlagAuditLog(false);
+        } else if (typeof selectedFactionId !== "undefined" && selectedFactionId === "bsp_tab") {
+          if (typeof renderBspFactionSubTabs === "function") renderBspFactionSubTabs();
+          if (typeof loadBspForSelectedFaction === "function") loadBspForSelectedFaction(true);
+        } else if (typeof fetchAllData === "function") {
+          fetchAllData();
+        }
+      }
+      async function verifyKey(key) {
+        const res = await fetch(`${TORN_API}/user/?selections=basic&key=${encodeURIComponent(key)}&comment=RazersAuth`);
+        if (!res.ok) throw new Error(`Torn API returned HTTP ${res.status}.`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.error || "Invalid API key.");
+        const factionId = Number(data.faction?.faction_id ?? 0);
+        if (!ALLOWED_FACTIONS.has(factionId)) throw new Error("Access denied: this tracker is only for Razers factions.");
+        return {
+          key,
+          factionId,
+          userName: String(data.name || ""),
+          userId: Number(data.player_id || 0),
+          position: String(data.faction?.position || "")
+        };
+      }
+      lockShow.addEventListener("click", () => {
+        const showing = lockKey.type === "text";
+        lockKey.type = showing ? "password" : "text";
+        lockShow.textContent = showing ? "Show" : "Hide";
       });
-    } else {
-      document.getElementById("lockScreen").hidden = false;
-    }
+      lockForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const key = lockKey.value.trim();
+        if (!key) return setError("Please enter a Torn API key.");
+        setError("Checking faction membership...");
+        try {
+          const authMeta = await verifyKey(key);
+          writeCachedAuth(authMeta);
+          showApp(key, authMeta);
+        } catch (err) {
+          clearCachedAuth();
+          setError(err.message || "Could not verify API key.");
+        }
+      });
+      (async function init() {
+        const cached = readCachedAuth();
+        if (cached && cached.key) {
+          showApp(cached.key, cached);
+          return;
+        }
+        const saved = (typeof loadSavedApiKey === "function" ? loadSavedApiKey() : "") || mainKey.value.trim();
+        if (!saved) { lockScreen.hidden = false; lockScreen.style.display = ""; return; }
+        setError("Checking saved key...");
+        try {
+          const authMeta = await verifyKey(saved);
+          writeCachedAuth(authMeta);
+          showApp(saved, authMeta);
+        } catch (err) {
+          clearCachedAuth();
+          lockScreen.hidden = false;
+          lockScreen.style.display = "";
+          setError(err.message || "Saved key could not be verified.");
+        }
+      })();
+    })();
   </script>
 </body>
 </html>
