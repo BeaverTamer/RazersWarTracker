@@ -78,53 +78,53 @@
     .rw-filter-body { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
     .rw-filter-panel.collapsed .rw-filter-body { display: none; }
     .rw-preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .rw-preset-row input {
-      flex: 0 1 165px !important;
-      width: 165px !important;
-      max-width: 165px !important;
-      min-width: 110px;
+    .rw-preset-row input#rwPresetName {
+      flex: 0 0 175px;
+      width: 175px;
+      height: 28px;
+      line-height: 20px;
       padding: 4px 8px;
-      font-size: 0.75rem;
-      height: 26px !important;
+      font-size: 0.76rem;
     }
     .rw-preset-row select {
-      flex: 0 0 auto !important;
-      width: auto !important;
+      flex: 0 0 auto;
+      width: auto;
       min-width: 115px;
-      height: 26px !important;
+      height: 28px;
       padding: 3px 8px;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
     }
-    .rw-add-preset-btn { background: #1565c0; color: #fff; border-color: #1976d2; padding: 5px 9px; font-size: 0.75rem; height: 26px; }
+    .rw-add-preset-btn { background: #1565c0; color: #fff; border-color: #1976d2; padding: 4px 9px; font-size: 0.76rem; height: 28px; }
     .rw-add-preset-btn:hover { background: #1976d2; }
-    .rw-preset-row .clear-flags-btn { height: 26px; padding: 4px 8px; font-size: 0.75rem; }
-    .rw-filter-row-mid { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; width: 100%; }
-    .rw-filter-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
+    .rw-preset-row .clear-flags-btn { height: 28px; padding: 4px 8px; font-size: 0.76rem; }
+    .rw-filter-row-mid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; width: 100%; }
+    .rw-filter-group { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 0 0 auto; }
     .rw-filter-label { font-size: 0.7rem; font-weight: 700; color: #90a4ae; line-height: 1.1; }
     .rw-chip-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .rw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; border: 1px solid #2e3a4a; background: #13161b; color: #cfd8dc; font-size: 0.74rem; font-weight: 600; cursor: pointer; user-select: none; height: 26px; }
+    .rw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; border: 1px solid #2e3a4a; background: #13161b; color: #cfd8dc; font-size: 0.74rem; font-weight: 600; cursor: pointer; user-select: none; height: 28px; }
     .rw-chip input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; accent-color: #1e88e5; }
     .rw-chip.checked { background: rgba(21, 101, 192, 0.28); border-color: #42a5f5; color: #fff; }
     .rw-chip.pinned-chip.checked { background: rgba(245, 158, 11, 0.25); border-color: #fbbf24; color: #fef3c7; }
     .rw-chip.none-chip.active-none { background: rgba(144, 202, 249, 0.16); border-color: #90caf9; color: #e3f2fd; }
-    .rw-level-inputs { display: inline-flex; align-items: center; gap: 4px; height: 26px; }
-    .rw-level-inputs input { width: 52px; height: 26px; padding: 3px 5px; font-size: 0.75rem; font-family: monospace; text-align: center; }
-    .rw-filter-group input.rw-name-input {
-      flex: 0 1 165px !important;
-      width: 165px !important;
-      max-width: 165px !important;
-      min-width: 115px;
-      height: 26px !important;
-      padding: 3px 8px;
-      font-size: 0.75rem;
+    .rw-level-inputs { display: inline-flex; align-items: center; gap: 4px; height: 28px; }
+    .rw-level-inputs input { width: 52px; height: 28px; padding: 3px 5px; font-size: 0.76rem; font-family: monospace; text-align: center; }
+    input.rw-name-input {
+      display: block;
+      flex: 0 0 175px;
+      width: 175px;
+      height: 28px;
+      line-height: 20px;
+      padding: 4px 8px;
+      font-size: 0.76rem;
     }
-    .rw-filter-group select.rw-side-select {
-      flex: 0 0 auto !important;
-      width: auto !important;
+    select.rw-side-select {
+      display: block;
+      flex: 0 0 auto;
+      width: auto;
       min-width: 78px;
-      height: 26px !important;
+      height: 28px;
       padding: 3px 8px;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
     }
     .rw-filter-hint { font-size: 0.7rem; color: #8fa1b3; line-height: 1.3; }
 
@@ -309,10 +309,8 @@
       .key-group > input#apiKey { flex: 0 1 100px; min-width: 80px; max-width: 140px; }
       .flight-key-inline input { width: 220px; flex: 1 1 200px; font-size: 0.76rem; }
       select { flex: 1 1 115px; font-size: 0.74rem; padding: 6px 6px; }
-      .rw-preset-row select { flex: 0 0 auto !important; }
-      .rw-preset-row input,
-      .rw-filter-group input.rw-name-input { flex: 0 1 135px !important; width: 135px !important; max-width: 145px !important; }
-      .rw-filter-group select.rw-side-select { flex: 0 0 auto !important; }
+      .rw-preset-row select, select.rw-side-select { flex: 0 0 auto; }
+      .rw-preset-row input#rwPresetName, input.rw-name-input { flex: 0 0 140px; width: 140px; }
       .find-box { flex: 1 1 75px; min-width: 68px; }
       .sub-bar { font-size: 0.74rem; }
       .clock-badge { font-size: 0.7rem; }
@@ -4083,9 +4081,9 @@
     }
     function renderTables() {
       const fState = getCurrentRwFilterState();
-      const allyRes = renderRoster(cachedData.ally, allyBodyEl, true, fState);
-      const enemyRes = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
-      updateRwFilterCount(allyRes.shown, allyRes.total, enemyRes.shown, enemyRes.total);
+      const allyCounts = renderRoster(cachedData.ally, allyBodyEl, true, fState);
+      const enemyCounts = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
+      updateRwFilterCount(allyCounts.shown, allyCounts.total, enemyCounts.shown, enemyCounts.total);
       liveCountdownNodes = Array.from(document.querySelectorAll(".timer[data-until]"));
       liveFlightNodes = Array.from(document.querySelectorAll(".timer[data-flight-start], .timer[data-land-at]"));
     }
@@ -4094,160 +4092,157 @@
       if (activeWarInfo) refreshWarBannerDynamic(activeWarInfo);
       if (selectedFactionId === LOG_TAB_ID || selectedFactionId === BSP_TAB_ID) return;
       const now = nowTctEpochSec();
-      for (let i = 0; i < liveCountdownNodes.length; i++) {
-        const el = liveCountdownNodes[i];
-        const until = Number(el.dataset.until), state = el.dataset.state, city = el.dataset.city, uid = el.dataset.id, isAlly = el.dataset.ally === "1";
-        const diff = until - now;
-        if (diff <= 0) {
-          el.textContent = "00:00:00"; el.className = "timer";
-          const row = el.closest("tr");
-          if (row) {
-            const statusCell = row.cells[2];
-            if (statusCell && (statusCell.textContent.indexOf("Hosp") === 0 || statusCell.textContent.indexOf("Jail") === 0)) { statusCell.className = "Okay"; statusCell.textContent = "Okay (" + city + ")"; }
-            const atkLink = row.querySelector("a.atk-btn");
-            if (atkLink && myCityCode !== "TRAVEL" && city === myCityCode) atkLink.classList.add("atk-ready");
+      for (let i = 0; i < liveFlightNodes.length; i++) {
+        const el = liveFlightNodes[i];
+        const landAt = Number(el.dataset.landAt || 0);
+        if (landAt > 0) {
+          const rem = landAt - now;
+          if (rem <= 0) {
+            const uid = el.dataset.id;
+            const isAlly = el.dataset.ally === "1";
+            delete flightStarts[uid];
+            saveFlightStarts();
+            pushFlightToRemote(uid, null);
+            if (activeAlarms[uid]) playSustainedAlarm(isAlly);
+            el.textContent = "Landed";
+            el.className = "timer timer-flight-minkey";
+          } else {
+            el.textContent = "L " + formatElapsedFlight(rem);
           }
           continue;
         }
-        el.textContent = formatHHMMSS(diff);
-        el.className = "timer " + getTimerAlertClass(state, diff);
-        if (activeAlarms[uid] && (state === "Hospital" || state === "Jail") && diff <= 90 && !triggeredAlarms.has(uid)) {
-          triggeredAlarms.add(uid);
-          playSustainedAlarm(isAlly);
+        const start = Number(el.dataset.flightStart || 0);
+        const prefix = el.dataset.flightPrefix || "~+";
+        el.textContent = prefix + formatElapsedFlight(Math.max(0, now - start));
+      }
+      const elapsedNodes = document.querySelectorAll(".flag-elapsed[data-at]");
+      for (let eIdx = 0; eIdx < elapsedNodes.length; eIdx++) {
+        const fel = elapsedNodes[eIdx];
+        const atSec = Number(fel.dataset.at || 0);
+        if (atSec > 0) {
+          const sec = Math.max(0, now - atSec);
+          const m = Math.floor(sec / 60);
+          const s = sec % 60;
+          fel.textContent = m > 0 ? m + "m" + (s < 10 ? "0" : "") + s + "s" : s + "s";
         }
-        const atkLink = el.closest("tr") ? el.closest("tr").querySelector("a.atk-btn") : null;
+      }
+      let needRosterRefresh = false;
+      for (let i = 0; i < liveCountdownNodes.length; i++) {
+        const el = liveCountdownNodes[i];
+        const until = Number(el.dataset.until);
+        const diff = until - now;
+        const id = el.dataset.id;
+        const state = el.dataset.state;
+        const city = el.dataset.city;
+        const isAlly = el.dataset.ally === "1";
+        if (diff <= 0) {
+          if (diff <= -8) {
+            needRosterRefresh = true;
+          } else {
+            el.textContent = "00:00:00";
+            el.className = "timer timer-flight-minkey";
+          }
+          if (activeAlarms[id] && !triggeredAlarms.has(id + "_" + until)) {
+            triggeredAlarms.add(id + "_" + until);
+            playSustainedAlarm(isAlly);
+          }
+          const tr = el.closest("tr");
+          const atkLink = tr ? tr.querySelector("a.atk-btn") : null;
+          if (atkLink && isAttackReady(state, diff, city)) atkLink.classList.add("atk-ready");
+          continue;
+        }
+        el.textContent = formatHHMMSS(diff);
+        const newClass = getTimerAlertClass(state, diff);
+        const desiredClass = newClass ? "timer " + newClass : "timer";
+        if (el.className !== desiredClass) el.className = desiredClass;
+        const tr = el.closest("tr");
+        const atkLink = tr ? tr.querySelector("a.atk-btn") : null;
         if (atkLink) {
           if (isAttackReady(state, diff, city)) atkLink.classList.add("atk-ready");
           else atkLink.classList.remove("atk-ready");
         }
       }
-      for (let i = 0; i < liveFlightNodes.length; i++) {
-        const el = liveFlightNodes[i];
-        const landAt = Number(el.dataset.landAt || 0);
-        if (landAt > 0) {
-          const rem = Math.max(0, landAt - now);
-          el.textContent = "L " + formatElapsedFlight(rem);
-          continue;
-        }
-        const start = Number(el.dataset.flightStart);
-        const prefix = el.dataset.flightPrefix || "+";
-        el.textContent = prefix + formatElapsedFlight(Math.max(0, now - start));
-      }
-      const elapsedNodes = document.querySelectorAll(".flag-elapsed[data-at]");
-      for (let i = 0; i < elapsedNodes.length; i++) {
-        const fel = elapsedNodes[i];
-        const atSec = Number(fel.dataset.at);
-        if (!atSec) continue;
-        const elapsed = Math.max(0, now - atSec);
-        const em = Math.floor(elapsed / 60);
-        const es = elapsed % 60;
-        fel.textContent = em > 0 ? em + "m" + (es < 10 ? "0" : "") + es + "s" : es + "s";
-      }
+      if (needRosterRefresh) renderTables();
+      updateChains();
     }, 1000);
-    (function init() {
-      updateClocks();
-      renderRwPresetSelect("");
-      applyRwFilterCollapseState();
-      applyTermsCollapseState();
-      applyNegoCollapseState();
-      applyBspRosterCollapseStates();
-      initFfsLimitedKeyInput();
-      const termsTextEl = document.getElementById("termsText");
-      const termsGoalEl = document.getElementById("termsGoal");
-      if (termsTextEl) termsTextEl.addEventListener("input", onTermsInput);
-      if (termsGoalEl) termsGoalEl.addEventListener("input", onGoalInput);
-      renderTermsPanel();
+    async function verifyPublicKey(key) {
+      const data = await fetchTornApi("/v2/faction/" + OUR_FACTIONS[0].id + "?selections=basic&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
+      if (!data || data.error || !(data.basic || data.id || data.ID)) {
+        throw new Error((data && data.error && data.error.error) || "Invalid public key");
+      }
+      try {
+        const u = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
+        const uName = (u.profile && u.profile.name) || u.name;
+        const uId = (u.profile && (u.profile.id || u.profile.player_id)) || u.id || u.player_id || 0;
+        const uFac = u.faction || {};
+        const uFacId = Number(uFac.id || uFac.faction_id || (u.profile && u.profile.faction_id) || 0);
+        const uPos = String(uFac.position || (u.profile && u.profile.position) || "");
+        if (uName || uId || uFacId || uPos) rememberUser(uName, uId, uFacId, uPos);
+      } catch (e) {}
+    }
+    function unlockApp(key) {
+      saveApiKey(key);
+      keyInput.value = key;
+      document.getElementById("lockScreen").hidden = true;
+      document.getElementById("app").style.display = "";
       updateActiveTab();
-      applyCollapseStates();
+      updateClocks();
+      applyRwFilterCollapseState();
+      renderRwPresetSelect("");
+      initFfsLimitedKeyInput();
+      applyNegoCollapseState();
+      applyTermsCollapseState();
+      renderTermsPanel();
+      renderBspFactionSubTabs();
+      renderBspTables();
+      checkFlightKeyStatus();
       setupApiInterval();
       setupFlagsInterval();
-      const saved = loadSavedApiKey();
-      if (saved) { keyInput.value = saved; }
-      const lockScreenEl = document.getElementById("lockScreen");
-      const lockFormEl = document.getElementById("lockForm");
-      const lockKeyEl = document.getElementById("lockKey");
-      const lockShowEl = document.getElementById("lockShow");
-      const lockErrorEl = document.getElementById("lockError");
-      const appEl = document.getElementById("app");
-      let isUnlocked = false;
-      function showLockScreen(errMsg) {
-        isUnlocked = false;
-        if (lockScreenEl) lockScreenEl.hidden = false;
-        if (appEl) appEl.style.display = "none";
-        if (lockErrorEl) lockErrorEl.textContent = errMsg || "";
-        if (lockKeyEl) { lockKeyEl.value = ""; lockKeyEl.focus(); }
+      if (selectedFactionId === LOG_TAB_ID) loadFlagAuditLog(true);
+      else if (selectedFactionId === BSP_TAB_ID) loadBspForSelectedFaction(false);
+      else fetchAllData();
+    }
+    document.getElementById("lockShow").addEventListener("click", () => {
+      const inp = document.getElementById("lockKey");
+      const btn = document.getElementById("lockShow");
+      inp.type = inp.type === "password" ? "text" : "password";
+      btn.textContent = inp.type === "password" ? "Show" : "Hide";
+    });
+    document.getElementById("lockForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const inp = document.getElementById("lockKey");
+      const err = document.getElementById("lockError");
+      const k = inp.value.trim();
+      err.textContent = "";
+      if (!k) { err.textContent = "Please enter a public Torn API key."; return; }
+      try {
+        await verifyPublicKey(k);
+        unlockApp(k);
+      } catch (ex) {
+        err.textContent = ex.message || "Could not verify public key.";
       }
-      function enterUnlockedApp() {
-        isUnlocked = true;
-        if (lockScreenEl) lockScreenEl.hidden = true;
-        if (appEl) appEl.style.display = "";
-        if (lockErrorEl) lockErrorEl.textContent = "";
-      }
-      async function verifyPublicKeyAndUnlock(rawKey) {
-        const cleanKey = (rawKey || "").trim();
-        if (!cleanKey) { showLockScreen("Enter a Public Torn API key."); return; }
-        if (lockErrorEl) lockErrorEl.textContent = "Checking public key...";
-        try {
-          const userData = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(cleanKey) + "&comment=RazersWarTracker");
-          const p = userData.profile || userData;
-          const facObj = userData.faction || {};
-          const uName = (p && p.name) || userData.name || "Razer";
-          const uId = Number((p && (p.id || p.player_id)) || userData.id || userData.player_id || 0);
-          const uFacId = Number(facObj.id || facObj.faction_id || (p && p.faction_id) || 0);
-          const uPos = String(facObj.position || (p && p.position) || "");
-          rememberUser(uName, uId, uFacId, uPos);
-          if (!isSuperAdmin() && uFacId && !OUR_FACTIONS.some(f => f.id === uFacId)) {
-            showLockScreen("Access restricted to Razers alliance members.");
-            return;
-          }
-          saveApiKey(cleanKey);
-          keyInput.value = cleanKey;
-          enterUnlockedApp();
-          updateMasterClearVisibility();
-          if (selectedFactionId === LOG_TAB_ID) loadFlagAuditLog(true);
-          else if (selectedFactionId === BSP_TAB_ID) {
-            renderBspFactionSubTabs();
-            loadBspForSelectedFaction(false);
-          } else fetchAllData();
-        } catch (err) {
-          showLockScreen("Invalid or non-public Torn API key.");
-        }
-      }
-      if (lockShowEl && lockKeyEl) {
-        lockShowEl.addEventListener("click", () => {
-          const toText = lockKeyEl.type === "password";
-          lockKeyEl.type = toText ? "text" : "password";
-          lockShowEl.textContent = toText ? "Hide" : "Show";
-        });
-      }
-      if (lockFormEl && lockKeyEl) {
-        lockFormEl.addEventListener("submit", e => {
-          e.preventDefault();
-          verifyPublicKeyAndUnlock(lockKeyEl.value);
-        });
-      }
-      keyInput.addEventListener("input", () => {
-        if (isUnlocked && !keyInput.value.trim()) {
-          localStorage.removeItem("torn_pub_key");
-          document.cookie = "torn_pub_key=; max-age=0; path=/; SameSite=Lax";
-          showLockScreen("Public key cleared. Re-enter a public key to unlock.");
-        }
+    });
+    document.getElementById("termsText").addEventListener("input", onTermsInput);
+    document.getElementById("termsGoal").addEventListener("input", onGoalInput);
+    updateClocks();
+    applyCollapseStates();
+    applyRwFilterCollapseState();
+    renderRwPresetSelect("");
+    initFfsLimitedKeyInput();
+    applyNegoCollapseState();
+    applyTermsCollapseState();
+    renderTermsPanel();
+    renderBspFactionSubTabs();
+    renderBspTables();
+    checkFlightKeyStatus();
+    const savedKey = loadSavedApiKey();
+    if (savedKey) {
+      verifyPublicKey(savedKey).then(() => unlockApp(savedKey)).catch(() => {
+        document.getElementById("lockScreen").hidden = false;
       });
-      const prevManualLoad = window.manualLoad;
-      window.manualLoad = function () {
-        if (!keyInput.value.trim()) {
-          showLockScreen("Enter a Public Torn API key to unlock.");
-          return;
-        }
-        if (!isUnlocked) {
-          verifyPublicKeyAndUnlock(keyInput.value.trim());
-          return;
-        }
-        prevManualLoad();
-      };
-      if (saved) verifyPublicKeyAndUnlock(saved);
-      else showLockScreen("");
-    })();
+    } else {
+      document.getElementById("lockScreen").hidden = false;
+    }
   </script>
 </body>
 </html>
