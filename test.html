@@ -27,7 +27,6 @@
     .sub-bar { display: flex; flex-direction: column; align-items: flex-start; font-size: 0.78rem; color: #999; margin-bottom: 8px; gap: 4px; width: 100%; min-width: 0; }
     .sub-bar span { max-width: 100%; overflow-wrap: anywhere; }
     .sub-bar-right { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; }
-    /* Compact Exact Flight Key controls (inline in top bar, widened for full placeholder) */
     .flight-key-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
     .flight-key-inline input { width: 248px; flex: 0 1 248px; min-width: 180px; max-width: 100%; padding: 7px 9px; font-size: 0.82rem; height: auto; }
     .flight-key-inline button { padding: 7px 10px; font-size: 0.82rem; height: auto; }
@@ -71,6 +70,33 @@
     .terms-panel.collapsed .terms-detail-only,
     .terms-panel.collapsed textarea { display: none; }
     .terms-panel.collapsed { padding-top: 6px; padding-bottom: 6px; }
+
+    /* Ranked War Filter + Saved Presets */
+    .rw-filter-panel { background: #181c22; border: 1px solid #2b384b; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; width: 100%; min-width: 0; }
+    .rw-filter-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .rw-filter-title-btn { background: none; border: none; color: #e3f2fd; font-size: 0.85rem; font-weight: 800; padding: 2px 4px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .rw-filter-title-btn:hover { color: #90caf9; }
+    .rw-filter-count { font-family: monospace; font-size: 0.76rem; color: #90caf9; font-weight: 700; }
+    .rw-filter-body { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .rw-filter-panel.collapsed .rw-filter-body { display: none; }
+    .rw-preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .rw-preset-row input { width: 150px; padding: 5px 8px; font-size: 0.78rem; }
+    .rw-preset-row select { padding: 5px 8px; font-size: 0.78rem; }
+    .rw-add-preset-btn { background: #1565c0; color: #fff; border-color: #1976d2; padding: 5px 10px; font-size: 0.78rem; }
+    .rw-add-preset-btn:hover { background: #1976d2; }
+    .rw-filter-grid { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+    .rw-filter-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
+    .rw-filter-label { font-size: 0.72rem; font-weight: 700; color: #90a4ae; }
+    .rw-chip-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .rw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; border: 1px solid #2e3a4a; background: #13161b; color: #cfd8dc; font-size: 0.75rem; font-weight: 600; cursor: pointer; user-select: none; }
+    .rw-chip input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; accent-color: #1e88e5; }
+    .rw-chip.checked { background: rgba(21, 101, 192, 0.28); border-color: #42a5f5; color: #fff; }
+    .rw-chip.none-chip.active-none { background: rgba(144, 202, 249, 0.16); border-color: #90caf9; color: #e3f2fd; }
+    .rw-level-inputs { display: inline-flex; align-items: center; gap: 5px; }
+    .rw-level-inputs input { width: 62px; padding: 4px 6px; font-size: 0.76rem; font-family: monospace; text-align: center; }
+    .rw-filter-group input.rw-name-input { width: 145px; padding: 4px 8px; font-size: 0.76rem; }
+    .rw-filter-group select.rw-side-select { padding: 4px 8px; font-size: 0.76rem; }
+    .rw-filter-hint { font-size: 0.72rem; color: #8fa1b3; }
 
     /* Negotiation Profile Card (collapsed by default) */
     .nego-card { display: none; background: #181c22; border: 1px solid #2b384b; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
@@ -128,6 +154,8 @@
     .bsp-pull-controls input { width: 185px; padding: 5px 8px; font-size: 0.78rem; }
     .bsp-alert { background: rgba(251, 192, 45, 0.14); border: 1px solid #fbc02d; color: #ffe082; border-radius: 5px; padding: 8px 10px; margin-bottom: 10px; font-size: 0.82rem; font-weight: 600; }
     .bsp-status { color: #90a4ae; font-size: 0.76rem; font-family: monospace; }
+    .bsp-player-link { color: #fff; text-decoration: none; font-weight: 600; }
+    .bsp-player-link:hover { text-decoration: underline; color: #90caf9; }
 
     .score-stop { display: none; margin: 0 0 6px; text-align: center; font-weight: 900; letter-spacing: 0.03em; font-size: 0.92rem; color: #fff; background: #b71c1c; border-radius: 4px; padding: 6px 8px; }
     .score-stop.show { display: block; }
@@ -204,6 +232,7 @@
     .flag-btn.flag-on_it { opacity: 1; color: #bdbdbd; }
     .admin-unflag-btn { background: rgba(229, 57, 53, 0.18); border: 1px solid rgba(229, 57, 53, 0.45); color: #ffcdd2; cursor: pointer; padding: 0 4px; font-size: 0.72rem; font-weight: 800; line-height: 15px; height: 16px; border-radius: 3px; flex-shrink: 0; }
     .admin-unflag-btn:hover { background: #c62828; color: #fff; }
+    .stat-subline { padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #ef9a9a; font-family: monospace; white-space: nowrap; }
     .flag-subline { display: flex; align-items: center; gap: 3px; padding-left: 14px; font-size: 0.71rem; line-height: 1.15; padding-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
     .flag-subline.flag-med { color: #ffcdd2; }
     .flag-subline.flag-on_it { color: #cfd8dc; }
@@ -286,7 +315,6 @@
       <a class="nav-link-btn payout-handoff-btn" id="payoutHandoffBtn" href="https://beavertamer.github.io/RazerHub/" target="_blank" rel="noopener noreferrer" title="Open Razers Hub">Razers Hub</a>
       <input type="password" id="apiKey" autocomplete="on" placeholder="Public Key" title="Public Torn API key used only in your browser for loading faction data. Not stored." />
       <button class="toggle-btn" id="toggleKeyBtn" onclick="toggleKeyVisibility()">Show</button>
-      <!-- Exact flight key controls sit where the refresh dropdown used to be -->
       <span class="flight-key-inline" title="Optional. Stores an encrypted LIMITED Access key so the alliance sees your exact landing time. The public key is never stored.">
         <input type="password" id="flightKeyInput" autocomplete="off" placeholder="LIMITED Access Key - Exact Flights" title="Optional LIMITED Access key (basic, travel, profile). Encrypted on the server. Click Save to see the full terms." />
         <button type="button" class="toggle-btn" id="flightKeyShowBtn" onclick="toggleFlightKeyVisibility()">Show</button>
@@ -294,7 +322,6 @@
         <button type="button" class="clear-flags-btn" id="revokeFlightKeyBtn" onclick="revokeFlightKey()">Revoke</button>
         <span class="flight-key-status" id="flightKeyStatus">Not saved</span>
       </span>
-      <!-- Small refresh frequency on the right -->
       <select id="refreshIntervalSelect" onchange="updateRefreshInterval()" title="Refresh interval">
         <option value="15000">15s (12/min)</option>
         <option value="30000">30s (6/min)</option>
@@ -328,6 +355,82 @@
       <span class="terms-meta terms-detail-only" id="termsMeta">Locked</span>
     </div>
     <textarea id="termsText" rows="1" maxlength="400" placeholder="What the terms are" disabled></textarea>
+  </div>
+
+  <!-- Ranked War Filter & Saved Presets -->
+  <div class="rw-filter-panel collapsed" id="rwFilterPanel">
+    <div class="rw-filter-head">
+      <button type="button" class="rw-filter-title-btn" id="rwFilterToggleBtn" onclick="toggleRwFilterCollapse()">
+        <span id="rwFilterArrow">▾</span>
+        <span>Ranked War Filter</span>
+      </button>
+      <span class="rw-filter-count" id="rwFilterCount">Showing 0 of 0 players</span>
+    </div>
+    <div class="rw-filter-body" id="rwFilterBody">
+      <div class="rw-preset-row">
+        <select id="rwPresetSelect" onchange="applyRwPreset(this.value)">
+          <option value="">Saved presets</option>
+        </select>
+        <button type="button" class="clear-flags-btn" onclick="deleteRwPreset()">Delete</button>
+        <input type="text" id="rwPresetName" maxlength="32" placeholder="Preset name" />
+        <button type="button" class="rw-add-preset-btn" onclick="addRwPreset()">+ Add preset</button>
+        <button type="button" class="clear-flags-btn" onclick="resetRwFilters()">Reset filters</button>
+      </div>
+      <div class="rw-filter-grid">
+        <div class="rw-filter-group">
+          <span class="rw-filter-label">Activity</span>
+          <div class="rw-chip-row" id="rwActivityChips">
+            <label class="rw-chip"><input type="checkbox" data-filter-group="activity" value="Online" onchange="onRwFilterChange()" />Online</label>
+            <label class="rw-chip"><input type="checkbox" data-filter-group="activity" value="Idle" onchange="onRwFilterChange()" />Idle</label>
+            <label class="rw-chip"><input type="checkbox" data-filter-group="activity" value="Offline" onchange="onRwFilterChange()" />Offline</label>
+          </div>
+        </div>
+        <div class="rw-filter-group">
+          <span class="rw-filter-label">Status</span>
+          <div class="rw-chip-row" id="rwStatusChips">
+            <label class="rw-chip"><input type="checkbox" data-filter-group="status" value="Okay" onchange="onRwFilterChange()" />Okay</label>
+            <label class="rw-chip"><input type="checkbox" data-filter-group="status" value="Hospital" onchange="onRwFilterChange()" />Hospital</label>
+            <label class="rw-chip"><input type="checkbox" data-filter-group="status" value="Abroad" onchange="onRwFilterChange()" />Abroad</label>
+            <label class="rw-chip"><input type="checkbox" data-filter-group="status" value="Traveling" onchange="onRwFilterChange()" />Traveling</label>
+          </div>
+        </div>
+        <div class="rw-filter-group">
+          <span class="rw-filter-label">Level filter</span>
+          <div class="rw-level-inputs">
+            <input type="number" id="rwLevelMin" min="1" max="100" value="1" oninput="onRwFilterChange()" />
+            <span>-</span>
+            <input type="number" id="rwLevelMax" min="1" max="100" value="100" oninput="onRwFilterChange()" />
+          </div>
+        </div>
+        <div class="rw-filter-group">
+          <label class="rw-filter-label" for="rwNameInput">Name</label>
+          <input type="text" class="rw-name-input" id="rwNameInput" placeholder="Find player" autocomplete="off" spellcheck="false" oninput="onRwNameInput(this.value)" />
+        </div>
+        <div class="rw-filter-group">
+          <label class="rw-filter-label" for="rwSideSelect">Side</label>
+          <select class="rw-side-select" id="rwSideSelect" onchange="onRwFilterChange()">
+            <option value="both">Both</option>
+            <option value="ally">Ally</option>
+            <option value="enemy">Enemy</option>
+          </select>
+        </div>
+      </div>
+      <div class="rw-filter-group">
+        <span class="rw-filter-label">Opponent estimates · BSP / FF</span>
+        <div class="rw-chip-row" id="rwBspChips">
+          <button type="button" class="rw-chip none-chip active-none" id="rwBspNoneBtn" onclick="clearRwBspBrackets()">None</button>
+          <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="under_2k" onchange="onRwFilterChange()" />Under 2k</label>
+          <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="2k_25k" onchange="onRwFilterChange()" />2k - 25k</label>
+          <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="20k_250k" onchange="onRwFilterChange()" />20k - 250k</label>
+          <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="200k_2_5m" onchange="onRwFilterChange()" />200k - 2.5m</label>
+          <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="2m_25m" onchange="onRwFilterChange()" />2m - 25m</label>
+          <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="20m_250m" onchange="onRwFilterChange()" />20m - 250m</label>
+          <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="over_200m" onchange="onRwFilterChange()" />Over 200m</label>
+          <label class="rw-chip"><input type="checkbox" data-filter-group="bsp" value="na" onchange="onRwFilterChange()" />N/A</label>
+        </div>
+      </div>
+      <span class="rw-filter-hint">Leave a group unchecked to include everyone. N/A means no BSP/FF estimate.</span>
+    </div>
   </div>
 
   <!-- Negotiation Profile Card (collapsed by default) -->
@@ -480,8 +583,8 @@
       data not yet retrieved, enter limited API key to pull battle stats
     </div>
     <table>
-      <thead><tr><th>#</th><th>Player</th><th>Lvl</th><th>Est. Battle Stats</th></tr></thead>
-      <tbody id="bspFullBody"><tr><td colspan="4" style="color:#777;">data not yet retrieved, enter limited API key to pull battle stats</td></tr></tbody>
+      <thead><tr><th>#</th><th>Player</th><th>Lvl</th><th>Est. Battle Stats</th><th>Action</th></tr></thead>
+      <tbody id="bspFullBody"><tr><td colspan="5" style="color:#777;">data not yet retrieved, enter limited API key to pull battle stats</td></tr></tbody>
     </table>
   </div>
   <div class="log-view" id="flagLogView">
@@ -549,6 +652,9 @@
     let apiIntervalId = null;
     let reviveScanBusySide = null;
     let playerQuery = "";
+    let rwFilterCollapsed = localStorage.getItem("razers_rw_filter_collapsed") !== "false";
+    let rwPresets = {};
+    try { rwPresets = JSON.parse(localStorage.getItem("razers_rw_presets") || "{}"); } catch (e) { rwPresets = {}; }
     let myFlagsOnlyState = {
       ally: localStorage.getItem("razers_ally_my_flags_only") === "true",
       enemy: localStorage.getItem("razers_enemy_my_flags_only") === "true"
@@ -859,11 +965,199 @@
         currentUserPosition = position;
         sessionStorage.setItem("razers_user_position", currentUserPosition);
       }
-      // Check if this user has an encrypted flight key stored
       if (typeof checkFlightKeyStatus === "function") checkFlightKeyStatus();
     }
     function getDbBaseUrl() {
       return FLAGS_DB_URL.trim().replace(/\/+$/, "");
+    }
+
+    /* =========================================================================
+       RANKED WAR FILTER & SAVED PRESETS
+       ========================================================================= */
+    function toggleRwFilterCollapse() {
+      rwFilterCollapsed = !rwFilterCollapsed;
+      localStorage.setItem("razers_rw_filter_collapsed", String(rwFilterCollapsed));
+      applyRwFilterCollapseState();
+    }
+    function applyRwFilterCollapseState() {
+      const panel = document.getElementById("rwFilterPanel");
+      const arrow = document.getElementById("rwFilterArrow");
+      if (!panel) return;
+      panel.classList.toggle("collapsed", rwFilterCollapsed);
+      if (arrow) arrow.textContent = rwFilterCollapsed ? "▸" : "▾";
+    }
+    function getCheckedValues(groupName) {
+      return Array.from(document.querySelectorAll('input[data-filter-group="' + groupName + '"]:checked')).map(el => el.value);
+    }
+    function syncRwChipStyles() {
+      document.querySelectorAll(".rw-chip-row label.rw-chip").forEach(lbl => {
+        const cb = lbl.querySelector('input[type="checkbox"]');
+        lbl.classList.toggle("checked", Boolean(cb && cb.checked));
+      });
+      const bspChecked = getCheckedValues("bsp");
+      const noneBtn = document.getElementById("rwBspNoneBtn");
+      if (noneBtn) noneBtn.classList.toggle("active-none", bspChecked.length === 0);
+    }
+    function clearRwBspBrackets() {
+      document.querySelectorAll('input[data-filter-group="bsp"]').forEach(cb => { cb.checked = false; });
+      onRwFilterChange();
+    }
+    function getMemberStatEstimate(uid) {
+      const rec = latestBspRecord;
+      const rows = (rec && Array.isArray(rec.allStats) && rec.allStats.length)
+        ? rec.allStats
+        : ((rec && Array.isArray(rec.top3)) ? rec.top3 : []);
+      if (!rows.length) return 0;
+      const hit = rows.find(r => String(r.id) === String(uid));
+      return hit ? parseStatNumber(hit.estStats) : 0;
+    }
+    function getMemberFfEstimate(uid) {
+      const rec = latestBspRecord;
+      const rows = (rec && Array.isArray(rec.allStats) && rec.allStats.length) ? rec.allStats : [];
+      if (!rows.length) return 0;
+      const hit = rows.find(r => String(r.id) === String(uid));
+      if (!hit) return 0;
+      return parseStatNumber(hit.ff || hit.fairFight || hit.fair_fight || 0);
+    }
+    function matchesBspBracket(statVal, bracket) {
+      if (bracket === "na") return !statVal || statVal <= 0;
+      if (!statVal || statVal <= 0) return false;
+      if (bracket === "under_2k") return statVal < 2e3;
+      if (bracket === "2k_25k") return statVal >= 2e3 && statVal <= 25e3;
+      if (bracket === "20k_250k") return statVal >= 20e3 && statVal <= 250e3;
+      if (bracket === "200k_2_5m") return statVal >= 200e3 && statVal <= 2.5e6;
+      if (bracket === "2m_25m") return statVal >= 2e6 && statVal <= 25e6;
+      if (bracket === "20m_250m") return statVal >= 20e6 && statVal <= 250e6;
+      if (bracket === "over_200m") return statVal > 200e6;
+      return true;
+    }
+    function getCurrentRwFilterState() {
+      const minRaw = parseInt(document.getElementById("rwLevelMin")?.value, 10);
+      const maxRaw = parseInt(document.getElementById("rwLevelMax")?.value, 10);
+      return {
+        activity: getCheckedValues("activity"),
+        status: getCheckedValues("status"),
+        levelMin: Number.isFinite(minRaw) ? Math.max(1, Math.min(100, minRaw)) : 1,
+        levelMax: Number.isFinite(maxRaw) ? Math.max(1, Math.min(100, maxRaw)) : 100,
+        name: (document.getElementById("rwNameInput")?.value || "").trim(),
+        side: document.getElementById("rwSideSelect")?.value || "both",
+        bsp: getCheckedValues("bsp")
+      };
+    }
+    function applyRwFilterState(state) {
+      const st = state || {};
+      const actSet = new Set(Array.isArray(st.activity) ? st.activity : []);
+      const statusSet = new Set(Array.isArray(st.status) ? st.status : []);
+      const bspSet = new Set(Array.isArray(st.bsp) ? st.bsp : []);
+      document.querySelectorAll('input[data-filter-group="activity"]').forEach(cb => { cb.checked = actSet.has(cb.value); });
+      document.querySelectorAll('input[data-filter-group="status"]').forEach(cb => { cb.checked = statusSet.has(cb.value); });
+      document.querySelectorAll('input[data-filter-group="bsp"]').forEach(cb => { cb.checked = bspSet.has(cb.value); });
+      const minEl = document.getElementById("rwLevelMin");
+      const maxEl = document.getElementById("rwLevelMax");
+      const nameEl = document.getElementById("rwNameInput");
+      const sideEl = document.getElementById("rwSideSelect");
+      if (minEl) minEl.value = String(st.levelMin ?? 1);
+      if (maxEl) maxEl.value = String(st.levelMax ?? 100);
+      if (nameEl) nameEl.value = String(st.name || "");
+      if (sideEl) sideEl.value = ["both", "ally", "enemy"].includes(st.side) ? st.side : "both";
+      playerQuery = (nameEl ? nameEl.value : "").trim().toLowerCase();
+      if (findInput && findInput.value !== (nameEl ? nameEl.value : "")) {
+        findInput.value = nameEl ? nameEl.value : "";
+      }
+      syncRwChipStyles();
+    }
+    function onRwNameInput(val) {
+      playerQuery = String(val || "").trim().toLowerCase();
+      if (findInput && findInput.value !== String(val || "")) {
+        findInput.value = String(val || "");
+      }
+      onRwFilterChange();
+    }
+    function onRwFilterChange() {
+      syncRwChipStyles();
+      renderTables();
+    }
+    function resetRwFilters() {
+      applyRwFilterState({
+        activity: [],
+        status: [],
+        levelMin: 1,
+        levelMax: 100,
+        name: "",
+        side: "both",
+        bsp: []
+      });
+      const sel = document.getElementById("rwPresetSelect");
+      if (sel) sel.value = "";
+      renderTables();
+    }
+    function renderRwPresetSelect(selectedName) {
+      const sel = document.getElementById("rwPresetSelect");
+      if (!sel) return;
+      const names = Object.keys(rwPresets || {}).sort((a, b) => a.localeCompare(b));
+      sel.innerHTML = '<option value="">Saved presets</option>' +
+        names.map(n => '<option value="' + escHtml(n) + '">' + escHtml(n) + '</option>').join("");
+      if (selectedName && Object.prototype.hasOwnProperty.call(rwPresets, selectedName)) {
+        sel.value = selectedName;
+      }
+    }
+    function saveRwPresets() {
+      try { localStorage.setItem("razers_rw_presets", JSON.stringify(rwPresets)); } catch (e) {}
+    }
+    function addRwPreset() {
+      const nameInput = document.getElementById("rwPresetName");
+      const rawName = (nameInput?.value || "").trim();
+      if (!rawName) {
+        statusBarEl.textContent = "Enter a preset name before clicking + Add preset.";
+        return;
+      }
+      rwPresets[rawName] = getCurrentRwFilterState();
+      saveRwPresets();
+      renderRwPresetSelect(rawName);
+      if (nameInput) nameInput.value = "";
+      statusBarEl.textContent = "Saved war filter preset: " + rawName;
+    }
+    function applyRwPreset(name) {
+      if (!name || !Object.prototype.hasOwnProperty.call(rwPresets, name)) return;
+      applyRwFilterState(rwPresets[name]);
+      renderTables();
+      statusBarEl.textContent = "Applied war filter preset: " + name;
+    }
+    function deleteRwPreset() {
+      const sel = document.getElementById("rwPresetSelect");
+      const name = sel ? sel.value : "";
+      if (!name || !Object.prototype.hasOwnProperty.call(rwPresets, name)) return;
+      delete rwPresets[name];
+      saveRwPresets();
+      renderRwPresetSelect("");
+      statusBarEl.textContent = "Deleted war filter preset: " + name;
+    }
+    function matchesRwFilter(m, side, fState) {
+      if (fState.side === "ally" && side !== "ally") return false;
+      if (fState.side === "enemy" && side !== "enemy") return false;
+      if (fState.activity.length && !fState.activity.includes(m.onlineState)) return false;
+      if (fState.status.length) {
+        const effStatus = (m.rawState === "Okay" && m.city && m.city !== "TC") ? "Abroad" : m.rawState;
+        if (!fState.status.includes(effStatus)) return false;
+      }
+      const lvl = Number(m.level) || 0;
+      const lowLvl = Math.min(fState.levelMin, fState.levelMax);
+      const highLvl = Math.max(fState.levelMin, fState.levelMax);
+      if (lvl < lowLvl || lvl > highLvl) return false;
+      if (fState.name && String(m.name || "").toLowerCase().indexOf(fState.name.toLowerCase()) === -1) return false;
+      if (fState.bsp.length) {
+        const estVal = getMemberStatEstimate(m.id);
+        const matchesAnyBracket = fState.bsp.some(br => matchesBspBracket(estVal, br));
+        if (!matchesAnyBracket) return false;
+      }
+      return true;
+    }
+    function updateRwFilterCount(allyShown, allyTotal, enemyShown, enemyTotal) {
+      const countEl = document.getElementById("rwFilterCount");
+      if (!countEl) return;
+      const total = (Number(allyTotal) || 0) + (Number(enemyTotal) || 0);
+      const shown = (Number(allyShown) || 0) + (Number(enemyShown) || 0);
+      countEl.textContent = "Showing " + shown + " of " + total + " players";
     }
 
     /* =========================================================================
@@ -1265,6 +1559,9 @@
         }
         latestBspRecord = data;
         renderBspTable();
+        if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) {
+          renderTables();
+        }
         return data;
       } catch (e) {}
       return null;
@@ -1286,6 +1583,9 @@
       };
       latestBspRecord = recordObj;
       renderBspTable();
+      if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) {
+        renderTables();
+      }
       try {
         await fetch(base + "/negoScouter/" + encodeURIComponent(String(oppId)) + ".json", { method: "DELETE" }).catch(() => {});
         await fetch(base + "/negoScouts/" + encodeURIComponent(String(oppId)) + ".json", {
@@ -1339,6 +1639,19 @@
         '<div class="nego-tier-line"><span class="nego-tier-lbl">1B-1T</span><span class="nego-tier-val">' + Number(record.over1B || 0) + '</span></div>' +
         '<div class="nego-tier-line"><span class="nego-tier-lbl">100M-1B</span><span class="nego-tier-val">' + Number(record.over100M || 0) + '</span></div>';
     }
+    function findLiveMemberById(uid) {
+      const id = String(uid);
+      const pools = [
+        (cachedData.ally && cachedData.ally.members) || [],
+        (cachedData.enemy && cachedData.enemy.members) || [],
+        (bspResolvedTarget && bspResolvedTarget.members) || []
+      ];
+      for (let i = 0; i < pools.length; i++) {
+        const found = pools[i].find(m => String(m.id) === id);
+        if (found) return found;
+      }
+      return null;
+    }
     function renderBspTable() {
       const bodyEl = document.getElementById("bspFullBody");
       const headEl = document.getElementById("bspHeading");
@@ -1364,18 +1677,42 @@
           alertEl.textContent = "data not yet retrieved, enter limited API key to pull battle stats";
           alertEl.style.display = "block";
         }
-        bodyEl.innerHTML = '<tr><td colspan="4" style="color:#ffe082;">data not yet retrieved, enter limited API key to pull battle stats</td></tr>';
+        bodyEl.innerHTML = '<tr><td colspan="5" style="color:#ffe082;">data not yet retrieved, enter limited API key to pull battle stats</td></tr>';
         return;
       }
       if (alertEl) alertEl.style.display = "none";
-      bodyEl.innerHTML = rows.map((p, idx) =>
-        '<tr>' +
+      const now = nowTctEpochSec();
+      bodyEl.innerHTML = rows.map((p, idx) => {
+        const uid = String(p.id || "");
+        const liveM = uid ? findLiveMemberById(uid) : null;
+        const revEntry = uid ? reviveCache[uid] : null;
+        const isRevivable = Boolean(revEntry && revEntry.revivable === true);
+        const nameLinkHtml = uid
+          ? '<a class="bsp-player-link' + (isRevivable ? ' revivable-on' : '') + '" href="https://www.torn.com/profiles.php?XID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer" title="' + (isRevivable ? 'Revives ON' : 'Open Torn Profile') + '">' + escHtml(p.name) + '</a>'
+          : escHtml(p.name);
+
+        let readyClass = "";
+        if (liveM) {
+          const diff = liveM.until > 0 ? liveM.until - now : 0;
+          readyClass = isAttackReady(liveM.rawState, diff, liveM.city) ? " atk-ready" : "";
+        }
+        const actionHtml = (liveM && liveM.rawState === "Fallen")
+          ? '<span style="color:#666;">-</span>'
+          : (uid
+            ? '<a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer">Attack</a>'
+            : '<span style="color:#666;">-</span>');
+
+        const ffVal = parseStatNumber(p.ff || p.fairFight || p.fair_fight || 0);
+        const statDisplay = formatStatEstimateShort(p.estStats) + (ffVal > 0 ? ' <span style="color:#90caf9;font-size:0.72rem;">(FF ' + ffVal.toFixed(2) + ')</span>' : '');
+
+        return '<tr>' +
           '<td>' + (idx + 1) + '</td>' +
-          '<td>' + escHtml(p.name) + '</td>' +
-          '<td>' + escHtml(p.level || "-") + '</td>' +
-          '<td><span class="bsp-stat-val">' + escHtml(formatStatEstimateShort(p.estStats)) + '</span></td>' +
-        '</tr>'
-      ).join("");
+          '<td>' + nameLinkHtml + '</td>' +
+          '<td>' + escHtml(p.level || (liveM && liveM.level) || "-") + '</td>' +
+          '<td><span class="bsp-stat-val">' + statDisplay + '</span></td>' +
+          '<td>' + actionHtml + '</td>' +
+        '</tr>';
+      }).join("");
     }
     function openBspWindow() {
       const rows = (latestBspRecord && Array.isArray(latestBspRecord.allStats) && latestBspRecord.allStats.length)
@@ -1386,14 +1723,21 @@
         : "Battle Stats Predictor (BSP)";
       const win = window.open("", "_blank");
       if (!win) return;
-      const htmlRows = rows.map((p, i) =>
-        "<tr><td>" + (i + 1) + "</td><td>" + escHtml(p.name) + "</td><td>" + escHtml(p.level || "-") + "</td><td>" + escHtml(formatStatEstimateShort(p.estStats)) + "</td></tr>"
-      ).join("");
+      const htmlRows = rows.map((p, i) => {
+        const uid = String(p.id || "");
+        const profileCell = uid
+          ? "<a href='https://www.torn.com/profiles.php?XID=" + encodeURIComponent(uid) + "' target='_blank' rel='noopener noreferrer' style='color:#fff;text-decoration:none;'>" + escHtml(p.name) + "</a>"
+          : escHtml(p.name);
+        const atkCell = uid
+          ? "<a href='https://www.torn.com/page.php?sid=attack&user2ID=" + encodeURIComponent(uid) + "' target='_blank' rel='noopener noreferrer' style='background:#7f1d1d;color:#fff;padding:2px 7px;border-radius:4px;text-decoration:none;font-weight:700;'>Attack</a>"
+          : "-";
+        return "<tr><td>" + (i + 1) + "</td><td>" + profileCell + "</td><td>" + escHtml(p.level || "-") + "</td><td>" + escHtml(formatStatEstimateShort(p.estStats)) + "</td><td>" + atkCell + "</td></tr>";
+      }).join("");
       win.document.write(
         "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>" + escHtml(title) + "</title>" +
-        "<style>body{font-family:monospace;background:#121212;color:#e0e0e0;padding:16px;}table{width:100%;max-width:640px;border-collapse:collapse;}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #2a2a2a;}th{color:#90caf9;}</style></head>" +
+        "<style>body{font-family:monospace;background:#121212;color:#e0e0e0;padding:16px;}table{width:100%;max-width:720px;border-collapse:collapse;}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #2a2a2a;}th{color:#90caf9;}</style></head>" +
         "<body><h2>" + escHtml(title) + "</h2>" +
-        (rows.length ? "<table><thead><tr><th>#</th><th>Player</th><th>Lvl</th><th>Est. Stats</th></tr></thead><tbody>" + htmlRows + "</tbody></table>" : "<p>data not yet retrieved, enter limited API key to pull battle stats</p>") +
+        (rows.length ? "<table><thead><tr><th>#</th><th>Player</th><th>Lvl</th><th>Est. Stats</th><th>Action</th></tr></thead><tbody>" + htmlRows + "</tbody></table>" : "<p>data not yet retrieved, enter limited API key to pull battle stats</p>") +
         "</body></html>"
       );
       win.document.close();
@@ -1420,6 +1764,15 @@
       }
       return 0;
     }
+    function extractFfValue(item) {
+      if (!item || typeof item !== "object") return 0;
+      const candidates = [item.ff, item.fair_fight, item.fairFight, item.fairfight];
+      for (let i = 0; i < candidates.length; i++) {
+        const val = parseStatNumber(candidates[i]);
+        if (val > 0) return val;
+      }
+      return 0;
+    }
     function parseFfscouterPayload(rawData, roster) {
       const rosterList = Array.isArray(roster) ? roster : [];
       const byId = new Map(rosterList.map(m => [String(m.id), m]));
@@ -1440,11 +1793,13 @@
         const mem = byId.get(uid);
         const estNum = extractNumericEstimate(item);
         if (estNum <= 0) return;
+        const ffNum = extractFfValue(item);
         entries.push({
           id: uid,
           name: (mem && mem.name) || item.name || item.player_name || ("ID " + uid),
           level: (mem && mem.level) || item.level || "",
-          estStats: estNum
+          estStats: estNum,
+          ff: ffNum > 0 ? ffNum : 0
         });
       };
 
@@ -2016,7 +2371,6 @@
         statusBarEl.textContent = "Flight sync write error: " + (e && e.message ? e.message : "Check Firebase /flights rules");
       }
     }
-
 
     function pickBetterFlight(a, b) {
       if (!a) return b || null;
@@ -2667,7 +3021,6 @@
             if (trulyWitnessed) pushFlightToRemote(id, entry);
             changed = true;
           } else if (existing.route !== route && !(existing.landAt && existing.landAt > now)) {
-            // Only overwrite if we don't already have a future exact landAt from the worker
             const entry = { start: now, route: route, exact: trulyWitnessed };
             if (existing.landAt) entry.landAt = existing.landAt;
             flightStarts[id] = entry;
@@ -2723,7 +3076,6 @@
       if (keyInput.type === "password") { keyInput.type = "text"; btn.textContent = "Hide"; }
       else { keyInput.type = "password"; btn.textContent = "Show"; }
     }
-    // ===== Exact Flight Key (optional, encrypted storage via TornProxy) =====
     const TORN_PROXY_URL = "https://tornproxy.thebeavertamer.workers.dev";
     function toggleFlightKeyVisibility() {
       const input = document.getElementById("flightKeyInput");
@@ -2800,7 +3152,6 @@
         alert("Could not revoke: " + (e.message || "The key must belong to your player ID."));
       }
     }
-    // Status is tracked locally after a successful opt-in (worker has no public status endpoint)
     function checkFlightKeyStatus() {
       const statusEl = document.getElementById("flightKeyStatus");
       if (!statusEl) return;
@@ -2846,6 +3197,8 @@
     tabContainer.appendChild(findInput);
     findInput.addEventListener("input", () => {
       playerQuery = findInput.value.trim().toLowerCase();
+      const rwNameEl = document.getElementById("rwNameInput");
+      if (rwNameEl && rwNameEl.value !== findInput.value) rwNameEl.value = findInput.value;
       renderTables();
     });
 
@@ -2892,6 +3245,8 @@
     function updateActiveTab() {
       const isLog = selectedFactionId === LOG_TAB_ID;
       const isBsp = selectedFactionId === BSP_TAB_ID;
+      const filterPanel = document.getElementById("rwFilterPanel");
+      if (filterPanel) filterPanel.style.display = (isLog || isBsp) ? "none" : "";
       swipeBoard.style.display = (isLog || isBsp) ? "none" : "";
       document.getElementById("flagLogView").style.display = isLog ? "block" : "none";
       document.getElementById("bspTabView").style.display = isBsp ? "block" : "none";
@@ -3087,8 +3442,6 @@
       statusBarEl.textContent = "Syncing live data...";
       try {
         await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
-        // Background ping so TornProxy refreshes exact flight data for opted-in players
-        // Runs only on the normal refresh interval (15s/30s/1m), not every 2 seconds
         const userData = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
         const detectedName = (userData.profile && userData.profile.name) || userData.name;
         const detectedId = (userData.profile && (userData.profile.id || userData.profile.player_id)) || userData.id || userData.player_id || 0;
@@ -3233,17 +3586,18 @@
       }
       renderTables();
     }
-    function renderRoster(factionData, tbodyEl, isAlly) {
+    function renderRoster(factionData, tbodyEl, isAlly, fState) {
       const side = isAlly ? "ally" : "enemy";
       applyMyFlagsFilterState(side);
       updateSortHeaders(side);
       if (!factionData || !factionData.members) {
         tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
-        return;
+        return { shown: 0, total: 0 };
       }
       pruneInvalidFlags();
       const now = nowTctEpochSec();
       const leadCanUnflag = canAccessLeadershipTools();
+      const totalCount = factionData.members.length;
       let list = factionData.members.map(m => {
         if ((m.rawState === "Hospital" || m.rawState === "Jail") && m.until > 0 && (now - m.until) >= 8) {
           const newTier = m.city === "TC" ? 4 : 3;
@@ -3259,7 +3613,8 @@
           return hasMyFlag || hasAlarm;
         });
       }
-      if (playerQuery) list = list.filter(m => (m.name || "").toLowerCase().indexOf(playerQuery) !== -1);
+      list = list.filter(m => matchesRwFilter(m, side, fState));
+      const shownCount = list.length;
       const activeSort = sortState[side] || { col: "status", dir: "asc" };
       const mult = activeSort.dir === "desc" ? -1 : 1;
       list.sort((a, b) => {
@@ -3290,7 +3645,7 @@
           ? "No players flagged by you or with an alarm set on this faction."
           : "No matching players.";
         tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(emptyMsg) + '</td></tr>';
-        return;
+        return { shown: 0, total: totalCount };
       }
       tbodyEl.innerHTML = list.map(m => {
         const diff = m.until > 0 ? m.until - now : 0;
@@ -3299,7 +3654,6 @@
           const fInfo = flightStarts[m.id];
           const landAt = Number(fInfo.landAt || 0);
           if (fInfo.exact && landAt > now) {
-            // Exact landing countdown via LIMITED Access Key
             const rem = landAt - now;
             timerText = "L " + formatElapsedFlight(rem);
             alertClass = "timer-flight-minkey";
@@ -3322,6 +3676,12 @@
         const isRevivable = Boolean(revEntry && revEntry.revivable === true);
         const nameClass = "player-link" + (isRevivable ? " revivable-on" : "");
         const nameTitle = isRevivable ? "Revives ON" : "";
+
+        const estVal = getMemberStatEstimate(m.id);
+        const ffVal = getMemberFfEstimate(m.id);
+        const statSublineHtml = estVal > 0
+          ? '<div class="stat-subline">BSP: ' + escHtml(formatStatEstimateShort(estVal)) + (ffVal > 0 ? ' · FF ' + ffVal.toFixed(2) : '') + '</div>'
+          : "";
 
         const calls = getCalls(m.id);
         const latest = calls[0] || null;
@@ -3358,12 +3718,15 @@
           flagElapsedHtml = '<span class="flag-elapsed" data-at="' + latest.at + '">' + eText + '</span>';
         }
 
-        return '<tr class="' + rowFlagClass + '"><td><div class="player-stack"><div class="player-cell"><button class="' + (activeAlarms[m.id] ? "alarm-btn alarm-active" : "alarm-btn") + '" onclick="toggleAlarm(\'' + m.id + '\', this)">' + (activeAlarms[m.id] ? "🔔" : "🔕") + '</button><span class="dot dot-' + m.onlineState + '"></span><a class="' + nameClass + '" href="https://www.torn.com/profiles.php?XID=' + m.id + '" target="_blank" title="' + nameTitle + '">' + m.name + '</a><span class="last-act">' + m.lastAct + '</span><button class="' + flagBtnClass + '" onclick="cycleTargetFlag(\'' + m.id + '\')" title="' + flagTitle + '">' + flagIcon + '</button>' + singleUnflagBtn + '</div>' + subLineHtml + '</div></td><td>' + m.level + '</td><td class="' + m.rawState + '">' + m.label + '</td><td><span class="timer ' + alertClass + '"' + dataAttrs + '>' + timerText + '</span>' + flagElapsedHtml + '</td>' + actionCell + '</tr>';
+        return '<tr class="' + rowFlagClass + '"><td><div class="player-stack"><div class="player-cell"><button class="' + (activeAlarms[m.id] ? "alarm-btn alarm-active" : "alarm-btn") + '" onclick="toggleAlarm(\'' + m.id + '\', this)">' + (activeAlarms[m.id] ? "🔔" : "🔕") + '</button><span class="dot dot-' + m.onlineState + '"></span><a class="' + nameClass + '" href="https://www.torn.com/profiles.php?XID=' + m.id + '" target="_blank" title="' + nameTitle + '">' + m.name + '</a><span class="last-act">' + m.lastAct + '</span><button class="' + flagBtnClass + '" onclick="cycleTargetFlag(\'' + m.id + '\')" title="' + flagTitle + '">' + flagIcon + '</button>' + singleUnflagBtn + '</div>' + statSublineHtml + subLineHtml + '</div></td><td>' + m.level + '</td><td class="' + m.rawState + '">' + m.label + '</td><td><span class="timer ' + alertClass + '"' + dataAttrs + '>' + timerText + '</span>' + flagElapsedHtml + '</td>' + actionCell + '</tr>';
       }).join("");
+      return { shown: shownCount, total: totalCount };
     }
     function renderTables() {
-      renderRoster(cachedData.ally, allyBodyEl, true);
-      renderRoster(cachedData.enemy, enemyBodyEl, false);
+      const fState = getCurrentRwFilterState();
+      const allyCounts = renderRoster(cachedData.ally, allyBodyEl, true, fState);
+      const enemyCounts = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
+      updateRwFilterCount(allyCounts.shown, allyCounts.total, enemyCounts.shown, enemyCounts.total);
       liveCountdownNodes = Array.from(document.querySelectorAll(".timer[data-until]"));
       liveFlightNodes = Array.from(document.querySelectorAll(".timer[data-flight-start], .timer[data-land-at]"));
       updateMasterButtonStates();
@@ -3425,6 +3788,10 @@
       if (keyInput.value.trim() && verifiedAge() >= VERIFY_MS) runVerify();
     });
     applyCollapseStates();
+    applyRwFilterCollapseState();
+    renderRwPresetSelect("");
+    syncRwChipStyles();
+    updateRwFilterCount(0, 0, 0, 0);
     applyMyFlagsFilterState("ally");
     applyMyFlagsFilterState("enemy");
     applyTermsCollapseState();
