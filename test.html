@@ -4433,8 +4433,8 @@
           fetchAllData();
         }
       }
-    async function verifyKey(key) {
-        const res = await fetch(`${TORN_API}/user/?selections=basic,faction&key=${encodeURIComponent(key)}&comment=RazersAuth`);
+   async function verifyKey(key) {
+        const res = await fetch(`${TORN_API}/v2/user?selections=basic,faction&key=${encodeURIComponent(key)}&comment=RazersAuth`);
         if (!res.ok) throw new Error(`Torn API returned HTTP ${res.status}.`);
         const data = await res.json();
         if (data.error) throw new Error(data.error.error || "Invalid API key.");
@@ -4443,9 +4443,9 @@
           ? data.faction
           : ((prof.faction && typeof prof.faction === "object") ? prof.faction : {});
         const factionId = Number(
+          fac.id ??
           fac.faction_id ??
           fac.ID ??
-          fac.id ??
           prof.faction_id ??
           0
         );
@@ -4456,7 +4456,7 @@
           key,
           factionId,
           userName: String(prof.name || data.name || ""),
-          userId: Number(prof.player_id || prof.id || data.player_id || data.id || 0),
+          userId: Number(prof.id || prof.player_id || data.id || data.player_id || 0),
           position: String(fac.position || prof.position || "")
         };
       }
