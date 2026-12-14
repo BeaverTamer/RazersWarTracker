@@ -1168,13 +1168,13 @@
       localStorage.setItem("razers_rw_filter_collapsed", String(rwFilterCollapsed));
       applyRwFilterCollapseState();
     }
-    function applyRwFilterCollapseState() {
-      const panel = document.getElementById("rwFilterPanel");
-      const arrow = document.getElementById("rwFilterArrow");
-      if (!panel) return;
-      panel.classList.toggle("collapsed", rwFilterCollapsed);
-      if (arrow) arrow.textContent = rwFilterCollapsed ? "▸" : "▾";
-    }
+function applyRwFilterCollapseState() {
+  const panel = document.getElementById("rwFilterPanel");
+  const arrow = document.getElementById("rwFilterArrow");
+  if (!panel) return;
+  panel.classList.toggle("collapsed", rwFilterCollapsed);
+  if (arrow) arrow.textContent = rwFilterCollapsed ? "[+]" : "[-]";
+}
     function getCheckedValues(groupName) {
       return Array.from(document.querySelectorAll('input[data-filter-group="' + groupName + '"]:checked')).map(el => el.value);
     }
