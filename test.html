@@ -2928,12 +2928,18 @@
           }
         }
         const nextKeys = new Set(Object.keys(next));
-        const vanishedKeys = Array.from(lastKnownFlagKeys).filter(k => !nextKeys.has(k));
+        const nextPlayers = new Set(Array.from(nextKeys).map(k => splitFlagKey(k).uid));
+        // Only treat a player as cleared if no key remains for them at all.
+        // A bare-vs-personal key mismatch is not a clear.
+        const vanishedKeys = Array.from(lastKnownFlagKeys).filter(k => {
+          const uid = splitFlagKey(k).uid;
+          return !nextKeys.has(k) && !nextPlayers.has(uid);
+        });
         if (vanishedKeys.length > 0 && Date.now() > suppressWipeLogUntil) {
-          const vanishedPlayers = new Set(vanishedKeys.map(k => splitFlagKey(k).uid)).size;
-          if (vanishedPlayers > 0) {
+          const vanishedPlayers = new Set(vanishedKeys.map(k => splitFlagKey(k).uid));
+          if (vanishedPlayers.size > 0) {
             const details = describeClearedFlags(vanishedKeys);
-            await appendFlagAuditLog("db_or_external_clear", vanishedPlayers, getActiveRosterFactionId(), details);
+            await appendFlagAuditLog("external_clear", vanishedPlayers.size, getActiveRosterFactionId(), details);
           }
         }
         lastKnownFlagKeys = nextKeys;
