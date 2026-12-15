@@ -790,6 +790,9 @@
       ? Number(selectedFactionId)
       : (Number(sessionStorage.getItem("razers_bsp_faction")) || activeRosterFactionId);
     let bspSelectionKey = sessionStorage.getItem("razers_bsp_selection") || (String(bspFactionId) || "40449");
+    const BSP_OPP_NAMES_KEY = "razers_bsp_opp_names";
+    let bspOpponentNames = {};
+    try { bspOpponentNames = JSON.parse(localStorage.getItem(BSP_OPP_NAMES_KEY) || "{}") || {}; } catch (e) { bspOpponentNames = {}; }
     let bspSortState = { col: "bsp", dir: "desc" }; // default large to small for BSP
     let bspResolvedPair = { ally: null, enemy: null, warKey: "" };
     let bspRosterCollapsed = {
@@ -1536,22 +1539,85 @@
       const parsed = parseBspSelection(bspSelectionKey);
       return OUR_FACTIONS.some(f => f.id === parsed.facId) ? parsed.facId : Number(activeRosterFactionId || 40449);
     }
+    function rememberBspOpponent(facId, oppId, oppName) {
+      const id = Number(facId || 0);
+      const name = String(oppName || "").trim();
+      if (!id || !name || name === "Opponent" || name.indexOf("Faction ") === 0) return;
+      const prev = bspOpponentNames[String(id)] || {};
+      const next = {
+        oppId: Number(oppId || prev.oppId || 0),
+        oppName: name,
+        at: nowTctEpochSec()
+      };
+      if (prev.oppName === next.oppName && Number(prev.oppId) === next.oppId) return;
+      bspOpponentNames[String(id)] = next;
+      try { localStorage.setItem(BSP_OPP_NAMES_KEY, JSON.stringify(bspOpponentNames)); } catch (e) {}
+    }
+    function getRememberedOpponentName(facId) {
+      const rec = bspOpponentNames[String(facId)];
+      return (rec && rec.oppName) ? String(rec.oppName) : "";
+    }
     function updateBspDropdownOptions() {
       const sel = document.getElementById("bspFactionSelect");
       if (!sel) return;
       const pair = bspResolvedPair || {};
+      // Capture whatever we currently know so it sticks
+      if (pair.ally && pair.ally.id && pair.enemy && pair.enemy.name) {
+        rememberBspOpponent(pair.ally.id, pair.enemy.id, pair.enemy.name);
+      }
+      if (cachedData.ally && cachedData.ally.ID && cachedData.enemy && cachedData.enemy.name) {
+        rememberBspOpponent(cachedData.ally.ID, cachedData.enemy.ID, cachedData.enemy.name);
+      }
       OUR_FACTIONS.forEach(f => {
         const oppOpt = sel.querySelector('option[value="' + f.id + '_opp"]');
         if (!oppOpt) return;
-        let oppName = "Opponent";
+        let oppName = getRememberedOpponentName(f.id) || "Opponent";
         if (Number(pair.ally && pair.ally.id) === f.id && pair.enemy && pair.enemy.name) {
           oppName = pair.enemy.name;
-        } else if (Number(activeRosterFactionId) === f.id && cachedData.enemy && cachedData.enemy.name) {
+        } else if (Number(cachedData.ally && cachedData.ally.ID) === f.id && cachedData.enemy && cachedData.enemy.name) {
           oppName = cachedData.enemy.name;
         }
         oppOpt.textContent = f.name + " Opponent - " + oppName;
       });
       if (sel.value !== bspSelectionKey) sel.value = bspSelectionKey;
+    }
+    async function refreshAllBspOpponentNames() {
+      const key = (keyInput && keyInput.value || "").trim();
+      if (!key) return;
+      const tasks = OUR_FACTIONS.map(async f => {
+        try {
+          const data = await fetchTornApi("/v2/faction/" + f.id + "?selections=basic,wars&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerOppNames");
+          const basic = data.basic || data;
+          const allyName = basic.name || f.name;
+          let oppId = 0;
+          let oppName = "";
+          const ranked = data.wars && data.wars.ranked;
+          if (ranked && Array.isArray(ranked.factions)) {
+            const mine = ranked.factions.find(x => Number(x.id) === f.id);
+            const opp = ranked.factions.find(x => Number(x.id) !== f.id);
+            if (opp) { oppId = Number(opp.id || 0); oppName = String(opp.name || ""); }
+          } else if (ranked && ranked.factions && typeof ranked.factions === "object") {
+            Object.entries(ranked.factions).forEach(([fid, fac]) => {
+              if (Number(fid) !== f.id && !oppName) {
+                oppId = Number(fid);
+                oppName = String((fac && fac.name) || "");
+              }
+            });
+          }
+          if (!oppName && Array.isArray(data.wars && data.wars.territory) && data.wars.territory[0]) {
+            const tw = data.wars.territory[0];
+            const facs = Array.isArray(tw.factions) ? tw.factions : [];
+            const opp = facs.find(x => Number(x.id) !== f.id);
+            if (opp) { oppId = Number(opp.id || 0); oppName = String(opp.name || ""); }
+          }
+          if (oppName) rememberBspOpponent(f.id, oppId, oppName);
+          return { id: f.id, name: allyName, oppName };
+        } catch (e) {
+          return null;
+        }
+      });
+      await Promise.all(tasks);
+      updateBspDropdownOptions();
     }
     function onBspFactionSelectChange() {
       const sel = document.getElementById("bspFactionSelect");
@@ -3807,6 +3873,7 @@
         const sel = document.getElementById("bspFactionSelect");
         if (sel && sel.value !== bspSelectionKey) sel.value = bspSelectionKey;
         updateBspDropdownOptions();
+        refreshAllBspOpponentNames();
         await loadBspForSelectedFaction(false);
         // Ensure war banner + terms match the selected Razer faction
         fetchAllData();
@@ -4622,6 +4689,8 @@
         clearLockKey();
         showLock("Saved key is no longer valid for Razers alliance. Enter a current key.");
       }
+      // Warm opponent names for the BSP dropdown
+      setTimeout(() => { if (typeof refreshAllBspOpponentNames === "function") refreshAllBspOpponentNames(); }, 1500);
     })();
   </script>
 </body>
