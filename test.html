@@ -324,6 +324,8 @@
     .flag-subline.flag-on_it .flag-call-label { color: #e0e0e0; }
     .flag-by { color: #a5a5a5; overflow: hidden; text-overflow: ellipsis; }
     .flag-by-latest { color: #fff; font-weight: 700; }
+    .flag-by-secondary { color: #4dd0e1; font-weight: 700; }
+    .flag-by-secondary.flag-by-outsider { color: #ffb74d !important; }
     .flag-by-outsider { color: #fdd835 !important; font-weight: 700; }
     .Okay { color: #66bb6a; }
     .Hospital { color: #ef5350; font-weight: 600; }
@@ -701,7 +703,7 @@
         <button type="button" class="toggle-btn" id="bspKeyShowBtn" onclick="toggleBspKeyVisibility()">Show</button>
         <button type="button" class="load-btn" id="bspPullBtn" onclick="pullSelectedBspRoster()">Pull This Roster</button>
       </div>
-      <span class="bsp-status" id="bspPullStatus">BSP is shared in Firebase; personal FF is cached per user until war end</span>
+      <span class="bsp-status" id="bspPullStatus">BSP is shared — one pull covers everyone until someone re-pulls or the war ends. FF is personal.</span>
     </div>
     <div class="bsp-alert" id="bspMissingAlert" style="display:none;">
       No BSP/FF data cached yet — enter a limited API key to pull this roster (or wait for a teammate to pull BSP)
@@ -1675,9 +1677,9 @@
       if (statusEl && !silent) {
         if (allyCached || enemyCached) {
           const ts = Number((enemyCached && enemyCached.at) || (allyCached && allyCached.at) || 0);
-          statusEl.textContent = "Loaded shared BSP & your personal FF cache (" + (ts ? new Date(ts * 1000).toLocaleTimeString() : "cached") + ")";
+          statusEl.textContent = "Loaded shared BSP (until re-pull or war end) & your personal FF (" + (ts ? new Date(ts * 1000).toLocaleTimeString() : "cached") + ")";
         } else {
-          statusEl.textContent = "Ready — click Pull This Roster to cache BSP (shared) & FF (personal) in Firebase";
+          statusEl.textContent = "Ready — click Pull This Roster to refresh shared BSP (others will see it) & your personal FF";
         }
       }
     }
@@ -1932,9 +1934,7 @@
         if (!res.ok) return null;
         const data = await res.json();
         if (!data || !Array.isArray(data.allStats) || !data.allStats.length) return null;
-        if (expectedWarKey && data.warKey && String(data.warKey) !== String(expectedWarKey)) {
-          return bspRecordsByFaction[String(facId)] || null;
-        }
+        // Shared BSP stays until someone pulls again — do not reject on warKey mismatch.
         bspRecordsByFaction[String(facId)] = data;
         if (Number(facId) === Number(getTargetOpponentId())) {
           latestBspRecord = data;
@@ -2440,7 +2440,7 @@
         }
         renderSavedFfscouterStats(
           enemyParsed || latestBspRecord,
-          "Cached " + savedTotal + " BSP & FF until war end (" + new Date().toLocaleTimeString() + ")"
+          "Cached " + savedTotal + " BSP (shared for everyone) & your FF (" + new Date().toLocaleTimeString() + ")"
         );
       } catch (err) {
         renderSavedFfscouterStats(null, "FFScouter error: " + (err && err.message ? err.message : "Failed"));
@@ -3013,6 +3013,7 @@
         ...reviveIdsToDelete.map(uid => pushReviveToRemote(uid, null)),
         ...flightIdsToDelete.map(uid => pushFlightToRemote(uid, null))
       ];
+      // Shared BSP is cleared on war end so the next war needs a fresh pull.
       if (factionId) {
         tasks.push(deleteFfscouterRecord(factionId));
       }
@@ -4373,10 +4374,26 @@
           sub.appendChild(callLabel);
           sub.appendChild(bySpan);
           if (calls.length > 1) {
-            const extraSpan = document.createElement("span");
-            extraSpan.className = "flag-by";
-            extraSpan.textContent = " +" + (calls.length - 1);
-            sub.appendChild(extraSpan);
+            const second = calls[1];
+            const secSep = document.createElement("span");
+            secSep.className = "flag-by";
+            secSep.textContent = " · ";
+            sub.appendChild(secSep);
+            const secLabel = document.createElement("span");
+            secLabel.className = "flag-by";
+            secLabel.textContent = (second.type === "med" ? "+ " : "⚔ ");
+            sub.appendChild(secLabel);
+            const secBy = document.createElement("span");
+            secBy.className = "flag-by flag-by-secondary";
+            if (isOutsiderFlag(second.byFactionId)) secBy.classList.add("flag-by-outsider");
+            secBy.textContent = second.by;
+            sub.appendChild(secBy);
+            if (calls.length > 2) {
+              const extraSpan = document.createElement("span");
+              extraSpan.className = "flag-by";
+              extraSpan.textContent = " +" + (calls.length - 2);
+              sub.appendChild(extraSpan);
+            }
           }
           const callTitles = calls.map(c => c.by + " (" + (c.type === "med" ? "Medding" : "On It") + ")");
           sub.title = "Callers: " + callTitles.join(", ");
