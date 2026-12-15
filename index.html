@@ -3154,11 +3154,13 @@
 
       if (warInfo && warInfo.oppId) {
         warKey = warInfo.type + "_" + warInfo.oppId + "_" + (warInfo.start || 0);
-        const absDiff = Math.abs(warInfo.allyScore - warInfo.enemyScore);
-        const reachedTarget = warInfo.target > 0 && absDiff >= warInfo.target;
-        const hasEndTimestamp = Number(warInfo.end || 0) > 0;
-        if (reachedTarget || hasEndTimestamp) warEndedNow = true;
-        else isOngoingWar = true;
+const absDiff = Math.abs(warInfo.allyScore - warInfo.enemyScore);
+const reachedTarget = warInfo.target > 0 && absDiff >= warInfo.target;
+const endTs = Number(warInfo.end || 0);
+const nowSec = nowTctEpochSec();
+const endedByTime = endTs > 0 && endTs <= nowSec;
+if (reachedTarget || endedByTime) warEndedNow = true;
+else isOngoingWar = true;
       } else if (prev && prev.active) {
         warEndedNow = true;
       }
