@@ -2923,7 +2923,8 @@
               everyone: Boolean(payload.everyone),
               setting: String(payload.setting || (payload.revivable ? "everyone" : "nobody")),
               at: Number(payload.at || nowTctEpochSec()),
-              hospUntil: Number(payload.hospUntil || 0)
+              hospUntil: Number(payload.hospUntil || 0),
+              warKey: String(payload.warKey || "")
             };
         const res = await fetch(base + "/revives/" + encodeURIComponent(String(uid)) + ".json", {
           method: "PUT",
@@ -2952,7 +2953,8 @@
                 everyone: isEveryone,
                 setting: modeStr || (isEveryone ? "everyone" : "restricted"),
                 at: Number(r.at || nowTctEpochSec()),
-                hospUntil: Number(r.hospUntil || 0)
+                hospUntil: Number(r.hospUntil || 0),
+                warKey: String(r.warKey || "")
               };
             }
           }
@@ -3053,9 +3055,11 @@
         ? Object.keys(targetFlags).filter(k => idSet.has(splitFlagKey(k).uid))
         : [];
       const clearedPlayers = new Set(flagKeysToDelete.map(k => splitFlagKey(k).uid)).size;
-      const reviveIdsToDelete = idSet.size
-        ? Object.keys(reviveCache).filter(uid => idSet.has(String(uid)))
-        : [];
+      const reviveIdsToDelete = Object.keys(reviveCache).filter(uid => {
+        if (idSet.has(String(uid))) return true;
+        const rec = reviveCache[uid];
+        return Boolean(warKeyToClear && rec && rec.warKey && String(rec.warKey) === String(warKeyToClear));
+      });
       const flightIdsToDelete = idSet.size
         ? Object.keys(flightStarts).filter(uid => idSet.has(String(uid)))
         : [];
@@ -3065,6 +3069,9 @@
       reviveIdsToDelete.forEach(uid => { delete reviveCache[uid]; });
       flightIdsToDelete.forEach(uid => { delete flightStarts[uid]; });
       idSet.forEach(uid => { delete enemyHospTracker[uid]; });
+      Object.keys(enemyHospTracker).forEach(uid => {
+        if (enemyHospTracker[uid]) enemyHospTracker[uid].checkedForUntil = 0;
+      });
 
       if (flagKeysToDelete.length) {
         lastKnownFlagKeys = new Set(Object.keys(targetFlags));
@@ -3175,9 +3182,11 @@
         if (m.rawState !== "Hospital" || m.rawState === "Fallen") continue;
         const hospMark = Number(m.until) || 1;
         const tr = enemyHospTracker[id];
-        const alreadyCheckedThisStint = Boolean(tr && tr.checkedForUntil > 0 && Math.abs(hospMark - tr.checkedForUntil) <= 15);
+        const currentWarKey = getCurrentWarKey(0) || "";
         const cached = reviveCache[id];
-        const alreadyCheckedForUntil = Boolean(cached && cached.hospUntil > 0 && Math.abs(hospMark - Number(cached.hospUntil)) <= 15);
+        const sameWar = !currentWarKey || !cached || !cached.warKey || String(cached.warKey) === currentWarKey;
+        const alreadyCheckedThisStint = Boolean(sameWar && tr && tr.checkedForUntil > 0 && Math.abs(hospMark - tr.checkedForUntil) <= 15);
+        const alreadyCheckedForUntil = Boolean(sameWar && cached && cached.hospUntil > 0 && Math.abs(hospMark - Number(cached.hospUntil)) <= 15);
         if (!alreadyCheckedThisStint && !alreadyCheckedForUntil) hospTargets.push(m);
       }
       if (hospTargets.length === 0) {
@@ -3205,7 +3214,8 @@
               everyone: isEveryone,
               setting: settingLabel,
               at: nowTctEpochSec(),
-              hospUntil: hospMark
+              hospUntil: hospMark,
+              warKey: getCurrentWarKey(0) || ""
             };
             reviveCache[id] = entry;
             saveLocalRevives();
