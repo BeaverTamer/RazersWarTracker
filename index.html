@@ -324,6 +324,8 @@
     .flag-subline.flag-on_it .flag-call-label { color: #e0e0e0; }
     .flag-by { color: #a5a5a5; overflow: hidden; text-overflow: ellipsis; }
     .flag-by-latest { color: #fff; font-weight: 700; }
+    .flag-by-secondary { color: #4dd0e1; font-weight: 700; }
+    .flag-by-secondary.flag-by-outsider { color: #ffb74d !important; }
     .flag-by-outsider { color: #fdd835 !important; font-weight: 700; }
     .Okay { color: #66bb6a; }
     .Hospital { color: #ef5350; font-weight: 600; }
@@ -701,7 +703,7 @@
         <button type="button" class="toggle-btn" id="bspKeyShowBtn" onclick="toggleBspKeyVisibility()">Show</button>
         <button type="button" class="load-btn" id="bspPullBtn" onclick="pullSelectedBspRoster()">Pull This Roster</button>
       </div>
-      <span class="bsp-status" id="bspPullStatus">BSP is shared in Firebase; personal FF is cached per user until war end</span>
+      <span class="bsp-status" id="bspPullStatus">BSP is shared — one pull covers everyone until someone re-pulls or the war ends. FF is personal.</span>
     </div>
     <div class="bsp-alert" id="bspMissingAlert" style="display:none;">
       No BSP/FF data cached yet — enter a limited API key to pull this roster (or wait for a teammate to pull BSP)
@@ -788,6 +790,9 @@
       ? Number(selectedFactionId)
       : (Number(sessionStorage.getItem("razers_bsp_faction")) || activeRosterFactionId);
     let bspSelectionKey = sessionStorage.getItem("razers_bsp_selection") || (String(bspFactionId) || "40449");
+    const BSP_OPP_NAMES_KEY = "razers_bsp_opp_names";
+    let bspOpponentNames = {};
+    try { bspOpponentNames = JSON.parse(localStorage.getItem(BSP_OPP_NAMES_KEY) || "{}") || {}; } catch (e) { bspOpponentNames = {}; }
     let bspSortState = { col: "bsp", dir: "desc" }; // default large to small for BSP
     let bspResolvedPair = { ally: null, enemy: null, warKey: "" };
     let bspRosterCollapsed = {
@@ -1534,22 +1539,85 @@
       const parsed = parseBspSelection(bspSelectionKey);
       return OUR_FACTIONS.some(f => f.id === parsed.facId) ? parsed.facId : Number(activeRosterFactionId || 40449);
     }
+    function rememberBspOpponent(facId, oppId, oppName) {
+      const id = Number(facId || 0);
+      const name = String(oppName || "").trim();
+      if (!id || !name || name === "Opponent" || name.indexOf("Faction ") === 0) return;
+      const prev = bspOpponentNames[String(id)] || {};
+      const next = {
+        oppId: Number(oppId || prev.oppId || 0),
+        oppName: name,
+        at: nowTctEpochSec()
+      };
+      if (prev.oppName === next.oppName && Number(prev.oppId) === next.oppId) return;
+      bspOpponentNames[String(id)] = next;
+      try { localStorage.setItem(BSP_OPP_NAMES_KEY, JSON.stringify(bspOpponentNames)); } catch (e) {}
+    }
+    function getRememberedOpponentName(facId) {
+      const rec = bspOpponentNames[String(facId)];
+      return (rec && rec.oppName) ? String(rec.oppName) : "";
+    }
     function updateBspDropdownOptions() {
       const sel = document.getElementById("bspFactionSelect");
       if (!sel) return;
       const pair = bspResolvedPair || {};
+      // Capture whatever we currently know so it sticks
+      if (pair.ally && pair.ally.id && pair.enemy && pair.enemy.name) {
+        rememberBspOpponent(pair.ally.id, pair.enemy.id, pair.enemy.name);
+      }
+      if (cachedData.ally && cachedData.ally.ID && cachedData.enemy && cachedData.enemy.name) {
+        rememberBspOpponent(cachedData.ally.ID, cachedData.enemy.ID, cachedData.enemy.name);
+      }
       OUR_FACTIONS.forEach(f => {
         const oppOpt = sel.querySelector('option[value="' + f.id + '_opp"]');
         if (!oppOpt) return;
-        let oppName = "Opponent";
+        let oppName = getRememberedOpponentName(f.id) || "Opponent";
         if (Number(pair.ally && pair.ally.id) === f.id && pair.enemy && pair.enemy.name) {
           oppName = pair.enemy.name;
-        } else if (Number(activeRosterFactionId) === f.id && cachedData.enemy && cachedData.enemy.name) {
+        } else if (Number(cachedData.ally && cachedData.ally.ID) === f.id && cachedData.enemy && cachedData.enemy.name) {
           oppName = cachedData.enemy.name;
         }
         oppOpt.textContent = f.name + " Opponent - " + oppName;
       });
       if (sel.value !== bspSelectionKey) sel.value = bspSelectionKey;
+    }
+    async function refreshAllBspOpponentNames() {
+      const key = (keyInput && keyInput.value || "").trim();
+      if (!key) return;
+      const tasks = OUR_FACTIONS.map(async f => {
+        try {
+          const data = await fetchTornApi("/v2/faction/" + f.id + "?selections=basic,wars&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerOppNames");
+          const basic = data.basic || data;
+          const allyName = basic.name || f.name;
+          let oppId = 0;
+          let oppName = "";
+          const ranked = data.wars && data.wars.ranked;
+          if (ranked && Array.isArray(ranked.factions)) {
+            const mine = ranked.factions.find(x => Number(x.id) === f.id);
+            const opp = ranked.factions.find(x => Number(x.id) !== f.id);
+            if (opp) { oppId = Number(opp.id || 0); oppName = String(opp.name || ""); }
+          } else if (ranked && ranked.factions && typeof ranked.factions === "object") {
+            Object.entries(ranked.factions).forEach(([fid, fac]) => {
+              if (Number(fid) !== f.id && !oppName) {
+                oppId = Number(fid);
+                oppName = String((fac && fac.name) || "");
+              }
+            });
+          }
+          if (!oppName && Array.isArray(data.wars && data.wars.territory) && data.wars.territory[0]) {
+            const tw = data.wars.territory[0];
+            const facs = Array.isArray(tw.factions) ? tw.factions : [];
+            const opp = facs.find(x => Number(x.id) !== f.id);
+            if (opp) { oppId = Number(opp.id || 0); oppName = String(opp.name || ""); }
+          }
+          if (oppName) rememberBspOpponent(f.id, oppId, oppName);
+          return { id: f.id, name: allyName, oppName };
+        } catch (e) {
+          return null;
+        }
+      });
+      await Promise.all(tasks);
+      updateBspDropdownOptions();
     }
     function onBspFactionSelectChange() {
       const sel = document.getElementById("bspFactionSelect");
@@ -1675,9 +1743,9 @@
       if (statusEl && !silent) {
         if (allyCached || enemyCached) {
           const ts = Number((enemyCached && enemyCached.at) || (allyCached && allyCached.at) || 0);
-          statusEl.textContent = "Loaded shared BSP & your personal FF cache (" + (ts ? new Date(ts * 1000).toLocaleTimeString() : "cached") + ")";
+          statusEl.textContent = "Loaded shared BSP (until re-pull or war end) & your personal FF (" + (ts ? new Date(ts * 1000).toLocaleTimeString() : "cached") + ")";
         } else {
-          statusEl.textContent = "Ready — click Pull This Roster to cache BSP (shared) & FF (personal) in Firebase";
+          statusEl.textContent = "Ready — click Pull This Roster to refresh shared BSP (others will see it) & your personal FF";
         }
       }
     }
@@ -1932,9 +2000,7 @@
         if (!res.ok) return null;
         const data = await res.json();
         if (!data || !Array.isArray(data.allStats) || !data.allStats.length) return null;
-        if (expectedWarKey && data.warKey && String(data.warKey) !== String(expectedWarKey)) {
-          return bspRecordsByFaction[String(facId)] || null;
-        }
+        // Shared BSP stays until someone pulls again — do not reject on warKey mismatch.
         bspRecordsByFaction[String(facId)] = data;
         if (Number(facId) === Number(getTargetOpponentId())) {
           latestBspRecord = data;
@@ -2440,7 +2506,7 @@
         }
         renderSavedFfscouterStats(
           enemyParsed || latestBspRecord,
-          "Cached " + savedTotal + " BSP & FF until war end (" + new Date().toLocaleTimeString() + ")"
+          "Cached " + savedTotal + " BSP (shared for everyone) & your FF (" + new Date().toLocaleTimeString() + ")"
         );
       } catch (err) {
         renderSavedFfscouterStats(null, "FFScouter error: " + (err && err.message ? err.message : "Failed"));
@@ -2857,7 +2923,8 @@
               everyone: Boolean(payload.everyone),
               setting: String(payload.setting || (payload.revivable ? "everyone" : "nobody")),
               at: Number(payload.at || nowTctEpochSec()),
-              hospUntil: Number(payload.hospUntil || 0)
+              hospUntil: Number(payload.hospUntil || 0),
+              warKey: String(payload.warKey || "")
             };
         const res = await fetch(base + "/revives/" + encodeURIComponent(String(uid)) + ".json", {
           method: "PUT",
@@ -2886,7 +2953,8 @@
                 everyone: isEveryone,
                 setting: modeStr || (isEveryone ? "everyone" : "restricted"),
                 at: Number(r.at || nowTctEpochSec()),
-                hospUntil: Number(r.hospUntil || 0)
+                hospUntil: Number(r.hospUntil || 0),
+                warKey: String(r.warKey || "")
               };
             }
           }
@@ -2987,9 +3055,11 @@
         ? Object.keys(targetFlags).filter(k => idSet.has(splitFlagKey(k).uid))
         : [];
       const clearedPlayers = new Set(flagKeysToDelete.map(k => splitFlagKey(k).uid)).size;
-      const reviveIdsToDelete = idSet.size
-        ? Object.keys(reviveCache).filter(uid => idSet.has(String(uid)))
-        : [];
+      const reviveIdsToDelete = Object.keys(reviveCache).filter(uid => {
+        if (idSet.has(String(uid))) return true;
+        const rec = reviveCache[uid];
+        return Boolean(warKeyToClear && rec && rec.warKey && String(rec.warKey) === String(warKeyToClear));
+      });
       const flightIdsToDelete = idSet.size
         ? Object.keys(flightStarts).filter(uid => idSet.has(String(uid)))
         : [];
@@ -2999,6 +3069,9 @@
       reviveIdsToDelete.forEach(uid => { delete reviveCache[uid]; });
       flightIdsToDelete.forEach(uid => { delete flightStarts[uid]; });
       idSet.forEach(uid => { delete enemyHospTracker[uid]; });
+      Object.keys(enemyHospTracker).forEach(uid => {
+        if (enemyHospTracker[uid]) enemyHospTracker[uid].checkedForUntil = 0;
+      });
 
       if (flagKeysToDelete.length) {
         lastKnownFlagKeys = new Set(Object.keys(targetFlags));
@@ -3013,6 +3086,7 @@
         ...reviveIdsToDelete.map(uid => pushReviveToRemote(uid, null)),
         ...flightIdsToDelete.map(uid => pushFlightToRemote(uid, null))
       ];
+      // Shared BSP is cleared on war end so the next war needs a fresh pull.
       if (factionId) {
         tasks.push(deleteFfscouterRecord(factionId));
       }
@@ -3108,9 +3182,11 @@
         if (m.rawState !== "Hospital" || m.rawState === "Fallen") continue;
         const hospMark = Number(m.until) || 1;
         const tr = enemyHospTracker[id];
-        const alreadyCheckedThisStint = Boolean(tr && tr.checkedForUntil > 0 && Math.abs(hospMark - tr.checkedForUntil) <= 15);
+        const currentWarKey = getCurrentWarKey(0) || "";
         const cached = reviveCache[id];
-        const alreadyCheckedForUntil = Boolean(cached && cached.hospUntil > 0 && Math.abs(hospMark - Number(cached.hospUntil)) <= 15);
+        const sameWar = !currentWarKey || !cached || !cached.warKey || String(cached.warKey) === currentWarKey;
+        const alreadyCheckedThisStint = Boolean(sameWar && tr && tr.checkedForUntil > 0 && Math.abs(hospMark - tr.checkedForUntil) <= 15);
+        const alreadyCheckedForUntil = Boolean(sameWar && cached && cached.hospUntil > 0 && Math.abs(hospMark - Number(cached.hospUntil)) <= 15);
         if (!alreadyCheckedThisStint && !alreadyCheckedForUntil) hospTargets.push(m);
       }
       if (hospTargets.length === 0) {
@@ -3138,7 +3214,8 @@
               everyone: isEveryone,
               setting: settingLabel,
               at: nowTctEpochSec(),
-              hospUntil: hospMark
+              hospUntil: hospMark,
+              warKey: getCurrentWarKey(0) || ""
             };
             reviveCache[id] = entry;
             saveLocalRevives();
@@ -3806,6 +3883,7 @@
         const sel = document.getElementById("bspFactionSelect");
         if (sel && sel.value !== bspSelectionKey) sel.value = bspSelectionKey;
         updateBspDropdownOptions();
+        refreshAllBspOpponentNames();
         await loadBspForSelectedFaction(false);
         // Ensure war banner + terms match the selected Razer faction
         fetchAllData();
@@ -4373,10 +4451,26 @@
           sub.appendChild(callLabel);
           sub.appendChild(bySpan);
           if (calls.length > 1) {
-            const extraSpan = document.createElement("span");
-            extraSpan.className = "flag-by";
-            extraSpan.textContent = " +" + (calls.length - 1);
-            sub.appendChild(extraSpan);
+            const second = calls[1];
+            const secSep = document.createElement("span");
+            secSep.className = "flag-by";
+            secSep.textContent = " · ";
+            sub.appendChild(secSep);
+            const secLabel = document.createElement("span");
+            secLabel.className = "flag-by";
+            secLabel.textContent = (second.type === "med" ? "+ " : "⚔ ");
+            sub.appendChild(secLabel);
+            const secBy = document.createElement("span");
+            secBy.className = "flag-by flag-by-secondary";
+            if (isOutsiderFlag(second.byFactionId)) secBy.classList.add("flag-by-outsider");
+            secBy.textContent = second.by;
+            sub.appendChild(secBy);
+            if (calls.length > 2) {
+              const extraSpan = document.createElement("span");
+              extraSpan.className = "flag-by";
+              extraSpan.textContent = " +" + (calls.length - 2);
+              sub.appendChild(extraSpan);
+            }
           }
           const callTitles = calls.map(c => c.by + " (" + (c.type === "med" ? "Medding" : "On It") + ")");
           sub.title = "Callers: " + callTitles.join(", ");
@@ -4605,6 +4699,8 @@
         clearLockKey();
         showLock("Saved key is no longer valid for Razers alliance. Enter a current key.");
       }
+      // Warm opponent names for the BSP dropdown
+      setTimeout(() => { if (typeof refreshAllBspOpponentNames === "function") refreshAllBspOpponentNames(); }, 1500);
     })();
   </script>
 </body>
