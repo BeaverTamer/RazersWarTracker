@@ -312,6 +312,9 @@
     .admin-unflag-btn { background: rgba(229, 57, 53, 0.18); border: 1px solid rgba(229, 57, 53, 0.45); color: #ffcdd2; cursor: pointer; padding: 0 4px; font-size: 0.72rem; font-weight: 800; line-height: 15px; height: 16px; border-radius: 3px; flex-shrink: 0; }
     .admin-unflag-btn:hover { background: #c62828; color: #fff; }
     .stat-subline { padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #ef9a9a; font-family: monospace; white-space: nowrap; }
+    .stat-subline .sub-sort { cursor: pointer; padding: 0 2px; border-radius: 3px; }
+    .stat-subline .sub-sort:hover { background: rgba(144, 202, 249, 0.18); color: #fff; }
+    .stat-subline .sub-sort.sort-active { color: #90caf9; font-weight: 700; }
     .flag-subline { display: flex; align-items: center; gap: 3px; padding-left: 14px; font-size: 0.69rem; line-height: 1.15; padding-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 245px; }
     .flag-subline.flag-med { color: #ffcdd2; }
     .flag-subline.flag-on_it { color: #cfd8dc; }
@@ -626,8 +629,6 @@
             <tr>
               <th class="sortable-th" data-side="ally" data-col="player" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
               <th class="sortable-th" data-side="ally" data-col="level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
-              <th class="sortable-th" data-side="ally" data-col="bsp" onclick="cycleColumnSort('ally', 'bsp')">BSP<span class="sort-ind" id="allySortInd_bsp"></span></th>
-              <th class="sortable-th" data-side="ally" data-col="ff" onclick="cycleColumnSort('ally', 'ff')">FF<span class="sort-ind" id="allySortInd_ff"></span></th>
               <th class="sortable-th sort-active" data-side="ally" data-col="status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="ally" data-col="timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
               <th class="sortable-th" data-side="ally" data-col="action" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
@@ -661,8 +662,6 @@
             <tr>
               <th class="sortable-th" data-side="enemy" data-col="player" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
               <th class="sortable-th" data-side="enemy" data-col="level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
-              <th class="sortable-th" data-side="enemy" data-col="bsp" onclick="cycleColumnSort('enemy', 'bsp')">BSP<span class="sort-ind" id="enemySortInd_bsp"></span></th>
-              <th class="sortable-th" data-side="enemy" data-col="ff" onclick="cycleColumnSort('enemy', 'ff')">FF<span class="sort-ind" id="enemySortInd_ff"></span></th>
               <th class="sortable-th sort-active" data-side="enemy" data-col="status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="enemy" data-col="timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
               <th class="sortable-th" data-side="enemy" data-col="action" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
@@ -4175,7 +4174,7 @@
       applyMyFlagsFilterState(side);
       updateSortHeaders(side);
       if (!factionData || !factionData.members) {
-        tbodyEl.innerHTML = '<tr><td colspan="7" style="color:#777;">No active opponent or data found.</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
         return { shown: 0, total: 0 };
       }
       pruneInvalidFlags();
@@ -4244,7 +4243,7 @@
         const msg = myFlagsOnlyState[side]
           ? "No targets flagged by you or with an alarm on this faction."
           : "No matching players.";
-        tbodyEl.innerHTML = '<tr><td colspan="7" style="color:#777;">' + escHtml(msg) + '</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(msg) + '</td></tr>';
         return { shown: 0, total: totalCount };
       }
       const frag = document.createDocumentFragment();
@@ -4322,11 +4321,37 @@
         }
         playerStack.appendChild(pCell);
 
-        const statSublineText = formatMemberStatSubline(m.id);
-        if (statSublineText) {
+        const bspVal = getMemberStatEstimate(m.id);
+        const ffVal = getMemberFfEstimate(m.id);
+        if (bspVal > 0 || ffVal > 0) {
           const statSub = document.createElement("div");
           statSub.className = "stat-subline";
-          statSub.textContent = statSublineText;
+          const activeSort = sortState[side] || { col: "status", dir: "asc" };
+          if (bspVal > 0) {
+            const bspSpan = document.createElement("span");
+            const isBspActive = activeSort.col === "bsp";
+            bspSpan.className = "sub-sort" + (isBspActive ? " sort-active" : "");
+            const bspInd = isBspActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
+            bspSpan.textContent = "BSP: " + formatStatEstimateShort(bspVal) + bspInd;
+            bspSpan.title = "Sort by BSP (click to toggle small ↔ large)";
+            bspSpan.onclick = (s => () => cycleColumnSort(s, "bsp"))(side);
+            statSub.appendChild(bspSpan);
+          }
+          if (bspVal > 0 && ffVal > 0) {
+            const sep = document.createElement("span");
+            sep.textContent = " · ";
+            statSub.appendChild(sep);
+          }
+          if (ffVal > 0) {
+            const ffSpan = document.createElement("span");
+            const isFfActive = activeSort.col === "ff";
+            ffSpan.className = "sub-sort" + (isFfActive ? " sort-active" : "");
+            const ffInd = isFfActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
+            ffSpan.textContent = "FF: " + ffVal.toFixed(2) + ffInd;
+            ffSpan.title = "Sort by FF (click to toggle small ↔ large)";
+            ffSpan.onclick = (s => () => cycleColumnSort(s, "ff"))(side);
+            statSub.appendChild(ffSpan);
+          }
           playerStack.appendChild(statSub);
         }
 
@@ -4361,14 +4386,6 @@
         tdPlayer.appendChild(playerStack);
         const tdLvl = document.createElement("td");
         tdLvl.textContent = m.level;
-        const tdBsp = document.createElement("td");
-        const bspVal = getMemberStatEstimate(m.id);
-        tdBsp.textContent = bspVal > 0 ? formatStatEstimateShort(bspVal) : "--";
-        tdBsp.className = "bsp-stat-val";
-        const tdFf = document.createElement("td");
-        const ffVal = getMemberFfEstimate(m.id);
-        tdFf.textContent = ffVal > 0 ? ffVal.toFixed(2) : "--";
-        tdFf.className = "bsp-ff-badge";
         const tdStatus = document.createElement("td");
         const statusSpan = document.createElement("span");
         statusSpan.className = m.rawState;
@@ -4409,8 +4426,6 @@
         }
         tr.appendChild(tdPlayer);
         tr.appendChild(tdLvl);
-        tr.appendChild(tdBsp);
-        tr.appendChild(tdFf);
         tr.appendChild(tdStatus);
         tr.appendChild(tdTimer);
         tr.appendChild(tdAction);
