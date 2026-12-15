@@ -207,6 +207,12 @@
     .nego-stat-est { color: #ef5350; font-weight: 700; white-space: nowrap; }
 
     /* BSP Full Dual-Faction Rosters */
+    /* BSP single-faction selector */
+    .bsp-faction-select-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .bsp-faction-select-wrap label { font-size: 0.78rem; font-weight: 700; color: #90caf9; }
+    #bspFactionSelect { min-width: 240px; max-width: 100%; height: 32px; padding: 4px 8px; font-size: 0.8rem; background: #1e1e1e; color: #e0e0e0; border: 1px solid #333; border-radius: 5px; }
+    .bsp-single-roster { width: 100%; }
+
     .bsp-faction-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .bsp-pull-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 8px 10px; margin-bottom: 10px; }
     .bsp-pull-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -620,6 +626,8 @@
             <tr>
               <th class="sortable-th" data-side="ally" data-col="player" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
               <th class="sortable-th" data-side="ally" data-col="level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="bsp" onclick="cycleColumnSort('ally', 'bsp')">BSP<span class="sort-ind" id="allySortInd_bsp"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="ff" onclick="cycleColumnSort('ally', 'ff')">FF<span class="sort-ind" id="allySortInd_ff"></span></th>
               <th class="sortable-th sort-active" data-side="ally" data-col="status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="ally" data-col="timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
               <th class="sortable-th" data-side="ally" data-col="action" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
@@ -653,6 +661,8 @@
             <tr>
               <th class="sortable-th" data-side="enemy" data-col="player" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
               <th class="sortable-th" data-side="enemy" data-col="level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="bsp" onclick="cycleColumnSort('enemy', 'bsp')">BSP<span class="sort-ind" id="enemySortInd_bsp"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="ff" onclick="cycleColumnSort('enemy', 'ff')">FF<span class="sort-ind" id="enemySortInd_ff"></span></th>
               <th class="sortable-th sort-active" data-side="enemy" data-col="status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="enemy" data-col="timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
               <th class="sortable-th" data-side="enemy" data-col="action" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
@@ -673,52 +683,53 @@
         <button onclick="switchTab(bspFactionId)">Back to Roster</button>
       </div>
     </div>
-    <div class="bsp-faction-tabs" id="bspFactionTabs"></div>
+    <div class="bsp-faction-select-wrap">
+      <label for="bspFactionSelect">Show:</label>
+      <select id="bspFactionSelect" onchange="onBspFactionSelectChange()" title="Choose which faction roster to view">
+        <option value="40449">Razers</option>
+        <option value="40449_opp">Razers Opponent</option>
+        <option value="48277">HellRazers</option>
+        <option value="48277_opp">HellRazers Opponent</option>
+        <option value="48628">OccamsRazers</option>
+        <option value="48628_opp">OccamsRazers Opponent</option>
+        <option value="40385">RazerResistance</option>
+        <option value="40385_opp">RazerResistance Opponent</option>
+      </select>
+    </div>
     <div class="bsp-pull-bar">
       <div class="bsp-pull-controls">
         <input type="password" id="bspLimitedKey" autocomplete="off" placeholder="Limited Torn API Key" />
         <button type="button" class="toggle-btn" id="bspKeyShowBtn" onclick="toggleBspKeyVisibility()">Show</button>
-        <button type="button" class="load-btn" id="bspPullBothBtn" onclick="pullAndSaveFfscouterStats('both')">Pull Both Rosters</button>
+        <button type="button" class="load-btn" id="bspPullBtn" onclick="pullSelectedBspRoster()">Pull This Roster</button>
       </div>
       <span class="bsp-status" id="bspPullStatus">BSP is shared in Firebase; personal FF is cached per user until war end</span>
     </div>
     <div class="bsp-alert" id="bspMissingAlert" style="display:none;">
-      No BSP/FF data cached yet — enter a limited API key to pull full rosters (or wait for a teammate to pull BSP)
+      No BSP/FF data cached yet — enter a limited API key to pull this roster (or wait for a teammate to pull BSP)
     </div>
-    <div class="bsp-dual-grid">
-      <div class="bsp-roster-card" id="bspAllyCard">
+    <div class="bsp-single-roster">
+      <div class="bsp-roster-card" id="bspSingleCard">
         <div class="bsp-roster-head">
           <div class="bsp-roster-title-wrap">
-            <button type="button" class="collapse-btn" id="bspAllyCollapseBtn" onclick="toggleBspRosterCollapse('ally')">[-]</button>
-            <h3 class="bsp-roster-title" id="bspAllyTitle">Ally Roster</h3>
+            <h3 class="bsp-roster-title" id="bspSingleTitle">Roster</h3>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span class="bsp-roster-meta" id="bspAllyMeta">0 members</span>
-            <button type="button" class="nego-btn" onclick="pullAndSaveFfscouterStats('ally')">Pull Ally</button>
+            <span class="bsp-roster-meta" id="bspSingleMeta">0 members</span>
           </div>
         </div>
         <div class="bsp-roster-body">
           <table>
-            <thead><tr><th>#</th><th>Player</th><th>Lvl</th><th>BSP</th><th>Your FF</th><th>Action</th></tr></thead>
-            <tbody id="bspAllyBody"><tr><td colspan="6" style="color:#777;">Loading ally roster...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="bsp-roster-card" id="bspEnemyCard">
-        <div class="bsp-roster-head">
-          <div class="bsp-roster-title-wrap">
-            <button type="button" class="collapse-btn" id="bspEnemyCollapseBtn" onclick="toggleBspRosterCollapse('enemy')">[-]</button>
-            <h3 class="bsp-roster-title" id="bspEnemyTitle">Opponent Roster</h3>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span class="bsp-roster-meta" id="bspEnemyMeta">0 members</span>
-            <button type="button" class="nego-btn" onclick="pullAndSaveFfscouterStats('enemy')">Pull Opponent</button>
-          </div>
-        </div>
-        <div class="bsp-roster-body">
-          <table>
-            <thead><tr><th>#</th><th>Player</th><th>Lvl</th><th>BSP</th><th>Your FF</th><th>Action</th></tr></thead>
-            <tbody id="bspEnemyBody"><tr><td colspan="6" style="color:#777;">No active opponent or data not yet retrieved.</td></tr></tbody>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="sortable-th" data-bsp-col="player" onclick="cycleBspSort('player')">Player<span class="sort-ind" id="bspSortInd_player"></span></th>
+                <th class="sortable-th" data-bsp-col="level" onclick="cycleBspSort('level')">Lvl<span class="sort-ind" id="bspSortInd_level"></span></th>
+                <th class="sortable-th sort-active" data-bsp-col="bsp" onclick="cycleBspSort('bsp')">BSP<span class="sort-ind" id="bspSortInd_bsp">▾</span></th>
+                <th class="sortable-th" data-bsp-col="ff" onclick="cycleBspSort('ff')">Your FF<span class="sort-ind" id="bspSortInd_ff"></span></th>
+                <th class="sortable-th" data-bsp-col="action" onclick="cycleBspSort('action')">Action<span class="sort-ind" id="bspSortInd_action"></span></th>
+              </tr>
+            </thead>
+            <tbody id="bspSingleBody"><tr><td colspan="6" style="color:#777;">Loading roster...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -777,6 +788,8 @@
     let bspFactionId = OUR_FACTIONS.some(f => f.id === Number(selectedFactionId))
       ? Number(selectedFactionId)
       : (Number(sessionStorage.getItem("razers_bsp_faction")) || activeRosterFactionId);
+    let bspSelectionKey = sessionStorage.getItem("razers_bsp_selection") || (String(bspFactionId) || "40449");
+    let bspSortState = { col: "bsp", dir: "desc" }; // default large to small for BSP
     let bspResolvedPair = { ally: null, enemy: null, warKey: "" };
     let bspRosterCollapsed = {
       ally: localStorage.getItem("razers_bsp_ally_collapsed") === "true",
@@ -1512,24 +1525,75 @@
       if (latestBspRecord && latestBspRecord.oppId) return Number(latestBspRecord.oppId);
       return 0;
     }
-    function renderBspFactionSubTabs() {
-      const container = document.getElementById("bspFactionTabs");
-      if (!container) return;
-      container.innerHTML = OUR_FACTIONS.map(f =>
-        '<button type="button" class="' + (Number(f.id) === Number(bspFactionId) ? "active" : "") + '" onclick="selectBspFaction(' + f.id + ')">' + escHtml(f.name) + '</button>'
-      ).join("");
+    function parseBspSelection(key) {
+      const raw = String(key || "");
+      const isOpp = raw.endsWith("_opp");
+      const facId = Number(isOpp ? raw.slice(0, -4) : raw);
+      return { facId: facId, isOpponent: isOpp };
     }
-    async function selectBspFaction(facId, silent) {
-      const parsed = Number(facId);
-      if (!OUR_FACTIONS.some(f => f.id === parsed)) return;
-      bspFactionId = parsed;
-      sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
-      renderBspFactionSubTabs();
-      await loadBspForSelectedFaction(silent);
+    function getBspRazerFactionId() {
+      const parsed = parseBspSelection(bspSelectionKey);
+      return OUR_FACTIONS.some(f => f.id === parsed.facId) ? parsed.facId : Number(activeRosterFactionId || 40449);
+    }
+    function updateBspDropdownOptions() {
+      const sel = document.getElementById("bspFactionSelect");
+      if (!sel) return;
+      const pair = bspResolvedPair || {};
+      OUR_FACTIONS.forEach(f => {
+        const oppOpt = sel.querySelector('option[value="' + f.id + '_opp"]');
+        if (!oppOpt) return;
+        let oppName = "Opponent";
+        if (Number(pair.ally && pair.ally.id) === f.id && pair.enemy && pair.enemy.name) {
+          oppName = pair.enemy.name;
+        } else if (Number(activeRosterFactionId) === f.id && cachedData.enemy && cachedData.enemy.name) {
+          oppName = cachedData.enemy.name;
+        }
+        oppOpt.textContent = f.name + " Opponent - " + oppName;
+      });
+      if (sel.value !== bspSelectionKey) sel.value = bspSelectionKey;
+    }
+    function onBspFactionSelectChange() {
+      const sel = document.getElementById("bspFactionSelect");
+      if (!sel) return;
+      const key = sel.value;
+      bspSelectionKey = key;
+      sessionStorage.setItem("razers_bsp_selection", key);
+      const parsed = parseBspSelection(key);
+      if (OUR_FACTIONS.some(f => f.id === parsed.facId)) {
+        bspFactionId = parsed.facId;
+        activeRosterFactionId = parsed.facId;
+        sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
+        sessionStorage.setItem("razers_active_roster", String(activeRosterFactionId));
+      }
+      loadBspForSelectedFaction(false);
+      // Refresh war score + terms for the associated Razer faction
+      fetchAllData();
+    }
+    function pullSelectedBspRoster() {
+      const parsed = parseBspSelection(bspSelectionKey);
+      pullAndSaveFfscouterStats(parsed.isOpponent ? "enemy" : "ally");
+    }
+    function cycleBspSort(col) {
+      if (bspSortState.col === col) {
+        bspSortState.dir = bspSortState.dir === "asc" ? "desc" : "asc";
+      } else {
+        bspSortState = { col: col, dir: (col === "bsp" || col === "ff" || col === "level") ? "desc" : "asc" };
+      }
+      renderBspTables();
+    }
+    function updateBspSortHeaders() {
+      const cols = ["player", "level", "bsp", "ff", "action"];
+      cols.forEach(col => {
+        const th = document.querySelector('th.sortable-th[data-bsp-col="' + col + '"]');
+        const ind = document.getElementById("bspSortInd_" + col);
+        const isActive = bspSortState.col === col;
+        if (th) th.classList.toggle("sort-active", isActive);
+        if (ind) ind.textContent = isActive ? (bspSortState.dir === "asc" ? "▾" : "▴") : "";
+      });
     }
     async function loadBspForSelectedFaction(silent) {
       const seq = ++bspLoadSeq;
-      const targetFacId = Number(bspFactionId || activeRosterFactionId || OUR_FACTIONS[0].id);
+      const targetFacId = getBspRazerFactionId();
       const facObj = OUR_FACTIONS.find(f => f.id === targetFacId);
       const facLabel = facObj ? facObj.name : ("Faction " + targetFacId);
       const statusEl = document.getElementById("bspPullStatus");
@@ -1607,13 +1671,14 @@
       const allyCached = results[0] || null;
       const enemyCached = (enemyTarget && enemyTarget.id) ? (results[1] || null) : null;
       latestBspRecord = enemyCached || allyCached || null;
+      updateBspDropdownOptions();
       renderBspTables();
       if (statusEl && !silent) {
         if (allyCached || enemyCached) {
           const ts = Number((enemyCached && enemyCached.at) || (allyCached && allyCached.at) || 0);
           statusEl.textContent = "Loaded shared BSP & your personal FF cache (" + (ts ? new Date(ts * 1000).toLocaleTimeString() : "cached") + ")";
         } else {
-          statusEl.textContent = "Ready — click Pull Both Rosters to cache BSP (shared) & FF (personal) in Firebase";
+          statusEl.textContent = "Ready — click Pull This Roster to cache BSP (shared) & FF (personal) in Firebase";
         }
       }
     }
@@ -2068,7 +2133,28 @@
         return 0;
       }
       if (titleEl) titleEl.textContent = facTarget.name + " [" + facTarget.id + "]";
-      const rows = buildMergedBspRosterRows(facTarget);
+      let rows = buildMergedBspRosterRows(facTarget);
+      // Apply user-selected sort for the BSP page
+      const dirSign = bspSortState.dir === "desc" ? -1 : 1;
+      rows.sort((a, b) => {
+        let cmp = 0;
+        if (bspSortState.col === "player") cmp = String(a.name || "").localeCompare(String(b.name || ""));
+        else if (bspSortState.col === "level") cmp = (Number(a.level) || 0) - (Number(b.level) || 0);
+        else if (bspSortState.col === "ff") cmp = (Number(a.ff) || 0) - (Number(b.ff) || 0);
+        else if (bspSortState.col === "action") {
+          const aLive = findLiveMemberById(a.id);
+          const bLive = findLiveMemberById(b.id);
+          const now = nowTctEpochSec();
+          const aDiff = aLive && aLive.until > 0 ? aLive.until - now : 0;
+          const bDiff = bLive && bLive.until > 0 ? bLive.until - now : 0;
+          const aReady = aLive && isAttackReady(aLive.rawState, aDiff, aLive.city) ? 1 : 0;
+          const bReady = bLive && isAttackReady(bLive.rawState, bDiff, bLive.city) ? 1 : 0;
+          cmp = aReady - bReady;
+        } else { // bsp default
+          cmp = (Number(a.estStats) || 0) - (Number(b.estStats) || 0);
+        }
+        return cmp !== 0 ? cmp * dirSign : String(a.name || "").localeCompare(String(b.name || ""));
+      });
       const cachedCount = rows.filter(r => r.estStats > 0).length;
       if (metaEl) metaEl.textContent = cachedCount + "/" + rows.length + " cached";
       if (!rows.length) {
@@ -2110,10 +2196,15 @@
       return cachedCount;
     }
     function renderBspTables() {
-      applyBspRosterCollapseStates();
+      updateBspSortHeaders();
       const pair = getBspPairForActiveContext();
+      const parsed = parseBspSelection(bspSelectionKey);
+      const showTarget = parsed.isOpponent ? pair.enemy : pair.ally;
       const headEl = document.getElementById("bspHeading");
       const alertEl = document.getElementById("bspMissingAlert");
+      const titleEl = document.getElementById("bspSingleTitle");
+      const metaEl = document.getElementById("bspSingleMeta");
+      const bodyEl = document.getElementById("bspSingleBody");
       if (headEl) {
         if (pair.ally && pair.enemy) {
           headEl.textContent = "Battle Stats Predictor — " + pair.ally.name + " vs " + pair.enemy.name;
@@ -2123,23 +2214,10 @@
           headEl.textContent = "Battle Stats Predictor (BSP & FF)";
         }
       }
-      const allyCached = renderSingleBspRoster(
-        pair.ally,
-        document.getElementById("bspAllyBody"),
-        document.getElementById("bspAllyTitle"),
-        document.getElementById("bspAllyMeta"),
-        "Ally Roster"
-      );
-      const enemyCached = renderSingleBspRoster(
-        pair.enemy,
-        document.getElementById("bspEnemyBody"),
-        document.getElementById("bspEnemyTitle"),
-        document.getElementById("bspEnemyMeta"),
-        "No Active Opponent"
-      );
-      if (alertEl) {
-        alertEl.style.display = (allyCached + enemyCached) === 0 ? "block" : "none";
-      }
+      const emptyLabel = parsed.isOpponent ? "No Active Opponent" : "Roster";
+      const cached = renderSingleBspRoster(showTarget, bodyEl, titleEl, metaEl, emptyLabel);
+      if (alertEl) alertEl.style.display = cached === 0 ? "block" : "none";
+      updateBspDropdownOptions();
     }
     function openBspWindow() {
       const pair = getBspPairForActiveContext();
@@ -3719,10 +3797,19 @@
       } else if (selectedFactionId === BSP_TAB_ID) {
         if (!wasBsp && OUR_FACTIONS.some(f => f.id === activeRosterFactionId)) {
           bspFactionId = activeRosterFactionId;
+          // Default selection to the current roster faction (self, not opponent) when first entering
+          if (!bspSelectionKey || parseBspSelection(bspSelectionKey).facId !== activeRosterFactionId) {
+            bspSelectionKey = String(activeRosterFactionId);
+          }
           sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
+          sessionStorage.setItem("razers_bsp_selection", bspSelectionKey);
         }
-        renderBspFactionSubTabs();
+        const sel = document.getElementById("bspFactionSelect");
+        if (sel && sel.value !== bspSelectionKey) sel.value = bspSelectionKey;
+        updateBspDropdownOptions();
         await loadBspForSelectedFaction(false);
+        // Ensure war banner + terms match the selected Razer faction
+        fetchAllData();
       } else {
         fetchAllData();
       }
@@ -3744,7 +3831,11 @@
       if (current) {
         setFactionTitle(allyTitleLinkEl, current.name, current.id, "");
       }
-      if (isBsp) renderBspFactionSubTabs();
+      if (isBsp) {
+        const sel = document.getElementById("bspFactionSelect");
+        if (sel && sel.value !== bspSelectionKey) sel.value = bspSelectionKey;
+        updateBspDropdownOptions();
+      }
       updateMasterClearVisibility();
     }
     let touchStartX = 0, touchStartY = 0;
@@ -4053,7 +4144,7 @@
     }
     function updateSortHeaders(side) {
       const st = sortState[side] || { col: "status", dir: "asc" };
-      const cols = ["player", "level", "status", "timer", "action"];
+      const cols = ["player", "level", "bsp", "ff", "status", "timer", "action"];
       cols.forEach(col => {
         const th = document.querySelector('th.sortable-th[data-side="' + side + '"][data-col="' + col + '"]');
         const ind = document.getElementById(side + "SortInd_" + col);
@@ -4073,7 +4164,9 @@
       } else if (cur.col === col) {
         sortState[side] = { col, dir: cur.dir === "asc" ? "desc" : "asc" };
       } else {
-        sortState[side] = { col, dir: "asc" };
+        // Prefer large-to-small first for numeric strength columns
+        const startDesc = (col === "bsp" || col === "ff" || col === "level");
+        sortState[side] = { col, dir: startDesc ? "desc" : "asc" };
       }
       renderTables();
     }
@@ -4082,7 +4175,7 @@
       applyMyFlagsFilterState(side);
       updateSortHeaders(side);
       if (!factionData || !factionData.members) {
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="7" style="color:#777;">No active opponent or data found.</td></tr>';
         return { shown: 0, total: 0 };
       }
       pruneInvalidFlags();
@@ -4120,6 +4213,18 @@
           const cmp = (Number(a.level) || 0) - (Number(b.level) || 0);
           return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
         }
+        if (activeSort.col === "bsp") {
+          const aB = getMemberStatEstimate(a.id) || 0;
+          const bB = getMemberStatEstimate(b.id) || 0;
+          const cmp = aB - bB;
+          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
+        }
+        if (activeSort.col === "ff") {
+          const aF = getMemberFfEstimate(a.id) || 0;
+          const bF = getMemberFfEstimate(b.id) || 0;
+          const cmp = aF - bF;
+          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
+        }
         if (activeSort.col === "timer") {
           const cmp = getTimerSortMetric(a, now) - getTimerSortMetric(b, now);
           return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
@@ -4139,7 +4244,7 @@
         const msg = myFlagsOnlyState[side]
           ? "No targets flagged by you or with an alarm on this faction."
           : "No matching players.";
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(msg) + '</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="7" style="color:#777;">' + escHtml(msg) + '</td></tr>';
         return { shown: 0, total: totalCount };
       }
       const frag = document.createDocumentFragment();
@@ -4256,6 +4361,14 @@
         tdPlayer.appendChild(playerStack);
         const tdLvl = document.createElement("td");
         tdLvl.textContent = m.level;
+        const tdBsp = document.createElement("td");
+        const bspVal = getMemberStatEstimate(m.id);
+        tdBsp.textContent = bspVal > 0 ? formatStatEstimateShort(bspVal) : "--";
+        tdBsp.className = "bsp-stat-val";
+        const tdFf = document.createElement("td");
+        const ffVal = getMemberFfEstimate(m.id);
+        tdFf.textContent = ffVal > 0 ? ffVal.toFixed(2) : "--";
+        tdFf.className = "bsp-ff-badge";
         const tdStatus = document.createElement("td");
         const statusSpan = document.createElement("span");
         statusSpan.className = m.rawState;
@@ -4296,6 +4409,8 @@
         }
         tr.appendChild(tdPlayer);
         tr.appendChild(tdLvl);
+        tr.appendChild(tdBsp);
+        tr.appendChild(tdFf);
         tr.appendChild(tdStatus);
         tr.appendChild(tdTimer);
         tr.appendChild(tdAction);
