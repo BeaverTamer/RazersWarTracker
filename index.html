@@ -311,7 +311,7 @@
     .pin-btn.pinned { opacity: 1; color: #fbbf24; filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.55)); }
     .admin-unflag-btn { background: rgba(229, 57, 53, 0.18); border: 1px solid rgba(229, 57, 53, 0.45); color: #ffcdd2; cursor: pointer; padding: 0 4px; font-size: 0.72rem; font-weight: 800; line-height: 15px; height: 16px; border-radius: 3px; flex-shrink: 0; }
     .admin-unflag-btn:hover { background: #c62828; color: #fff; }
-    .stat-subline { padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #ef9a9a; font-family: monospace; white-space: nowrap; }
+    .stat-subline { padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #80cbc4; font-family: monospace; white-space: nowrap; }
     .stat-subline .sub-sort { cursor: pointer; padding: 0 2px; border-radius: 3px; }
     .stat-subline .sub-sort:hover { background: rgba(144, 202, 249, 0.18); color: #fff; }
     .stat-subline .sub-sort.sort-active { color: #90caf9; font-weight: 700; }
@@ -746,8 +746,8 @@
       </div>
     </div>
     <table>
-      <thead><tr><th>When</th><th>By</th><th>Action</th><th>Faction</th><th>Cleared</th></tr></thead>
-      <tbody id="flagLogBody"><tr><td colspan="5" style="color:#777;">Opening log...</td></tr></tbody>
+      <thead><tr><th>When</th><th>By</th><th>Action</th><th>Faction</th><th>Count</th><th>Cleared (who / what)</th></tr></thead>
+      <tbody id="flagLogBody"><tr><td colspan="6" style="color:#777;">Opening log...</td></tr></tbody>
     </table>
   </div>
   </div>
@@ -2801,7 +2801,26 @@
       scheduleTermsSave();
     }
 
-    async function appendFlagAuditLog(action, clearedCount, factionId) {
+    function describeClearedFlags(keys) {
+      const byPlayer = {};
+      (keys || []).forEach(k => {
+        const f = targetFlags[k];
+        if (!f) return;
+        const uid = splitFlagKey(k).uid;
+        if (!byPlayer[uid]) byPlayer[uid] = { id: uid, name: findMemberNameById(uid), flags: [] };
+        byPlayer[uid].flags.push({
+          type: f.type || "",
+          by: f.by || "",
+          at: Number(f.at || 0)
+        });
+      });
+      return Object.values(byPlayer).map(p => ({
+        id: p.id,
+        name: p.name,
+        flags: p.flags
+      }));
+    }
+    async function appendFlagAuditLog(action, clearedCount, factionId, details) {
       const base = getDbBaseUrl();
       if (!base || !clearedCount) return;
       const entry = {
@@ -2810,7 +2829,8 @@
         byId: Number(currentUserId || 0),
         action: String(action || "clear"),
         factionId: Number(factionId || getActiveRosterFactionId() || 0),
-        count: Number(clearedCount || 0)
+        count: Number(clearedCount || 0),
+        details: Array.isArray(details) ? details.slice(0, 80) : []
       };
       try {
         const res = await fetch(base + "/flagAudit.json");
@@ -2862,14 +2882,26 @@
         return;
       }
       if (!flagAuditEntries.length) {
-        body.innerHTML = '<tr><td colspan="5" style="color:#777;">No clear events recorded yet.</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" style="color:#777;">No clear events recorded yet.</td></tr>';
         return;
       }
       body.innerHTML = flagAuditEntries.map(item => {
         const when = item.at ? new Date(Number(item.at) * 1000).toLocaleString() : "-";
         const facObj = OUR_FACTIONS.find(f => f.id === Number(item.factionId));
         const facLabel = facObj ? facObj.name : (item.factionId || "-");
-        return "<tr><td>" + escHtml(when) + "</td><td>" + escHtml(item.by || "Unknown") + "</td><td>" + escHtml(item.action || "clear") + "</td><td>" + escHtml(facLabel) + "</td><td>" + Number(item.count || 0) + "</td></tr>";
+        let detailHtml = "-";
+        if (Array.isArray(item.details) && item.details.length) {
+          detailHtml = item.details.map(d => {
+            const flags = Array.isArray(d.flags) ? d.flags : [];
+            const flagTxt = flags.length
+              ? flags.map(fl => (fl.type === "on_it" ? "On It" : "Medding") + " by " + (fl.by || "?")).join(", ")
+              : "";
+            return escHtml(d.name || ("ID " + d.id)) + (flagTxt ? " (" + escHtml(flagTxt) + ")" : "");
+          }).join("; ");
+        } else if (item.targetName) {
+          detailHtml = escHtml(item.targetName);
+        }
+        return "<tr><td>" + escHtml(when) + "</td><td>" + escHtml(item.by || "Unknown") + "</td><td>" + escHtml(item.action || "clear") + "</td><td>" + escHtml(facLabel) + "</td><td>" + Number(item.count || 0) + "</td><td style=\"white-space:normal;max-width:420px;\">" + detailHtml + "</td></tr>";
       }).join("");
     }
 
@@ -2900,7 +2932,8 @@
         if (vanishedKeys.length > 0 && Date.now() > suppressWipeLogUntil) {
           const vanishedPlayers = new Set(vanishedKeys.map(k => splitFlagKey(k).uid)).size;
           if (vanishedPlayers > 0) {
-            await appendFlagAuditLog("db_or_external_clear", vanishedPlayers, getActiveRosterFactionId());
+            const details = describeClearedFlags(vanishedKeys);
+            await appendFlagAuditLog("db_or_external_clear", vanishedPlayers, getActiveRosterFactionId(), details);
           }
         }
         lastKnownFlagKeys = nextKeys;
@@ -3065,6 +3098,7 @@
         : [];
 
       if (flagKeysToDelete.length) setSuppressWipeLog(8000);
+      const clearedFlagDetails = describeClearedFlags(flagKeysToDelete);
       flagKeysToDelete.forEach(k => { delete targetFlags[k]; });
       reviveIdsToDelete.forEach(uid => { delete reviveCache[uid]; });
       flightIdsToDelete.forEach(uid => { delete flightStarts[uid]; });
@@ -3101,7 +3135,7 @@
       if (tasks.length) {
         await Promise.all(tasks);
         if (clearedPlayers > 0) {
-          await appendFlagAuditLog("war_end_clear", clearedPlayers, factionId);
+          await appendFlagAuditLog("war_end_clear", clearedPlayers, factionId, clearedFlagDetails);
         }
       }
     }
@@ -3130,7 +3164,10 @@
       }
 
       if (isOngoingWar) {
-        if (prev && prev.active && prev.warKey && prev.warKey !== warKey) {
+        // Only clear the previous war's caches if the opponent actually changed.
+        // A warKey string change (start time filling in, etc.) is the same war — do not wipe BSP.
+        const oppChanged = Boolean(prev && prev.active && prev.oppId && Number(prev.oppId) !== Number(warInfo.oppId));
+        if (oppChanged) {
           const oldIds = Array.from(new Set([...allyMemberIds, ...(prev.oppMembers || [])]));
           await autoClearPostWarState(oldIds, factionId, prev.oppId || 0, prev.warKey || "");
           await resetWarTermsForWarEnd(factionId);
@@ -3314,13 +3351,14 @@
         return;
       }
       setSuppressWipeLog(8000);
+      const singleDetails = describeClearedFlags(keysToRemove);
       keysToRemove.forEach(k => { delete targetFlags[k]; });
       lastKnownFlagKeys = new Set(Object.keys(targetFlags));
       saveKnownFlagKeys();
       saveLocalFlags();
       renderTables();
       await Promise.all(keysToRemove.map(k => pushFlagToRemote(k, null, true)));
-      await appendFlagAuditLog("single_unflag:" + targetName, 1, getActiveRosterFactionId());
+      await appendFlagAuditLog("single_unflag", 1, getActiveRosterFactionId(), singleDetails);
       statusBarEl.textContent = "Unflagged " + targetName + " (" + new Date().toLocaleTimeString() + ")";
     }
 
@@ -3343,6 +3381,16 @@
         return;
       }
       setSuppressWipeLog(8000);
+      const userClearKeys = [];
+      ids.forEach(id => {
+        Object.keys(targetFlags).forEach(k => {
+          const p = splitFlagKey(k);
+          if (!p.personal || p.uid !== id) return;
+          const f = targetFlags[k];
+          if (f && f.by === currentUserName) userClearKeys.push(k);
+        });
+      });
+      const userClearDetails = describeClearedFlags(userClearKeys);
       let clearedPlayers = 0;
       ids.forEach(id => {
         let removedForPlayer = false;
@@ -3388,7 +3436,7 @@
       saveLocalFlags();
       renderTables();
       if (clearedPlayers > 0) {
-        appendFlagAuditLog("user_clear", clearedPlayers, Number(targetFaction.ID) || getActiveRosterFactionId());
+        appendFlagAuditLog("user_clear", clearedPlayers, Number(targetFaction.ID) || getActiveRosterFactionId(), userClearDetails);
       }
       statusBarEl.textContent = "Cleared your flag(s) on " + clearedPlayers + " player(s) on " + (targetFaction.name || "this faction");
     }
@@ -3408,13 +3456,14 @@
       }
       if (!confirm("Clear every flag on both factions visible on this page?")) return;
       setSuppressWipeLog(8000);
+      const masterDetails = describeClearedFlags(keys);
       keys.forEach(k => { delete targetFlags[k]; });
       lastKnownFlagKeys = new Set(Object.keys(targetFlags));
       saveKnownFlagKeys();
       saveLocalFlags();
       renderTables();
       await Promise.all(keys.map(k => pushFlagToRemote(k, null, true)));
-      await appendFlagAuditLog("master_clear", clearedPlayerIds.size, getActiveRosterFactionId());
+      await appendFlagAuditLog("master_clear", clearedPlayerIds.size, getActiveRosterFactionId(), masterDetails);
       statusBarEl.textContent = "Cleared flags on " + clearedPlayerIds.size + " player(s) across both visible factions";
     }
 
