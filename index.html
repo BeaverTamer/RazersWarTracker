@@ -44,6 +44,7 @@
     .reflag-alert.show { display: flex; }
     .reflag-dismiss { background: rgba(255, 167, 38, 0.22); border: 1px solid #ffa726; color: #fff; padding: 2px 7px; font-size: 0.74rem; border-radius: 4px; }
     .war-banner { display: none; background: #1a1a1a; border: 1px solid #303030; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
+    @media (min-width: 851px) { .war-banner.side-half { width: calc(50% - 6px); } }
     .war-scores-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 700; margin-bottom: 6px; flex-wrap: wrap; }
     .war-team-ally { color: #81c784; }
     .war-team-enemy { color: #e57373; }
@@ -75,7 +76,7 @@
     .terms-panel.collapsed { padding-top: 6px; padding-bottom: 6px; }
 
     /* Ranked War Filter + Saved Presets */
-    .rw-filter-panel { background: #181c22; border: 1px solid #2b384b; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; width: 100%; min-width: 0; }
+    .rw-filter-panel { background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; width: 100%; min-width: 0; }
     .rw-filter-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
     .rw-filter-title-btn {
       background: none;
@@ -95,6 +96,9 @@
     }
     .rw-filter-title-btn:hover { color: #90caf9; }
     .rw-filter-count { font-family: monospace; font-size: 0.74rem; color: #90caf9; font-weight: 700; }
+    .board.side-ally #enemyPanel { display: none; }
+    .board.side-enemy #allyPanel { display: none; }
+    .board.side-enemy #enemyPanel { grid-column: 1; }
     .rw-filter-body { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
     .rw-filter-panel.collapsed .rw-filter-body { display: none; }
     .rw-preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -121,7 +125,7 @@
     .rw-filter-group { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 0 0 auto; }
     .rw-filter-label { font-size: 0.7rem; font-weight: 700; color: #90a4ae; line-height: 1.1; }
     .rw-chip-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .rw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; border: 1px solid #2e3a4a; background: #13161b; color: #cfd8dc; font-size: 0.74rem; font-weight: 600; cursor: pointer; user-select: none; height: 28px; }
+    .rw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; border: 1px solid #333; background: #1e1e1e; color: #cfcfcf; font-size: 0.74rem; font-weight: 600; cursor: pointer; user-select: none; height: 28px; }
     .rw-chip input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; accent-color: #1e88e5; }
     .rw-chip.checked { background: rgba(21, 101, 192, 0.28); border-color: #42a5f5; color: #fff; }
     .rw-chip.pinned-chip.checked { background: rgba(245, 158, 11, 0.25); border-color: #fbbf24; color: #fef3c7; }
@@ -150,6 +154,7 @@
       font-size: 0.76rem;
       box-sizing: border-box;
     }
+    #rwSideView { height: 28px; padding: 3px 8px; font-size: 0.76rem; }
     select.rw-side-select {
       display: block;
       flex: 0 0 auto;
@@ -162,18 +167,18 @@
     .rw-filter-hint { font-size: 0.7rem; color: #8fa1b3; line-height: 1.3; }
 
     /* Negotiation Profile Card (collapsed by default) */
-    .nego-card { display: none; background: #181c22; border: 1px solid #2b384b; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
+    .nego-card { display: none; background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
     .nego-card.visible { display: block; }
     .nego-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
     .nego-card:not(.collapsed) .nego-header { margin-bottom: 8px; }
     .nego-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .nego-title { margin: 0; font-size: 0.88rem; font-weight: 800; color: #e3f2fd; }
-    .nego-btn { padding: 3px 9px; font-size: 0.74rem; border-radius: 4px; background: #223044; border: 1px solid #385070; color: #bbdefb; }
+    .nego-btn { padding: 3px 9px; font-size: 0.74rem; border-radius: 4px; background: #252525; border: 1px solid #383838; color: #ccc; }
     .nego-btn:hover { background: #2c405c; color: #fff; }
     .nego-card.collapsed .nego-body,
     .nego-card.collapsed .nego-ffs-box,
     .nego-card.collapsed #negoBody { display: none !important; }
-    .nego-ffs-box { background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 8px 10px; }
+    .nego-ffs-box { background: #141414; border: 1px solid #2a2a2a; border-radius: 5px; padding: 8px 10px; }
     .nego-ffs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .nego-ffs-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .nego-ffs-controls input { width: 165px; padding: 4px 8px; font-size: 0.76rem; }
@@ -184,8 +189,8 @@
     .nego-metrics-stack,
     .nego-stat-list,
     .nego-tier-summary {
-      background: #181c22;
-      border: 1px solid #262d38;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
       border-radius: 4px;
       padding: 6px 8px;
       font-family: monospace;
@@ -363,7 +368,8 @@
     .timer-flight-approx { color: #ffffff; }
     .timer-hospital { color: #ef5350; }
     .flag-elapsed { display: block; font-size: 0.62rem; color: #999; line-height: 1.1; margin-top: 1px; font-family: monospace; white-space: nowrap; }
-    a.atk-btn { background: linear-gradient(180deg, #9a2a2a, #6d1515); color: #fff; padding: 3px 10px; border-radius: 5px; text-decoration: none; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; line-height: 16px; border: 1px solid #b71c1c; letter-spacing: 0.02em; }
+    a.atk-btn { background: linear-gradient(180deg, #9a2a2a, #6d1515); color: #fff; padding: 0 10px; height: 22px; border-radius: 5px; text-decoration: none; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 1; border: 1px solid #b71c1c; letter-spacing: 0.02em; }
+    a.atk-btn svg { display: block; flex-shrink: 0; }
     a.atk-btn:hover { background: linear-gradient(180deg, #c62828, #8e1b1b); color: #fff; }
     a.atk-btn.atk-ready { background: linear-gradient(180deg, #2e7d32, #1b5e20); border-color: #66bb6a; }
     a.atk-btn.atk-ready:hover { background: linear-gradient(180deg, #43a047, #2e7d32); }
@@ -497,7 +503,17 @@
         <button type="button" class="rw-add-preset-btn" onclick="addRwPreset()">+ Add preset</button>
         <button type="button" class="clear-flags-btn" onclick="resetRwFilters()">Reset filters</button>
       </div>
-      <div class="rw-filter-group">
+            <div class="rw-filter-group">
+        <span class="rw-filter-label">Faction Display</span>
+        <div class="rw-chip-row">
+          <select id="rwSideView" onchange="onRwSideViewChange()" title="Show both factions or just one">
+            <option value="both">Both</option>
+            <option value="ally">Razers</option>
+            <option value="enemy">Opponent</option>
+          </select>
+        </div>
+      </div>
+<div class="rw-filter-group">
         <span class="rw-filter-label">Quick &amp; Activity</span>
         <div class="rw-chip-row" id="rwActivityChips">
           <label class="rw-chip pinned-chip" id="rwPinnedChipLabel"><input type="checkbox" id="rwPinnedOnlyCheck" onchange="onRwFilterChange()" />Pinned</label>
@@ -561,7 +577,10 @@
             <button type="button" class="clear-flags-btn rw-ff-clear-btn" onclick="clearRwFfRange()" title="Clear FF range">✕</button>
           </div>
         </div>
-        <div class="rw-filter-group">
+              
+      
+      
+<div class="rw-filter-group">
           <span class="rw-filter-label">BSP &amp; FF Pull (cached until war end or re-pull)</span>
           <div class="rw-scouter-pull-box">
             <input type="password" id="rwPullKeyInput" autocomplete="off" placeholder="Limited Torn Key" />
@@ -1128,11 +1147,14 @@
     }
     function isFactionLeaderOrCoLeader() {
       if (isSuperAdmin()) return true;
-      const pos = String(currentUserPosition || "").toLowerCase();
-      if (pos === "leader" || pos === "co-leader" || pos === "coleader" || pos.includes("co-leader")) return true;
+      const pos = String(currentUserPosition || "").toLowerCase().trim();
+      if (pos === "leader" || pos === "co-leader" || pos === "co leader" || pos === "coleader") return true;
       const fac = cachedData.ally;
-      if (!fac || !currentUserId) return false;
-      return currentUserId === Number(fac.leaderId) || currentUserId === Number(fac.coLeaderId);
+      const uid = Number(currentUserId || 0);
+      if (!fac || uid <= 0) return false;
+      const leaderId = Number(fac.leaderId || 0);
+      const coId = Number(fac.coLeaderId || 0);
+      return (leaderId > 0 && uid === leaderId) || (coId > 0 && uid === coId);
     }
     function canAccessLeadershipTools() {
       return isSuperAdmin() || isFactionLeaderOrCoLeader();
@@ -1216,10 +1238,41 @@
     /* =========================================================================
        RANKED WAR FILTER & SAVED PRESETS
        ========================================================================= */
+    function updateRwSideLabels() {
+      const sel = document.getElementById("rwSideView");
+      if (!sel) return;
+      const allyName = (cachedData.ally && cachedData.ally.name) || "Us";
+      const enemyName = (cachedData.enemy && cachedData.enemy.name) || "Opponent";
+      const allyOpt = sel.querySelector('option[value="ally"]');
+      const enemyOpt = sel.querySelector('option[value="enemy"]');
+      if (allyOpt) allyOpt.textContent = allyName;
+      if (enemyOpt) enemyOpt.textContent = enemyName;
+    }
+    function applyRwSideView() {
+      const sel = document.getElementById("rwSideView");
+      const board = document.getElementById("swipeBoard");
+      if (!sel || !board) return;
+      const mode = sel.value || "both";
+      board.classList.toggle("side-ally", mode === "ally");
+      board.classList.toggle("side-enemy", mode === "enemy");
+      const banner = document.getElementById("warBanner");
+      if (banner) banner.classList.toggle("side-half", mode === "ally" || mode === "enemy");
+      updateRwSideLabels();
+      try { sessionStorage.setItem("razers_side_view", mode); } catch (e) {}
+    }
+    function onRwSideViewChange() { applyRwSideView(); }
+    function initRwSideView() {
+      const sel = document.getElementById("rwSideView");
+      if (!sel) return;
+      const saved = sessionStorage.getItem("razers_side_view") || "both";
+      if (["both", "ally", "enemy"].indexOf(saved) !== -1) sel.value = saved;
+      applyRwSideView();
+    }
     function toggleRwFilterCollapse() {
       rwFilterCollapsed = !rwFilterCollapsed;
       localStorage.setItem("razers_rw_filter_collapsed", String(rwFilterCollapsed));
       applyRwFilterCollapseState();
+      initRwSideView();
     }
     function applyRwFilterCollapseState() {
       const panel = document.getElementById("rwFilterPanel");
@@ -2728,8 +2781,10 @@
         termsSaveTimer = null;
       }
       const blank = blankTerms();
+      const hadTerms = (warTerms.terms && String(warTerms.terms).trim()) || Number(warTerms.scoreGoal) > 0;
       warTerms = blank;
       lastTermsJson = JSON.stringify(blank);
+      if (hadTerms) appendFlagAuditLog("terms_war_end_clear", 1, targetFid, [{ name: "Terms and score goal cleared because the war ended", id: 0, flags: [] }]);
       if (termsFactionNumeric() === targetFid) {
         renderTermsPanel();
       }
@@ -2753,11 +2808,27 @@
         });
       } catch (e) {}
     }
+    async function logTermsChange(prev, next, fid) {
+      const bits = [];
+      const prevTerms = String((prev && prev.terms) || "");
+      const nextTerms = String((next && next.terms) || "");
+      const prevGoal = Number((prev && prev.scoreGoal) || 0);
+      const nextGoal = Number((next && next.scoreGoal) || 0);
+      if (prevTerms && !nextTerms) bits.push("Cleared terms (was: " + prevTerms.slice(0, 80) + ")");
+      else if (prevTerms !== nextTerms) bits.push("Terms changed");
+      if (prevGoal && !nextGoal) bits.push("Cleared score goal (was: " + prevGoal + ")");
+      else if (prevGoal !== nextGoal) bits.push("Score goal " + prevGoal + " -> " + nextGoal);
+      if (prev && next && prev.termed !== next.termed) bits.push(next.termed ? "Marked TERMED" : "Marked not termed");
+      if (prev && next && prev.locked !== next.locked) bits.push(next.locked ? "Locked terms" : "Unlocked terms");
+      if (!bits.length) return;
+      await appendFlagAuditLog("terms_change", 1, fid, bits.map(b => ({ name: b, id: 0, flags: [] })));
+    }
     async function saveTerms() {
       if (!canMasterClear()) return;
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
+      const prev = (() => { try { return JSON.parse(lastTermsJson || "null"); } catch (e) { return null; } })();
       warTerms.by = currentUserName;
       warTerms.at = nowTctEpochSec();
       const payload = {
@@ -2770,6 +2841,7 @@
       };
       warTerms = payload;
       lastTermsJson = JSON.stringify(payload);
+      logTermsChange(prev, payload, fid);
       const body = {
         type: "med",
         by: payload.by,
@@ -4656,6 +4728,7 @@
       const allyCounts = renderRoster(cachedData.ally, allyBodyEl, true, fState);
       const enemyCounts = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
       updateRwFilterCount(allyCounts.shown, allyCounts.total, enemyCounts.shown, enemyCounts.total);
+      updateRwSideLabels();
     }
     setInterval(() => {
       updateClocks();
