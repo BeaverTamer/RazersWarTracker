@@ -348,8 +348,10 @@
     .timer-flight-approx { color: #ffffff; }
     .timer-hospital { color: #ef5350; }
     .flag-elapsed { display: block; font-size: 0.62rem; color: #999; line-height: 1.1; margin-top: 1px; font-family: monospace; white-space: nowrap; }
-    a.atk-btn { background: #7f1d1d; color: #e0e0e0; padding: 2px 7px; border-radius: 4px; text-decoration: none; font-size: 0.75rem; font-weight: 700; display: inline-block; line-height: 18px; }
-    a.atk-btn:hover { background: #b71c1c; color: #fff; }
+    a.atk-btn { background: linear-gradient(180deg, #9a2a2a, #6d1515); color: #fff; padding: 3px 10px; border-radius: 5px; text-decoration: none; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; line-height: 16px; border: 1px solid #b71c1c; letter-spacing: 0.02em; }
+    a.atk-btn:hover { background: linear-gradient(180deg, #c62828, #8e1b1b); color: #fff; }
+    a.atk-btn.atk-ready { background: linear-gradient(180deg, #2e7d32, #1b5e20); border-color: #66bb6a; }
+    a.atk-btn.atk-ready:hover { background: linear-gradient(180deg, #43a047, #2e7d32); }
     .log-view { display: none; background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 12px; }
     .log-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .log-header h2 { margin: 0; font-size: 1rem; }
@@ -3592,12 +3594,24 @@
     const allyTitleLinkEl = document.getElementById("allyTitleLink");
     const enemyTitleLinkEl = document.getElementById("enemyTitleLink");
 
+    const FACTION_LOGO_CACHE = "razers_faction_logos";
+    function readLogoCache() {
+      try { return JSON.parse(localStorage.getItem(FACTION_LOGO_CACHE) || "{}") || {}; } catch (e) { return {}; }
+    }
     function setFactionTabLogo(facId, tagImage) {
       if (!facId || !tagImage) return;
       const img = document.querySelector('button[data-id="' + facId + '"] img.tab-rz');
-      if (!img) return;
       const src = String(tagImage).indexOf("http") === 0 ? tagImage : "https://factiontags.torn.com/" + tagImage;
-      if (img.src !== src) img.src = src;
+      if (img && img.src !== src) img.src = src;
+      try {
+        const cache = readLogoCache();
+        cache[String(facId)] = src;
+        localStorage.setItem(FACTION_LOGO_CACHE, JSON.stringify(cache));
+      } catch (e) {}
+    }
+    function applyCachedFactionLogos() {
+      const cache = readLogoCache();
+      Object.keys(cache).forEach(id => setFactionTabLogo(id, cache[id]));
     }
     function setFactionTitle(linkEl, name, id, tagImage, shortTag) {
       setFactionTabLogo(id, tagImage);
@@ -3884,6 +3898,7 @@
       btn.dataset.id = fac.id;
       tabContainer.appendChild(btn);
     });
+    applyCachedFactionLogos();
     const bspTabBtn = document.createElement("button");
     bspTabBtn.innerHTML = BSP_ICO + "BSP";
     bspTabBtn.dataset.id = BSP_TAB_ID;
@@ -4229,6 +4244,7 @@
         await syncTermsFromRemote();
         if (!statusBarEl.textContent.startsWith("War ended") && !statusBarEl.textContent.startsWith("Terms sync") && !statusBarEl.textContent.startsWith("Reflag Alert:")) {
           statusBarEl.textContent = "Live • " + (currentRefreshInterval / 1000) + "s sync (3 calls) • Updated " + new Date().toLocaleTimeString();
+        refreshAllBspOpponentNames();
         }
       } catch (err) {
         statusBarEl.textContent = "Torn API Error: " + err.message;
@@ -4320,7 +4336,7 @@
     const FLAG_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13" stroke="#9e9e9e" stroke-width="1.6" stroke-linecap="round"/><path d="M3.6 2.2h8.2l-1.8 2.6 1.8 2.6H3.6z" fill="#bdbdbd"/></svg>';
     const MED_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="#fff" stroke="#111" stroke-width="1"/><rect x="6.6" y="3.4" width="2.8" height="9.2" fill="#e52521"/><rect x="3.4" y="6.6" width="9.2" height="2.8" fill="#e52521"/></svg>';
     const TARGET_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="#ff9800" stroke-width="1.4"/><circle cx="8" cy="8" r="2.4" fill="none" stroke="#ff9800" stroke-width="1.3"/><circle cx="8" cy="8" r="0.9" fill="#ff9800"/><path d="M8 1.2v2.2M8 12.6v2.2M1.2 8h2.2M12.6 8h2.2" stroke="#ff9800" stroke-width="1.2" stroke-linecap="round"/></svg>';
-    const PLANE_ICON = '<span class="status-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8.2l13-4.2-3.2 8.6-2.4-2.6-2.8 3.4.4-3.6z" fill="#64b5f6"/></svg></span>';
+    const PLANE_ICON = '<span class="status-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="#64b5f6" transform="rotate(-90 12 12)"/></svg></span>';
     const CHECK_ICON = '<span class="status-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.2l3.2 3.2L13 4.6" fill="none" stroke="#66bb6a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
     const GLOBE_ICON = '<span class="status-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="#eceff1" stroke-width="1.3"/><ellipse cx="8" cy="8" rx="2.4" ry="5.6" fill="none" stroke="#eceff1" stroke-width="1.1"/><path d="M2.6 8h10.8M3.4 5.2h9.2M3.4 10.8h9.2" stroke="#eceff1" stroke-width="1"/></svg></span>';
     const HOSP_ICON = '<span class="status-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="#fff" stroke="#111" stroke-width="1"/><rect x="6.6" y="3.4" width="2.8" height="9.2" fill="#e52521"/><rect x="3.4" y="6.6" width="9.2" height="2.8" fill="#e52521"/></svg></span>';
@@ -4603,7 +4619,7 @@
           atkLink.href = "https://www.torn.com/page.php?sid=attack&user2ID=" + m.id;
           atkLink.target = "_blank";
           atkLink.rel = "noopener noreferrer";
-          atkLink.textContent = "Attack";
+          atkLink.innerHTML = '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v2.4M8 12v2.4M1.6 8h2.4M12 8h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Attack';
           tdAction.appendChild(atkLink);
         }
         tr.appendChild(tdPlayer);
