@@ -673,7 +673,6 @@
           <thead>
             <tr>
               <th class="sortable-th" data-side="ally" data-col="player" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
-              <th class="sortable-th" data-side="ally" data-col="level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
               <th class="sortable-th sort-active" data-side="ally" data-col="status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="ally" data-col="timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
               <th class="sortable-th" data-side="ally" data-col="action" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
@@ -700,7 +699,6 @@
           <thead>
             <tr>
               <th class="sortable-th" data-side="enemy" data-col="player" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
-              <th class="sortable-th" data-side="enemy" data-col="level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
               <th class="sortable-th sort-active" data-side="enemy" data-col="status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="enemy" data-col="timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
               <th class="sortable-th" data-side="enemy" data-col="action" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
@@ -4444,7 +4442,7 @@
       applyMyFlagsFilterState(side);
       updateSortHeaders(side);
       if (!factionData || !factionData.members) {
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">No active opponent or data found.</td></tr>';
         return { shown: 0, total: 0 };
       }
       pruneInvalidFlags();
@@ -4513,7 +4511,7 @@
         const msg = myFlagsOnlyState[side]
           ? "No targets flagged by you or with an alarm on this faction."
           : "No matching players.";
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(msg) + '</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">' + escHtml(msg) + '</td></tr>';
         return { shown: 0, total: totalCount };
       }
       const frag = document.createDocumentFragment();
@@ -4670,8 +4668,6 @@
         }
 
         tdPlayer.appendChild(playerStack);
-        const tdLvl = document.createElement("td");
-        tdLvl.textContent = m.level;
         const tdStatus = document.createElement("td");
         const statusSpan = document.createElement("span");
         statusSpan.className = m.rawState;
@@ -4711,7 +4707,6 @@
           tdAction.appendChild(atkLink);
         }
         tr.appendChild(tdPlayer);
-        tr.appendChild(tdLvl);
         tr.appendChild(tdStatus);
         tr.appendChild(tdTimer);
         tr.appendChild(tdAction);
