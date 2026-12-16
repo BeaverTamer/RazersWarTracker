@@ -21,6 +21,11 @@
     a.payout-handoff-btn:hover { background: #244d39; color: #fff; }
     input { padding: 7px 9px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #fff; width: 140px; max-width: 100%; font-size: 0.82rem; min-width: 0; }
     .key-group > input#apiKey { flex: 0 1 112px; min-width: 88px; max-width: 130px; }
+    .key-field { position: relative; display: inline-flex; align-items: center; }
+    .key-field input { padding-right: 28px; }
+    .key-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #888; cursor: pointer; padding: 2px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
+    .key-eye:hover { color: #fff; }
+    .key-eye svg { width: 15px; height: 15px; display: block; }
     .find-box { flex: 0 1 130px; width: 130px; min-width: 85px; max-width: 150px; }
     select { padding: 7px 8px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #ccc; font-size: 0.8rem; cursor: pointer; font-weight: 600; max-width: 100%; min-width: 0; flex: 0 0 auto; width: auto; }
     select:hover { background: #2c2c2c; color: #fff; }
@@ -426,14 +431,17 @@
     <div class="tabs" id="factionTabs"></div>
     <div class="key-group">
       <a class="nav-link-btn payout-handoff-btn" id="payoutHandoffBtn" href="https://beavertamer.github.io/RazerHub/" target="_blank" rel="noopener noreferrer" title="Open Razers Hub">Razers Hub</a>
-      <input type="password" id="apiKey" autocomplete="on" placeholder="Public Key" title="Public Torn API key used only in your browser for loading faction data. Not stored." />
-      <button class="toggle-btn" id="toggleKeyBtn" onclick="toggleKeyVisibility()">Show</button>
+      <span class="key-field">
+        <input type="password" id="apiKey" autocomplete="on" placeholder="Public Key" title="Public Torn API key used only in your browser for loading faction data. Not stored." />
+        <button type="button" class="key-eye" id="toggleKeyBtn" onclick="toggleKeyVisibility()" title="Show / hide" aria-label="Show or hide key"><svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg></button>
+      </span>
       <span class="flight-key-inline" title="Optional. Stores an encrypted LIMITED Access key so the alliance sees your exact landing time. The public key is never stored.">
-        <input type="password" id="flightKeyInput" autocomplete="off" placeholder="LIMITED Access Key - Exact Flights" title="Optional LIMITED Access key (basic, travel, profile). Encrypted on the server. Click Save to see the full terms." />
-        <button type="button" class="toggle-btn" id="flightKeyShowBtn" onclick="toggleFlightKeyVisibility()">Show</button>
+        <span class="key-field">
+          <input type="password" id="flightKeyInput" autocomplete="off" placeholder="LIMITED Access Key - Exact Flights" title="Optional LIMITED Access key (basic, travel, profile). Encrypted on the server. Click Save to see the full terms." />
+          <button type="button" class="key-eye" id="flightKeyShowBtn" onclick="toggleFlightKeyVisibility()" title="Show / hide" aria-label="Show or hide key"><svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg></button>
+        </span>
         <button type="button" class="load-btn" id="saveFlightKeyBtn" onclick="saveFlightKey()">Save</button>
         <button type="button" class="clear-flags-btn" id="revokeFlightKeyBtn" onclick="revokeFlightKey()">Revoke</button>
-        <span class="flight-key-status" id="flightKeyStatus">Not saved</span>
       </span>
       <select id="refreshIntervalSelect" onchange="updateRefreshInterval()" title="Refresh interval">
         <option value="15000">15s (12/min)</option>
@@ -441,7 +449,6 @@
         <option value="60000">1m (3/min)</option>
         <option value="300000">5m (0.6/min)</option>
       </select>
-      <button class="load-btn" onclick="manualLoad()">Load</button>
     </div>
   </div>
   <div class="sub-bar">
@@ -450,6 +457,7 @@
       <span class="clock-badge" id="clockBadge">Local: --:--:-- | TCT: --:--:--</span>
       <span class="loc-badge" id="myLocBadge">Your Location: --</span>
     </div>
+    <span class="flight-key-status" id="flightKeyStatus">Not saved</span>
   </div>
 
   <div class="reflag-alert" id="reflagAlert" role="alert">
@@ -3667,6 +3675,7 @@
       currentRefreshInterval = Number(intervalSelect.value);
       localStorage.setItem("razers_refresh_ms", currentRefreshInterval);
       setupApiInterval();
+      manualLoad();
     }
     let flagsIntervalId = null;
     let lastFlagsJson = "";
@@ -3800,16 +3809,13 @@
       return match ? decodeURIComponent(match[1]) : "";
     }
     function toggleKeyVisibility() {
-      const btn = document.getElementById("toggleKeyBtn");
-      if (keyInput.type === "password") { keyInput.type = "text"; btn.textContent = "Hide"; }
-      else { keyInput.type = "password"; btn.textContent = "Show"; }
+      keyInput.type = keyInput.type === "password" ? "text" : "password";
     }
     const TORN_PROXY_URL = "https://tornproxy.thebeavertamer.workers.dev";
     function toggleFlightKeyVisibility() {
       const input = document.getElementById("flightKeyInput");
-      const btn = document.getElementById("flightKeyShowBtn");
-      if (input.type === "password") { input.type = "text"; btn.textContent = "Hide"; }
-      else { input.type = "password"; btn.textContent = "Show"; }
+      if (!input) return;
+      input.type = input.type === "password" ? "text" : "password";
     }
     async function saveFlightKey() {
       if (!currentUserId) {
