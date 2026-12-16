@@ -95,6 +95,11 @@
     }
     .rw-filter-title-btn:hover { color: #90caf9; }
     .rw-filter-count { font-family: monospace; font-size: 0.74rem; color: #90caf9; font-weight: 700; }
+    .rw-side-toggle select { height: 26px; padding: 2px 8px; font-size: 0.74rem; }
+    .board.side-ally { grid-template-columns: 1fr; }
+    .board.side-enemy { grid-template-columns: 1fr; }
+    .board.side-ally #enemyPanel { display: none; }
+    .board.side-enemy #allyPanel { display: none; }
     .rw-filter-body { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
     .rw-filter-panel.collapsed .rw-filter-body { display: none; }
     .rw-preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -485,6 +490,13 @@
         <span id="rwFilterArrow">▸</span>
         <span>Ranked War Filter</span>
       </button>
+      <span class="rw-side-toggle">
+        <select id="rwSideView" onchange="onRwSideViewChange()" title="Show both factions or just one">
+          <option value="both">Both</option>
+          <option value="ally">Just Us</option>
+          <option value="enemy">Just Opponent</option>
+        </select>
+      </span>
       <span class="rw-filter-count" id="rwFilterCount">Showing 0 of 0 players</span>
     </div>
     <div class="rw-filter-body" id="rwFilterBody">
@@ -1216,10 +1228,28 @@
     /* =========================================================================
        RANKED WAR FILTER & SAVED PRESETS
        ========================================================================= */
+    function applyRwSideView() {
+      const sel = document.getElementById("rwSideView");
+      const board = document.getElementById("swipeBoard");
+      if (!sel || !board) return;
+      const mode = sel.value || "both";
+      board.classList.toggle("side-ally", mode === "ally");
+      board.classList.toggle("side-enemy", mode === "enemy");
+      try { sessionStorage.setItem("razers_side_view", mode); } catch (e) {}
+    }
+    function onRwSideViewChange() { applyRwSideView(); }
+    function initRwSideView() {
+      const sel = document.getElementById("rwSideView");
+      if (!sel) return;
+      const saved = sessionStorage.getItem("razers_side_view") || "both";
+      if (["both", "ally", "enemy"].indexOf(saved) !== -1) sel.value = saved;
+      applyRwSideView();
+    }
     function toggleRwFilterCollapse() {
       rwFilterCollapsed = !rwFilterCollapsed;
       localStorage.setItem("razers_rw_filter_collapsed", String(rwFilterCollapsed));
       applyRwFilterCollapseState();
+      initRwSideView();
     }
     function applyRwFilterCollapseState() {
       const panel = document.getElementById("rwFilterPanel");
