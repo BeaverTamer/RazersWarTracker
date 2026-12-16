@@ -95,11 +95,9 @@
     }
     .rw-filter-title-btn:hover { color: #90caf9; }
     .rw-filter-count { font-family: monospace; font-size: 0.74rem; color: #90caf9; font-weight: 700; }
-    .rw-side-toggle select { height: 26px; padding: 2px 8px; font-size: 0.74rem; }
-    .board.side-ally { grid-template-columns: 1fr; }
-    .board.side-enemy { grid-template-columns: 1fr; }
     .board.side-ally #enemyPanel { display: none; }
     .board.side-enemy #allyPanel { display: none; }
+    .board.side-enemy #enemyPanel { grid-column: 1; }
     .rw-filter-body { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
     .rw-filter-panel.collapsed .rw-filter-body { display: none; }
     .rw-preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -490,13 +488,6 @@
         <span id="rwFilterArrow">▸</span>
         <span>Ranked War Filter</span>
       </button>
-      <span class="rw-side-toggle">
-        <select id="rwSideView" onchange="onRwSideViewChange()" title="Show both factions or just one">
-          <option value="both">Both</option>
-          <option value="ally">Just Us</option>
-          <option value="enemy">Just Opponent</option>
-        </select>
-      </span>
       <span class="rw-filter-count" id="rwFilterCount">Showing 0 of 0 players</span>
     </div>
     <div class="rw-filter-body" id="rwFilterBody">
@@ -509,7 +500,17 @@
         <button type="button" class="rw-add-preset-btn" onclick="addRwPreset()">+ Add preset</button>
         <button type="button" class="clear-flags-btn" onclick="resetRwFilters()">Reset filters</button>
       </div>
-      <div class="rw-filter-group">
+            <div class="rw-filter-group">
+        <span class="rw-filter-label">Faction Display</span>
+        <div class="rw-chip-row">
+          <select id="rwSideView" onchange="onRwSideViewChange()" title="Show both factions or just one">
+            <option value="both">Both</option>
+            <option value="ally">Razers</option>
+            <option value="enemy">Opponent</option>
+          </select>
+        </div>
+      </div>
+<div class="rw-filter-group">
         <span class="rw-filter-label">Quick &amp; Activity</span>
         <div class="rw-chip-row" id="rwActivityChips">
           <label class="rw-chip pinned-chip" id="rwPinnedChipLabel"><input type="checkbox" id="rwPinnedOnlyCheck" onchange="onRwFilterChange()" />Pinned</label>
@@ -573,7 +574,10 @@
             <button type="button" class="clear-flags-btn rw-ff-clear-btn" onclick="clearRwFfRange()" title="Clear FF range">✕</button>
           </div>
         </div>
-        <div class="rw-filter-group">
+              
+      
+      
+<div class="rw-filter-group">
           <span class="rw-filter-label">BSP &amp; FF Pull (cached until war end or re-pull)</span>
           <div class="rw-scouter-pull-box">
             <input type="password" id="rwPullKeyInput" autocomplete="off" placeholder="Limited Torn Key" />
@@ -1228,6 +1232,16 @@
     /* =========================================================================
        RANKED WAR FILTER & SAVED PRESETS
        ========================================================================= */
+    function updateRwSideLabels() {
+      const sel = document.getElementById("rwSideView");
+      if (!sel) return;
+      const allyName = (cachedData.ally && cachedData.ally.name) || "Us";
+      const enemyName = (cachedData.enemy && cachedData.enemy.name) || "Opponent";
+      const allyOpt = sel.querySelector('option[value="ally"]');
+      const enemyOpt = sel.querySelector('option[value="enemy"]');
+      if (allyOpt) allyOpt.textContent = allyName;
+      if (enemyOpt) enemyOpt.textContent = enemyName;
+    }
     function applyRwSideView() {
       const sel = document.getElementById("rwSideView");
       const board = document.getElementById("swipeBoard");
@@ -1235,6 +1249,7 @@
       const mode = sel.value || "both";
       board.classList.toggle("side-ally", mode === "ally");
       board.classList.toggle("side-enemy", mode === "enemy");
+      updateRwSideLabels();
       try { sessionStorage.setItem("razers_side_view", mode); } catch (e) {}
     }
     function onRwSideViewChange() { applyRwSideView(); }
@@ -4686,6 +4701,7 @@
       const allyCounts = renderRoster(cachedData.ally, allyBodyEl, true, fState);
       const enemyCounts = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
       updateRwFilterCount(allyCounts.shown, allyCounts.total, enemyCounts.shown, enemyCounts.total);
+      updateRwSideLabels();
     }
     setInterval(() => {
       updateClocks();
