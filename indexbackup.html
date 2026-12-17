@@ -12,7 +12,7 @@
     .top-bar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 8px; width: 100%; min-width: 0; }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; min-width: 0; }
     .key-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; width: 100%; min-width: 0; justify-content: flex-start; }
-    button, a.nav-link-btn { padding: 7px 10px; border: 1px solid #333; border-radius: 5px; background: #1e1e1e; color: #ccc; cursor: pointer; font-weight: 600; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    button, a.nav-link-btn { -webkit-tap-highlight-color: transparent; padding: 7px 10px; border: 1px solid #333; border-radius: 5px; background: #1e1e1e; color: #ccc; cursor: pointer; font-weight: 600; font-size: 0.82rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     button:hover, a.nav-link-btn:hover { background: #2c2c2c; color: #fff; }
     button.active { background: #2e7d32; color: #fff; border-color: #4caf50; }
     button.load-btn { background: #1565c0; color: #fff; border-color: #1976d2; }
@@ -21,6 +21,11 @@
     a.payout-handoff-btn:hover { background: #244d39; color: #fff; }
     input { padding: 7px 9px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #fff; width: 140px; max-width: 100%; font-size: 0.82rem; min-width: 0; }
     .key-group > input#apiKey { flex: 0 1 112px; min-width: 88px; max-width: 130px; }
+    .key-field { position: relative; display: inline-flex; align-items: center; }
+    .key-field input { padding-right: 28px; }
+    .key-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #888; cursor: pointer; padding: 2px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
+    .key-eye:hover { color: #fff; }
+    .key-eye svg { width: 15px; height: 15px; display: block; }
     .find-box { flex: 0 1 130px; width: 130px; min-width: 85px; max-width: 150px; }
     select { padding: 7px 8px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #ccc; font-size: 0.8rem; cursor: pointer; font-weight: 600; max-width: 100%; min-width: 0; flex: 0 0 auto; width: auto; }
     select:hover { background: #2c2c2c; color: #fff; }
@@ -39,6 +44,7 @@
     .reflag-alert.show { display: flex; }
     .reflag-dismiss { background: rgba(255, 167, 38, 0.22); border: 1px solid #ffa726; color: #fff; padding: 2px 7px; font-size: 0.74rem; border-radius: 4px; }
     .war-banner { display: none; background: #1a1a1a; border: 1px solid #303030; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
+    @media (min-width: 851px) { .war-banner.side-half { width: calc(50% - 6px); } }
     .war-scores-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 700; margin-bottom: 6px; flex-wrap: wrap; }
     .war-team-ally { color: #81c784; }
     .war-team-enemy { color: #e57373; }
@@ -70,26 +76,33 @@
     .terms-panel.collapsed { padding-top: 6px; padding-bottom: 6px; }
 
     /* Ranked War Filter + Saved Presets */
-    .rw-filter-panel { background: #181c22; border: 1px solid #2b384b; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; width: 100%; min-width: 0; }
-    .rw-filter-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .rw-filter-panel { background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; width: 100%; min-width: 0; }
+    .rw-filter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .rw-filter-title { font-size: 0.92rem; font-weight: 700; color: #e0e0e0; }
+    .rw-filter-count { margin-left: auto; }
     .rw-filter-title-btn {
       background: none;
       border: none;
-      color: #e3f2fd;
+      color: #e0e0e0;
       font-size: 0.84rem;
-      font-weight: 600;
+      font-weight: 700;
+      font-family: inherit;
       padding: 2px 4px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      -webkit-tap-highlight-color: transparent;
     }
 
     #rwFilterArrow {
       font-weight: 600;
     }
-    .rw-filter-title-btn:hover { color: #90caf9; }
-    .rw-filter-count { font-family: monospace; font-size: 0.74rem; color: #90caf9; font-weight: 700; }
+    .rw-filter-title-btn:hover, .rw-filter-title-btn:focus, .rw-filter-title-btn:active { color: #fff; outline: none; }
+    .rw-filter-count { font-family: monospace; font-size: 0.74rem; color: #aaa; font-weight: 700; }
+    .board.side-ally #enemyPanel { display: none; }
+    .board.side-enemy #allyPanel { display: none; }
+    .board.side-enemy #enemyPanel { grid-column: 1; }
     .rw-filter-body { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
     .rw-filter-panel.collapsed .rw-filter-body { display: none; }
     .rw-preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -114,9 +127,9 @@
     .rw-preset-row .clear-flags-btn { height: 28px; padding: 4px 8px; font-size: 0.76rem; }
     .rw-filter-row-mid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; width: 100%; }
     .rw-filter-group { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 0 0 auto; }
-    .rw-filter-label { font-size: 0.7rem; font-weight: 700; color: #90a4ae; line-height: 1.1; }
+    .rw-filter-label { font-size: 0.7rem; font-weight: 700; color: #999; line-height: 1.1; }
     .rw-chip-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .rw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; border: 1px solid #2e3a4a; background: #13161b; color: #cfd8dc; font-size: 0.74rem; font-weight: 600; cursor: pointer; user-select: none; height: 28px; }
+    .rw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; border: 1px solid #333; background: #1e1e1e; color: #cfcfcf; font-size: 0.74rem; font-weight: 600; cursor: pointer; user-select: none; height: 28px; }
     .rw-chip input[type="checkbox"] { width: auto; margin: 0; cursor: pointer; accent-color: #1e88e5; }
     .rw-chip.checked { background: rgba(21, 101, 192, 0.28); border-color: #42a5f5; color: #fff; }
     .rw-chip.pinned-chip.checked { background: rgba(245, 158, 11, 0.25); border-color: #fbbf24; color: #fef3c7; }
@@ -130,7 +143,7 @@
     .rw-scouter-pull-box { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
     .rw-scouter-pull-box input { width: 145px; height: 28px; padding: 3px 7px; font-size: 0.75rem; }
     .rw-scouter-pull-box button { height: 28px; padding: 3px 9px; font-size: 0.75rem; }
-    .rw-scouter-status { font-size: 0.7rem; color: #90a4ae; font-family: monospace; }
+    .rw-scouter-status { font-size: 0.7rem; color: #999; font-family: monospace; }
     input.rw-name-input {
       display: block;
       flex: 0 0 175px;
@@ -145,6 +158,7 @@
       font-size: 0.76rem;
       box-sizing: border-box;
     }
+    #rwSideView { height: 28px; padding: 3px 8px; font-size: 0.76rem; }
     select.rw-side-select {
       display: block;
       flex: 0 0 auto;
@@ -154,21 +168,21 @@
       padding: 3px 8px;
       font-size: 0.76rem;
     }
-    .rw-filter-hint { font-size: 0.7rem; color: #8fa1b3; line-height: 1.3; }
+    .rw-filter-hint { font-size: 0.7rem; color: #888; line-height: 1.3; }
 
     /* Negotiation Profile Card (collapsed by default) */
-    .nego-card { display: none; background: #181c22; border: 1px solid #2b384b; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
+    .nego-card { display: none; background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
     .nego-card.visible { display: block; }
     .nego-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
     .nego-card:not(.collapsed) .nego-header { margin-bottom: 8px; }
     .nego-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .nego-title { margin: 0; font-size: 0.88rem; font-weight: 800; color: #e3f2fd; }
-    .nego-btn { padding: 3px 9px; font-size: 0.74rem; border-radius: 4px; background: #223044; border: 1px solid #385070; color: #bbdefb; }
-    .nego-btn:hover { background: #2c405c; color: #fff; }
+    .nego-title { margin: 0; font-size: 0.88rem; font-weight: 700; color: #e0e0e0; font-family: inherit; }
+    .nego-btn { padding: 3px 9px; font-size: 0.74rem; border-radius: 4px; background: #252525; border: 1px solid #383838; color: #ccc; }
+    .nego-btn:hover { background: #333; color: #fff; }
     .nego-card.collapsed .nego-body,
     .nego-card.collapsed .nego-ffs-box,
     .nego-card.collapsed #negoBody { display: none !important; }
-    .nego-ffs-box { background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 8px 10px; }
+    .nego-ffs-box { background: #141414; border: 1px solid #2a2a2a; border-radius: 5px; padding: 8px 10px; }
     .nego-ffs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .nego-ffs-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .nego-ffs-controls input { width: 165px; padding: 4px 8px; font-size: 0.76rem; }
@@ -179,8 +193,8 @@
     .nego-metrics-stack,
     .nego-stat-list,
     .nego-tier-summary {
-      background: #181c22;
-      border: 1px solid #262d38;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
       border-radius: 4px;
       padding: 6px 8px;
       font-family: monospace;
@@ -201,7 +215,7 @@
       line-height: 1.25;
     }
     .nego-mini-lbl,
-    .nego-tier-lbl { color: #90a4ae; font-size: 0.69rem; text-transform: uppercase; }
+    .nego-tier-lbl { color: #999; font-size: 0.69rem; text-transform: uppercase; }
     .nego-mini-val,
     .nego-tier-val { color: #eceff1; font-weight: 700; white-space: nowrap; }
     .nego-stat-est { color: #ef5350; font-weight: 700; white-space: nowrap; }
@@ -245,34 +259,45 @@
     .faction-tag { height: 22px; width: auto; max-width: 88px; object-fit: contain; display: block; }
     .faction-short-tag { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
     .master-alarm-btn, .clear-flags-btn, .med-scan-btn, .my-flags-btn {
-      background: #252525;
-      border: 1px solid #383838;
-      color: #aaa;
+      background: #1a1d22;
+      border: 1px solid #2e3642;
+      color: #d7dde3;
+      gap: 5px;
       cursor: pointer;
-      padding: 2px 6px;
-      font-size: 0.75rem;
-      border-radius: 4px;
-      height: 22px;
+      padding: 3px 9px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      border-radius: 6px;
+      height: 24px;
       line-height: 16px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
       flex-shrink: 0;
+      letter-spacing: 0.01em;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
-    .master-alarm-btn:hover, .clear-flags-btn:hover, .med-scan-btn:hover, .my-flags-btn:hover { background: #333; color: #fff; }
-    .my-flags-btn.filter-active { background: rgba(144, 202, 249, 0.2); color: #90caf9; border-color: #64b5f6; }
-    .med-scan-btn.scanning { border-color: #ef5350; color: #fff; background: rgba(239, 83, 80, 0.22); }
+    .master-alarm-btn { color: #ffe082; border-color: #5d4a1f; background: #241e12; }
+    .master-alarm-btn:hover { background: #3a3018; color: #fff8e1; }
+    .my-flags-btn { color: #bbdefb; border-color: #1e3a5f; background: #121a24; }
+    .my-flags-btn:hover { background: #1c2c40; color: #fff; }
+    .clear-flags-btn { color: #ffcdd2; border-color: #5c2428; background: #241416; }
+    .clear-flags-btn:hover { background: #3a1c20; color: #fff; }
+    .med-scan-btn { color: #ffcdd2; border-color: #5c2428; background: #241416; padding: 3px 7px; }
+    .med-scan-btn:hover { background: #3a1c20; }
+    .my-flags-btn.filter-active { background: rgba(33, 150, 243, 0.28); color: #e3f2fd; border-color: #42a5f5; }
+    .med-scan-btn.scanning { border-color: #ef5350; color: #fff; background: rgba(239, 83, 80, 0.28); }
     .med-scan-icon { width: 15px; height: 15px; display: block; flex-shrink: 0; }
-    .master-alarm-btn.alarm-active { background: rgba(253, 216, 53, 0.2); color: #fdd835; border-color: #fdd835; }
-    .clear-flags-btn { margin-left: 2px; }
+    .master-alarm-btn.alarm-active { background: rgba(253, 216, 53, 0.28); color: #fff8e1; border-color: #fdd835; }
+    .clear-flags-btn { margin-left: 0; }
     .collapse-btn { background: #252525; color: #aaa; border: 1px solid #383838; padding: 2px 8px; font-size: 0.75rem; border-radius: 4px; cursor: pointer; flex-shrink: 0; }
     .collapse-btn:hover { background: #333; color: #fff; }
     .panel.collapsed table, .panel.collapsed .chain-badge { display: none; }
     .panel.collapsed { padding-bottom: 6px; border-style: dashed; }
-    .chain-badge { align-self: flex-start; width: fit-content; font-size: 0.78rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: #252525; color: #aaa; border: 1px solid #383838; white-space: nowrap; font-family: monospace; flex-shrink: 0; }
-    .chain-active { background: rgba(46, 125, 50, 0.25); color: #81c784; border-color: #4caf50; }
-    .chain-cooldown { background: #b3e5fc; color: #01579b; border-color: #4fc3f7; box-shadow: 0 0 6px rgba(179, 229, 252, 0.4); }
+    .chain-badge { align-self: flex-start; width: fit-content; font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 6px; background: #1a1d22; color: #b0bec5; border: 1px solid #2e3642; white-space: nowrap; font-family: monospace; flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; letter-spacing: 0.02em; }
+    .chain-active { background: rgba(46, 125, 50, 0.28); color: #c8e6c9; border-color: #66bb6a; }
+    .chain-cooldown { background: rgba(2, 136, 209, 0.2); color: #e1f5fe; border-color: #4fc3f7; box-shadow: 0 0 8px rgba(79, 195, 247, 0.25); }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th { text-align: left; color: #888; font-weight: 600; padding: 4px 4px; border-bottom: 1px solid #2a2a2a; white-space: nowrap; }
     th.sortable-th { cursor: pointer; user-select: none; transition: color 0.15s; }
@@ -287,7 +312,7 @@
     tbody tr.row-pinned { background-color: #262112 !important; border-left: 3px solid #fbbf24; }
     tbody tr.row-flagged-med { background-color: #291719 !important; border-left: 3px solid #e57373; }
     tbody tr.row-flagged-on_it { background-color: #232528 !important; border-left: 3px solid #9e9e9e; }
-    td { padding: 2px 4px; line-height: 1.25; white-space: nowrap; vertical-align: middle; }
+    td { padding: 2px 4px; line-height: 1.25; white-space: nowrap; vertical-align: middle; border-bottom: 1px solid #333; }
     .player-stack { display: flex; flex-direction: column; justify-content: center; }
     .player-cell { display: flex; align-items: center; gap: 4px; max-width: 215px; line-height: 26px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -302,7 +327,15 @@
     .alarm-btn { background: none; border: none; cursor: pointer; padding: 0; font-size: 0.75rem; opacity: 0.3; transition: opacity 0.2s; flex-shrink: 0; }
     .alarm-btn:hover { opacity: 0.7; }
     .alarm-btn.alarm-active { opacity: 1; filter: drop-shadow(0 0 3px rgba(253, 216, 53, 0.6)); }
-    .flag-btn { background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 0.78rem; font-weight: 700; line-height: 1; color: #777; opacity: 0.35; transition: opacity 0.15s, color 0.15s; flex-shrink: 0; }
+    .tab-rz { width: 18px; height: 18px; margin-right: 5px; object-fit: contain; vertical-align: middle; border-radius: 2px; }
+    .tab-rz:not([src]), .tab-rz[src=""] { display: none; }
+    .tab-ico { display: inline-flex; align-items: center; margin-right: 5px; vertical-align: middle; }
+    .tab-ico svg { width: 14px; height: 14px; display: block; }
+    button[data-id] { display: inline-flex; align-items: center; }
+    .status-ico { display: inline-flex; align-items: center; margin-right: 4px; vertical-align: -2px; }
+    .status-ico svg { width: 13px; height: 13px; display: block; }
+    .flag-btn { background: none; border: none; cursor: pointer; padding: 0 2px; font-size: 0.78rem; font-weight: 700; line-height: 1; color: #777; opacity: 0.55; transition: opacity 0.15s, color 0.15s; flex-shrink: 0; display: inline-flex; align-items: center; }
+    .flag-btn svg { width: 14px; height: 14px; display: block; }
     .flag-btn:hover { opacity: 0.85; color: #ddd; }
     .flag-btn.flag-med { opacity: 1; color: #ef9a9a; }
     .flag-btn.flag-on_it { opacity: 1; color: #bdbdbd; }
@@ -319,7 +352,8 @@
     .flag-subline.flag-med { color: #ffcdd2; }
     .flag-subline.flag-on_it { color: #cfd8dc; }
     .flag-arrow { color: #888; font-weight: 700; flex-shrink: 0; }
-    .flag-call-label { font-weight: 700; flex-shrink: 0; }
+    .flag-call-label { font-weight: 700; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; }
+    .flag-call-label svg, .flag-by svg { width: 12px; height: 12px; display: inline-block; vertical-align: -1px; }
     .flag-subline.flag-med .flag-call-label { color: #ef9a9a; }
     .flag-subline.flag-on_it .flag-call-label { color: #e0e0e0; }
     .flag-by { color: #a5a5a5; overflow: hidden; text-overflow: ellipsis; }
@@ -338,8 +372,11 @@
     .timer-flight-approx { color: #ffffff; }
     .timer-hospital { color: #ef5350; }
     .flag-elapsed { display: block; font-size: 0.62rem; color: #999; line-height: 1.1; margin-top: 1px; font-family: monospace; white-space: nowrap; }
-    a.atk-btn { background: #7f1d1d; color: #e0e0e0; padding: 2px 7px; border-radius: 4px; text-decoration: none; font-size: 0.75rem; font-weight: 700; display: inline-block; line-height: 18px; }
-    a.atk-btn:hover { background: #b71c1c; color: #fff; }
+    a.atk-btn { background: linear-gradient(180deg, #9a2a2a, #6d1515); color: #fff; padding: 0 10px; height: 22px; border-radius: 5px; text-decoration: none; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 1; border: 1px solid #b71c1c; letter-spacing: 0.02em; }
+    a.atk-btn svg { display: block; flex-shrink: 0; }
+    a.atk-btn:hover { background: linear-gradient(180deg, #c62828, #8e1b1b); color: #fff; }
+    a.atk-btn.atk-ready { background: linear-gradient(180deg, #2e7d32, #1b5e20); border-color: #66bb6a; }
+    a.atk-btn.atk-ready:hover { background: linear-gradient(180deg, #43a047, #2e7d32); }
     .log-view { display: none; background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 12px; }
     .log-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .log-header h2 { margin: 0; font-size: 1rem; }
@@ -404,14 +441,17 @@
     <div class="tabs" id="factionTabs"></div>
     <div class="key-group">
       <a class="nav-link-btn payout-handoff-btn" id="payoutHandoffBtn" href="https://beavertamer.github.io/RazerHub/" target="_blank" rel="noopener noreferrer" title="Open Razers Hub">Razers Hub</a>
-      <input type="password" id="apiKey" autocomplete="on" placeholder="Public Key" title="Public Torn API key used only in your browser for loading faction data. Not stored." />
-      <button class="toggle-btn" id="toggleKeyBtn" onclick="toggleKeyVisibility()">Show</button>
+      <span class="key-field">
+        <input type="password" id="apiKey" autocomplete="on" placeholder="Public Key" title="Public Torn API key used only in your browser for loading faction data. Not stored." />
+        <button type="button" class="key-eye" id="toggleKeyBtn" onclick="toggleKeyVisibility()" title="Show / hide" aria-label="Show or hide key"><svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg></button>
+      </span>
       <span class="flight-key-inline" title="Optional. Stores an encrypted LIMITED Access key so the alliance sees your exact landing time. The public key is never stored.">
-        <input type="password" id="flightKeyInput" autocomplete="off" placeholder="LIMITED Access Key - Exact Flights" title="Optional LIMITED Access key (basic, travel, profile). Encrypted on the server. Click Save to see the full terms." />
-        <button type="button" class="toggle-btn" id="flightKeyShowBtn" onclick="toggleFlightKeyVisibility()">Show</button>
+        <span class="key-field">
+          <input type="password" id="flightKeyInput" autocomplete="off" placeholder="LIMITED Access Key - Exact Flights" title="Optional LIMITED Access key (basic, travel, profile). Encrypted on the server. Click Save to see the full terms." />
+          <button type="button" class="key-eye" id="flightKeyShowBtn" onclick="toggleFlightKeyVisibility()" title="Show / hide" aria-label="Show or hide key"><svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg></button>
+        </span>
         <button type="button" class="load-btn" id="saveFlightKeyBtn" onclick="saveFlightKey()">Save</button>
         <button type="button" class="clear-flags-btn" id="revokeFlightKeyBtn" onclick="revokeFlightKey()">Revoke</button>
-        <span class="flight-key-status" id="flightKeyStatus">Not saved</span>
       </span>
       <select id="refreshIntervalSelect" onchange="updateRefreshInterval()" title="Refresh interval">
         <option value="15000">15s (12/min)</option>
@@ -419,7 +459,6 @@
         <option value="60000">1m (3/min)</option>
         <option value="300000">5m (0.6/min)</option>
       </select>
-      <button class="load-btn" onclick="manualLoad()">Load</button>
     </div>
   </div>
   <div class="sub-bar">
@@ -428,6 +467,7 @@
       <span class="clock-badge" id="clockBadge">Local: --:--:-- | TCT: --:--:--</span>
       <span class="loc-badge" id="myLocBadge">Your Location: --</span>
     </div>
+    <span class="flight-key-status" id="flightKeyStatus">Not saved</span>
   </div>
 
   <div class="reflag-alert" id="reflagAlert" role="alert">
@@ -436,7 +476,7 @@
   </div>
   <div class="terms-panel" id="termsPanel">
     <div class="terms-head">
-      <button type="button" id="termsCollapseBtn" class="terms-collapse-btn" onclick="toggleTermsCollapse()" title="Toggle terms details">[-]</button>
+      <button type="button" id="termsCollapseBtn" class="collapse-btn" onclick="toggleTermsCollapse()" title="Toggle terms details">[-]</button>
       <button type="button" id="termedToggle" class="termed-pill" onclick="toggleTermed()" disabled>Not Termed</button>
       <button type="button" id="termsLockBtn" class="clear-flags-btn terms-detail-only" style="display:none" onclick="toggleTermsLock()">Unlock</button>
       <label class="terms-goal-inline terms-detail-only">Score goal
@@ -451,10 +491,8 @@
   <!-- Ranked War Filter & Saved Presets -->
   <div class="rw-filter-panel collapsed" id="rwFilterPanel">
     <div class="rw-filter-head">
-      <button type="button" class="rw-filter-title-btn" id="rwFilterToggleBtn" onclick="toggleRwFilterCollapse()">
-        <span id="rwFilterArrow">▸</span>
-        <span>Ranked War Filter</span>
-      </button>
+      <button type="button" class="collapse-btn" id="rwFilterToggleBtn" onclick="toggleRwFilterCollapse()" title="Toggle filter"><span id="rwFilterArrow">[+]</span></button>
+      <span class="rw-filter-title">Ranked War Filter</span>
       <span class="rw-filter-count" id="rwFilterCount">Showing 0 of 0 players</span>
     </div>
     <div class="rw-filter-body" id="rwFilterBody">
@@ -467,7 +505,17 @@
         <button type="button" class="rw-add-preset-btn" onclick="addRwPreset()">+ Add preset</button>
         <button type="button" class="clear-flags-btn" onclick="resetRwFilters()">Reset filters</button>
       </div>
-      <div class="rw-filter-group">
+            <div class="rw-filter-group">
+        <span class="rw-filter-label">Faction Display</span>
+        <div class="rw-chip-row">
+          <select id="rwSideView" onchange="onRwSideViewChange()" title="Show both factions or just one">
+            <option value="both">Both</option>
+            <option value="ally">Razers</option>
+            <option value="enemy">Opponent</option>
+          </select>
+        </div>
+      </div>
+<div class="rw-filter-group">
         <span class="rw-filter-label">Quick &amp; Activity</span>
         <div class="rw-chip-row" id="rwActivityChips">
           <label class="rw-chip pinned-chip" id="rwPinnedChipLabel"><input type="checkbox" id="rwPinnedOnlyCheck" onchange="onRwFilterChange()" />Pinned</label>
@@ -531,7 +579,10 @@
             <button type="button" class="clear-flags-btn rw-ff-clear-btn" onclick="clearRwFfRange()" title="Clear FF range">✕</button>
           </div>
         </div>
-        <div class="rw-filter-group">
+              
+      
+      
+<div class="rw-filter-group">
           <span class="rw-filter-label">BSP &amp; FF Pull (cached until war end or re-pull)</span>
           <div class="rw-scouter-pull-box">
             <input type="password" id="rwPullKeyInput" autocomplete="off" placeholder="Limited Torn Key" />
@@ -549,7 +600,7 @@
   <div class="nego-card collapsed" id="negoCard">
     <div class="nego-header">
       <div class="nego-title-group">
-        <button type="button" class="nego-btn" id="negoCollapseBtn" onclick="toggleNegoCollapse()">[+]</button>
+        <button type="button" class="collapse-btn" id="negoCollapseBtn" onclick="toggleNegoCollapse()" title="Toggle negotiation">[+]</button>
         <h3 class="nego-title" id="negoTitle">Negotiation Profile</h3>
       </div>
     </div>
@@ -611,26 +662,19 @@
         <div class="panel-header-left">
           <button class="collapse-btn" id="allyCollapseBtn" onclick="togglePanel('ally')">[-]</button>
           <h2><a id="allyTitleLink" class="faction-title-link" href="#" target="_blank" title="Razers">Razers</a></h2>
-          <button class="med-scan-btn" id="allyReviveBtn" onclick="scanFactionHospitalRevives('ally')" title="Check hospitalized members on this faction for revives">
-            <svg class="med-scan-icon" viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="44" fill="#ffffff" stroke="#111111" stroke-width="7" />
-              <rect x="40" y="22" width="20" height="56" fill="#e52521" />
-              <rect x="22" y="40" width="56" height="20" fill="#e52521" />
-            </svg>
-          </button>
-          <button class="master-alarm-btn" id="allyMasterBtn" onclick="toggleFactionMasterAlarm('ally')" title="Toggle All Ally Alarms">🔔 All</button>
-          <button class="my-flags-btn" id="allyMyFlagsBtn" onclick="toggleMyFlagsFilter('ally')" title="Show targets flagged by you or with an alarm set">👁 My Flags</button>
-          <button class="clear-flags-btn" onclick="clearFactionFlags('ally')" title="Clear your flags on this faction only">+⚔ Clear</button>
-          <button class="clear-flags-btn" id="masterClearBtn" style="display:none" onclick="masterClearAllFlags()" title="Clear every flag on both factions visible on this page">⚔ All</button>
+          <button class="med-scan-btn" id="allyReviveBtn" onclick="scanFactionHospitalRevives('ally')" title="Check hospitalized members on this faction for revives"><svg viewBox="0 0 16 16" width="13" height="13"><circle cx="8" cy="8" r="6" fill="#fff"/><rect x="6.7" y="3.6" width="2.6" height="8.8" fill="#e52521"/><rect x="3.6" y="6.7" width="8.8" height="2.6" fill="#e52521"/></svg></button>
+          <button class="master-alarm-btn" id="allyMasterBtn" onclick="toggleFactionMasterAlarm('ally')" title="Toggle All Ally Alarms"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M8 2.2a3.6 3.6 0 0 1 3.6 3.6v2.2l1 1.6H3.4l1-1.6V5.8A3.6 3.6 0 0 1 8 2.2z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.6 12.2a1.4 1.4 0 0 0 2.8 0" fill="none" stroke="currentColor" stroke-width="1.3"/></svg> All Off</button>
+          <button class="my-flags-btn" id="allyMyFlagsBtn" onclick="toggleMyFlagsFilter('ally')" title="Show targets flagged by you or with an alarm set"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg> All</button>
+          <button class="clear-flags-btn" onclick="clearFactionFlags('ally')" title="Clear your flags on this faction only"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 2v12" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 2.4h7.4l-1.6 2.3 1.6 2.3H3.5z" fill="currentColor"/></svg> Clear</button>
+          <button class="clear-flags-btn" id="masterClearBtn" style="display:none" onclick="masterClearAllFlags()" title="Clear every flag on both factions visible on this page"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 2v12" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 2.4h7.4l-1.6 2.3 1.6 2.3H3.5z" fill="currentColor"/><path d="M11 10.2l3 3M14 10.2l-3 3" stroke="#ef9a9a" stroke-width="1.4"/></svg> All</button>
         </div>
-        <span class="chain-badge" id="allyChain">⛓️ --</span>
+        <span class="chain-badge" id="allyChain"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M6.2 9.8a3 3 0 0 1 0-4.2l1.4-1.4a3 3 0 0 1 4.2 4.2l-.7.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M9.8 6.2a3 3 0 0 1 0 4.2l-1.4 1.4a3 3 0 0 1-4.2-4.2l.7-.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> --</span>
       </div>
       <div class="panel-body">
         <table>
           <thead>
             <tr>
               <th class="sortable-th" data-side="ally" data-col="player" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
-              <th class="sortable-th" data-side="ally" data-col="level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
               <th class="sortable-th sort-active" data-side="ally" data-col="status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="ally" data-col="timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
               <th class="sortable-th" data-side="ally" data-col="action" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
@@ -645,25 +689,18 @@
         <div class="panel-header-left">
           <button class="collapse-btn" id="enemyCollapseBtn" onclick="togglePanel('enemy')">[-]</button>
           <h2><a id="enemyTitleLink" class="faction-title-link" href="#" target="_blank" title="Warring Opponent">Opponent</a></h2>
-          <button class="med-scan-btn" id="enemyReviveBtn" onclick="scanFactionHospitalRevives('enemy')" title="Check hospitalized members on this faction for revives">
-            <svg class="med-scan-icon" viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="44" fill="#ffffff" stroke="#111111" stroke-width="7" />
-              <rect x="40" y="22" width="20" height="56" fill="#e52521" />
-              <rect x="22" y="40" width="56" height="20" fill="#e52521" />
-            </svg>
-          </button>
-          <button class="master-alarm-btn" id="enemyMasterBtn" onclick="toggleFactionMasterAlarm('enemy')" title="Toggle All Enemy Alarms">🔔 All</button>
-          <button class="my-flags-btn" id="enemyMyFlagsBtn" onclick="toggleMyFlagsFilter('enemy')" title="Show targets flagged by you or with an alarm set">👁 My Flags</button>
-          <button class="clear-flags-btn" onclick="clearFactionFlags('enemy')" title="Clear your flags on this faction only">+⚔ Clear</button>
+          <button class="med-scan-btn" id="enemyReviveBtn" onclick="scanFactionHospitalRevives('enemy')" title="Check hospitalized members on this faction for revives"><svg viewBox="0 0 16 16" width="13" height="13"><circle cx="8" cy="8" r="6" fill="#fff"/><rect x="6.7" y="3.6" width="2.6" height="8.8" fill="#e52521"/><rect x="3.6" y="6.7" width="8.8" height="2.6" fill="#e52521"/></svg></button>
+          <button class="master-alarm-btn" id="enemyMasterBtn" onclick="toggleFactionMasterAlarm('enemy')" title="Toggle All Enemy Alarms"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M8 2.2a3.6 3.6 0 0 1 3.6 3.6v2.2l1 1.6H3.4l1-1.6V5.8A3.6 3.6 0 0 1 8 2.2z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.6 12.2a1.4 1.4 0 0 0 2.8 0" fill="none" stroke="currentColor" stroke-width="1.3"/></svg> All Off</button>
+          <button class="my-flags-btn" id="enemyMyFlagsBtn" onclick="toggleMyFlagsFilter('enemy')" title="Show targets flagged by you or with an alarm set"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg> All</button>
+          <button class="clear-flags-btn" onclick="clearFactionFlags('enemy')" title="Clear your flags on this faction only"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 2v12" stroke="currentColor" stroke-width="1.4"/><path d="M3.5 2.4h7.4l-1.6 2.3 1.6 2.3H3.5z" fill="currentColor"/></svg> Clear</button>
         </div>
-        <span class="chain-badge" id="enemyChain">⛓️ --</span>
+        <span class="chain-badge" id="enemyChain"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M6.2 9.8a3 3 0 0 1 0-4.2l1.4-1.4a3 3 0 0 1 4.2 4.2l-.7.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M9.8 6.2a3 3 0 0 1 0 4.2l-1.4 1.4a3 3 0 0 1-4.2-4.2l.7-.7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> --</span>
       </div>
       <div class="panel-body">
         <table>
           <thead>
             <tr>
               <th class="sortable-th" data-side="enemy" data-col="player" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
-              <th class="sortable-th" data-side="enemy" data-col="level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
               <th class="sortable-th sort-active" data-side="enemy" data-col="status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="enemy" data-col="timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
               <th class="sortable-th" data-side="enemy" data-col="action" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
@@ -1110,11 +1147,14 @@
     }
     function isFactionLeaderOrCoLeader() {
       if (isSuperAdmin()) return true;
-      const pos = String(currentUserPosition || "").toLowerCase();
-      if (pos === "leader" || pos === "co-leader" || pos === "coleader" || pos.includes("co-leader")) return true;
+      const pos = String(currentUserPosition || "").toLowerCase().trim();
+      if (pos === "leader" || pos === "co-leader" || pos === "co leader" || pos === "coleader") return true;
       const fac = cachedData.ally;
-      if (!fac || !currentUserId) return false;
-      return currentUserId === Number(fac.leaderId) || currentUserId === Number(fac.coLeaderId);
+      const uid = Number(currentUserId || 0);
+      if (!fac || uid <= 0) return false;
+      const leaderId = Number(fac.leaderId || 0);
+      const coId = Number(fac.coLeaderId || 0);
+      return (leaderId > 0 && uid === leaderId) || (coId > 0 && uid === coId);
     }
     function canAccessLeadershipTools() {
       return isSuperAdmin() || isFactionLeaderOrCoLeader();
@@ -1198,10 +1238,41 @@
     /* =========================================================================
        RANKED WAR FILTER & SAVED PRESETS
        ========================================================================= */
+    function updateRwSideLabels() {
+      const sel = document.getElementById("rwSideView");
+      if (!sel) return;
+      const allyName = (cachedData.ally && cachedData.ally.name) || "Us";
+      const enemyName = (cachedData.enemy && cachedData.enemy.name) || "Opponent";
+      const allyOpt = sel.querySelector('option[value="ally"]');
+      const enemyOpt = sel.querySelector('option[value="enemy"]');
+      if (allyOpt) allyOpt.textContent = allyName;
+      if (enemyOpt) enemyOpt.textContent = enemyName;
+    }
+    function applyRwSideView() {
+      const sel = document.getElementById("rwSideView");
+      const board = document.getElementById("swipeBoard");
+      if (!sel || !board) return;
+      const mode = sel.value || "both";
+      board.classList.toggle("side-ally", mode === "ally");
+      board.classList.toggle("side-enemy", mode === "enemy");
+      const banner = document.getElementById("warBanner");
+      if (banner) banner.classList.toggle("side-half", mode === "ally" || mode === "enemy");
+      updateRwSideLabels();
+      try { sessionStorage.setItem("razers_side_view", mode); } catch (e) {}
+    }
+    function onRwSideViewChange() { applyRwSideView(); }
+    function initRwSideView() {
+      const sel = document.getElementById("rwSideView");
+      if (!sel) return;
+      const saved = sessionStorage.getItem("razers_side_view") || "both";
+      if (["both", "ally", "enemy"].indexOf(saved) !== -1) sel.value = saved;
+      applyRwSideView();
+    }
     function toggleRwFilterCollapse() {
       rwFilterCollapsed = !rwFilterCollapsed;
       localStorage.setItem("razers_rw_filter_collapsed", String(rwFilterCollapsed));
       applyRwFilterCollapseState();
+      initRwSideView();
     }
     function applyRwFilterCollapseState() {
       const panel = document.getElementById("rwFilterPanel");
@@ -1589,6 +1660,8 @@
           const data = await fetchTornApi("/v2/faction/" + f.id + "?selections=basic,wars&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerOppNames");
           const basic = data.basic || data;
           const allyName = basic.name || f.name;
+          const tagImg = basic.tag_image || basic.tagImage || "";
+          if (tagImg) setFactionTabLogo(f.id, tagImg);
           let oppId = 0;
           let oppName = "";
           const ranked = data.wars && data.wars.ranked;
@@ -2708,8 +2781,10 @@
         termsSaveTimer = null;
       }
       const blank = blankTerms();
+      const hadTerms = (warTerms.terms && String(warTerms.terms).trim()) || Number(warTerms.scoreGoal) > 0;
       warTerms = blank;
       lastTermsJson = JSON.stringify(blank);
+      if (hadTerms) appendFlagAuditLog("terms_war_end_clear", 1, targetFid, [{ name: "Terms and score goal cleared because the war ended", id: 0, flags: [] }]);
       if (termsFactionNumeric() === targetFid) {
         renderTermsPanel();
       }
@@ -2733,11 +2808,27 @@
         });
       } catch (e) {}
     }
+    async function logTermsChange(prev, next, fid) {
+      const bits = [];
+      const prevTerms = String((prev && prev.terms) || "");
+      const nextTerms = String((next && next.terms) || "");
+      const prevGoal = Number((prev && prev.scoreGoal) || 0);
+      const nextGoal = Number((next && next.scoreGoal) || 0);
+      if (prevTerms && !nextTerms) bits.push("Cleared terms (was: " + prevTerms.slice(0, 80) + ")");
+      else if (prevTerms !== nextTerms) bits.push("Terms changed");
+      if (prevGoal && !nextGoal) bits.push("Cleared score goal (was: " + prevGoal + ")");
+      else if (prevGoal !== nextGoal) bits.push("Score goal " + prevGoal + " -> " + nextGoal);
+      if (prev && next && prev.termed !== next.termed) bits.push(next.termed ? "Marked TERMED" : "Marked not termed");
+      if (prev && next && prev.locked !== next.locked) bits.push(next.locked ? "Locked terms" : "Unlocked terms");
+      if (!bits.length) return;
+      await appendFlagAuditLog("terms_change", 1, fid, bits.map(b => ({ name: b, id: 0, flags: [] })));
+    }
     async function saveTerms() {
       if (!canMasterClear()) return;
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
+      const prev = (() => { try { return JSON.parse(lastTermsJson || "null"); } catch (e) { return null; } })();
       warTerms.by = currentUserName;
       warTerms.at = nowTctEpochSec();
       const payload = {
@@ -2750,6 +2841,7 @@
       };
       warTerms = payload;
       lastTermsJson = JSON.stringify(payload);
+      logTermsChange(prev, payload, fid);
       const body = {
         type: "med",
         by: payload.by,
@@ -3592,7 +3684,27 @@
     const allyTitleLinkEl = document.getElementById("allyTitleLink");
     const enemyTitleLinkEl = document.getElementById("enemyTitleLink");
 
+    const FACTION_LOGO_CACHE = "razers_faction_logos";
+    function readLogoCache() {
+      try { return JSON.parse(localStorage.getItem(FACTION_LOGO_CACHE) || "{}") || {}; } catch (e) { return {}; }
+    }
+    function setFactionTabLogo(facId, tagImage) {
+      if (!facId || !tagImage) return;
+      const img = document.querySelector('button[data-id="' + facId + '"] img.tab-rz');
+      const src = String(tagImage).indexOf("http") === 0 ? tagImage : "https://factiontags.torn.com/" + tagImage;
+      if (img && img.src !== src) img.src = src;
+      try {
+        const cache = readLogoCache();
+        cache[String(facId)] = src;
+        localStorage.setItem(FACTION_LOGO_CACHE, JSON.stringify(cache));
+      } catch (e) {}
+    }
+    function applyCachedFactionLogos() {
+      const cache = readLogoCache();
+      Object.keys(cache).forEach(id => setFactionTabLogo(id, cache[id]));
+    }
     function setFactionTitle(linkEl, name, id, tagImage, shortTag) {
+      setFactionTabLogo(id, tagImage);
       linkEl.href = id ? "https://www.torn.com/factions.php?step=profile&ID=" + id : "#";
       linkEl.title = name || "";
       linkEl.innerHTML = "";
@@ -3635,6 +3747,7 @@
       currentRefreshInterval = Number(intervalSelect.value);
       localStorage.setItem("razers_refresh_ms", currentRefreshInterval);
       setupApiInterval();
+      manualLoad();
     }
     let flagsIntervalId = null;
     let lastFlagsJson = "";
@@ -3768,16 +3881,13 @@
       return match ? decodeURIComponent(match[1]) : "";
     }
     function toggleKeyVisibility() {
-      const btn = document.getElementById("toggleKeyBtn");
-      if (keyInput.type === "password") { keyInput.type = "text"; btn.textContent = "Hide"; }
-      else { keyInput.type = "password"; btn.textContent = "Show"; }
+      keyInput.type = keyInput.type === "password" ? "text" : "password";
     }
     const TORN_PROXY_URL = "https://tornproxy.thebeavertamer.workers.dev";
     function toggleFlightKeyVisibility() {
       const input = document.getElementById("flightKeyInput");
-      const btn = document.getElementById("flightKeyShowBtn");
-      if (input.type === "password") { input.type = "text"; btn.textContent = "Hide"; }
-      else { input.type = "password"; btn.textContent = "Show"; }
+      if (!input) return;
+      input.type = input.type === "password" ? "text" : "password";
     }
     async function saveFlightKey() {
       if (!currentUserId) {
@@ -3865,21 +3975,27 @@
       if (val.length === 16) { homeDetected = false; fetchAllData(); }
     });
     const tabContainer = document.getElementById("factionTabs");
+    const RZ_MARK = '<img class="tab-rz" alt="" />';
+    const BSP_ICO = '<span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="1" y="9" width="3" height="6" fill="#90caf9"/><rect x="6.5" y="5" width="3" height="10" fill="#64b5f6"/><rect x="12" y="2" width="3" height="13" fill="#42a5f5"/></svg></span>';
+    const LOG_ICO = '<span class="tab-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="none" stroke="#cfd8dc" stroke-width="1.4"/><path d="M4.5 5.5h7M4.5 8h7M4.5 10.5h5" stroke="#cfd8dc" stroke-width="1.3" stroke-linecap="round"/></svg></span>';
     OUR_FACTIONS.forEach(fac => {
       const btn = document.createElement("button");
-      btn.textContent = fac.name;
+      btn.innerHTML = RZ_MARK + fac.name;
+      const img = btn.querySelector("img");
+      if (img) img.dataset.fac = String(fac.id);
       btn.dataset.id = fac.id;
       tabContainer.appendChild(btn);
     });
+    applyCachedFactionLogos();
     const bspTabBtn = document.createElement("button");
-    bspTabBtn.textContent = "BSP";
+    bspTabBtn.innerHTML = BSP_ICO + "BSP";
     bspTabBtn.dataset.id = BSP_TAB_ID;
     bspTabBtn.title = "Battle Stats Predictor (Both Factions Full Rosters)";
     bspTabBtn.style.display = "none";
     tabContainer.appendChild(bspTabBtn);
 
     const logTabBtn = document.createElement("button");
-    logTabBtn.textContent = "Log";
+    logTabBtn.innerHTML = LOG_ICO + "Log";
     logTabBtn.dataset.id = LOG_TAB_ID;
     logTabBtn.title = "Flag clear log (Leaders, Co-Leaders, BeaverTamer & Trex)";
     logTabBtn.style.display = "none";
@@ -4216,6 +4332,7 @@
         await syncTermsFromRemote();
         if (!statusBarEl.textContent.startsWith("War ended") && !statusBarEl.textContent.startsWith("Terms sync") && !statusBarEl.textContent.startsWith("Reflag Alert:")) {
           statusBarEl.textContent = "Live • " + (currentRefreshInterval / 1000) + "s sync (3 calls) • Updated " + new Date().toLocaleTimeString();
+        refreshAllBspOpponentNames();
         }
       } catch (err) {
         statusBarEl.textContent = "Torn API Error: " + err.message;
@@ -4304,12 +4421,30 @@
       }
       renderTables();
     }
+    const FLAG_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13" stroke="#9e9e9e" stroke-width="1.6" stroke-linecap="round"/><path d="M3.6 2.2h8.2l-1.8 2.6 1.8 2.6H3.6z" fill="#bdbdbd"/></svg>';
+    const MED_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="#fff" stroke="#111" stroke-width="1"/><rect x="6.6" y="3.4" width="2.8" height="9.2" fill="#e52521"/><rect x="3.4" y="6.6" width="9.2" height="2.8" fill="#e52521"/></svg>';
+    const TARGET_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="#ff9800" stroke-width="1.4"/><circle cx="8" cy="8" r="2.4" fill="none" stroke="#ff9800" stroke-width="1.3"/><circle cx="8" cy="8" r="0.9" fill="#ff9800"/><path d="M8 1.2v2.2M8 12.6v2.2M1.2 8h2.2M12.6 8h2.2" stroke="#ff9800" stroke-width="1.2" stroke-linecap="round"/></svg>';
+    const PLANE_ICON = '<span class="status-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="#64b5f6" transform="rotate(-90 12 12)"/></svg></span>';
+    const CHECK_ICON = '<span class="status-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.2l3.2 3.2L13 4.6" fill="none" stroke="#66bb6a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    const GLOBE_ICON = '<span class="status-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="#eceff1" stroke-width="1.3"/><ellipse cx="8" cy="8" rx="2.4" ry="5.6" fill="none" stroke="#eceff1" stroke-width="1.1"/><path d="M2.6 8h10.8M3.4 5.2h9.2M3.4 10.8h9.2" stroke="#eceff1" stroke-width="1"/></svg></span>';
+    const HOSP_ICON = '<span class="status-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="#fff" stroke="#111" stroke-width="1"/><rect x="6.6" y="3.4" width="2.8" height="9.2" fill="#e52521"/><rect x="3.4" y="6.6" width="9.2" height="2.8" fill="#e52521"/></svg></span>';
+    const JAIL_ICON = '<span class="status-ico"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="1.6" height="12" rx="0.4" fill="#bdbdbd"/><rect x="5.5" y="2" width="1.6" height="12" rx="0.4" fill="#bdbdbd"/><rect x="9" y="2" width="1.6" height="12" rx="0.4" fill="#bdbdbd"/><rect x="12.4" y="2" width="1.6" height="12" rx="0.4" fill="#bdbdbd"/><rect x="1.6" y="4.2" width="12.8" height="1.2" fill="#9e9e9e"/><rect x="1.6" y="10.4" width="12.8" height="1.2" fill="#9e9e9e"/></svg></span>';
+    function statusIconFor(m) {
+      if (!m) return "";
+      if (m.rawState === "Hospital") return HOSP_ICON;
+      if (m.rawState === "Jail") return JAIL_ICON;
+      if (m.rawState === "Traveling") return PLANE_ICON;
+      if (m.rawState === "Okay" || m.rawState === "Abroad") {
+        return (m.city && m.city !== "TC") ? GLOBE_ICON : CHECK_ICON;
+      }
+      return "";
+    }
     function renderRoster(factionData, tbodyEl, isAlly, fState) {
       const side = isAlly ? "ally" : "enemy";
       applyMyFlagsFilterState(side);
       updateSortHeaders(side);
       if (!factionData || !factionData.members) {
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">No active opponent or data found.</td></tr>';
         return { shown: 0, total: 0 };
       }
       pruneInvalidFlags();
@@ -4378,7 +4513,7 @@
         const msg = myFlagsOnlyState[side]
           ? "No targets flagged by you or with an alarm on this faction."
           : "No matching players.";
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(msg) + '</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">' + escHtml(msg) + '</td></tr>';
         return { shown: 0, total: totalCount };
       }
       const frag = document.createDocumentFragment();
@@ -4435,10 +4570,10 @@
         const flagBtn = document.createElement("button");
         const myType = mine ? mine.type : "";
         flagBtn.className = "flag-btn" + (myType === "med" ? " flag-med" : (myType === "on_it" ? " flag-on_it" : ""));
-        flagBtn.textContent = myType === "on_it" ? "⚔" : "+";
+        flagBtn.innerHTML = myType === "med" ? MED_ICON : (myType === "on_it" ? TARGET_ICON : FLAG_ICON);
         flagBtn.title = myType === "med"
-          ? "You set Medding (+): click for On It (⚔)"
-          : (myType === "on_it" ? "You set On It (⚔): click to clear your flag" : "Click to flag Medding (+)");
+          ? "You set Medding: click for On It"
+          : (myType === "on_it" ? "You set On It: click to clear your flag" : "Click to flag Medding");
         flagBtn.onclick = (id => () => cycleTargetFlag(id))(m.id);
         pCell.appendChild(pinBtn);
         pCell.appendChild(dot);
@@ -4499,7 +4634,7 @@
           arrow.textContent = "↳ ";
           const callLabel = document.createElement("span");
           callLabel.className = "flag-call-label";
-          callLabel.textContent = (latest.type === "med" ? "+ Medding" : "⚔ On It") + " · ";
+          callLabel.innerHTML = (latest.type === "med" ? MED_ICON : TARGET_ICON) + " " + (latest.type === "med" ? "Medding" : "On It") + " · ";
           const bySpan = document.createElement("span");
           bySpan.className = "flag-by flag-by-latest";
           if (isOutsiderFlag(latest.byFactionId)) bySpan.classList.add("flag-by-outsider");
@@ -4515,7 +4650,7 @@
             sub.appendChild(secSep);
             const secLabel = document.createElement("span");
             secLabel.className = "flag-by";
-            secLabel.textContent = (second.type === "med" ? "+ " : "⚔ ");
+            secLabel.innerHTML = (second.type === "med" ? MED_ICON : TARGET_ICON) + " ";
             sub.appendChild(secLabel);
             const secBy = document.createElement("span");
             secBy.className = "flag-by flag-by-secondary";
@@ -4535,12 +4670,10 @@
         }
 
         tdPlayer.appendChild(playerStack);
-        const tdLvl = document.createElement("td");
-        tdLvl.textContent = m.level;
         const tdStatus = document.createElement("td");
         const statusSpan = document.createElement("span");
         statusSpan.className = m.rawState;
-        statusSpan.textContent = m.label;
+        statusSpan.innerHTML = statusIconFor(m) + escHtml(m.label);
         tdStatus.appendChild(statusSpan);
         if (calls.length > 0 && calls[0].at) {
           const ageSpan = document.createElement("span");
@@ -4572,11 +4705,10 @@
           atkLink.href = "https://www.torn.com/page.php?sid=attack&user2ID=" + m.id;
           atkLink.target = "_blank";
           atkLink.rel = "noopener noreferrer";
-          atkLink.textContent = "Attack";
+          atkLink.innerHTML = '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v2.4M8 12v2.4M1.6 8h2.4M12 8h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Attack';
           tdAction.appendChild(atkLink);
         }
         tr.appendChild(tdPlayer);
-        tr.appendChild(tdLvl);
         tr.appendChild(tdStatus);
         tr.appendChild(tdTimer);
         tr.appendChild(tdAction);
@@ -4593,6 +4725,7 @@
       const allyCounts = renderRoster(cachedData.ally, allyBodyEl, true, fState);
       const enemyCounts = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
       updateRwFilterCount(allyCounts.shown, allyCounts.total, enemyCounts.shown, enemyCounts.total);
+      updateRwSideLabels();
     }
     setInterval(() => {
       updateClocks();
