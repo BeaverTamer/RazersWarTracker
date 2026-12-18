@@ -4743,9 +4743,14 @@
           const fStart = fInfo ? fInfo.start : now;
           const isExact = Boolean(fInfo && fInfo.exact);
           const isMinKey = Boolean(fInfo && fInfo.landAt && Number(fInfo.landAt) > now);
+          const landAt = isMinKey ? Number(fInfo.landAt) : 0;
           timerSpan.className = "timer " + (isMinKey ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx"));
-          timerSpan.textContent = (isExact ? "" : "~") + formatElapsedFlight(now - fStart);
-          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: isMinKey ? Number(fInfo.landAt) : 0 });
+          if (isMinKey) {
+            timerSpan.textContent = formatElapsedFlight(Math.max(0, landAt - now));
+          } else {
+            timerSpan.textContent = (isExact ? "" : "~") + formatElapsedFlight(now - fStart);
+          }
+          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: landAt });
         } else if (m.until > 0 && diff > 0) {
           timerSpan.className = "timer " + getTimerAlertClass(m.rawState, diff);
           timerSpan.textContent = formatHHMMSS(diff);
@@ -4787,8 +4792,13 @@
       const now = nowTctEpochSec();
       for (let i = 0; i < liveFlightNodes.length; i++) {
         const node = liveFlightNodes[i];
-        const prefix = node.exact ? "" : "~";
-        node.el.textContent = prefix + formatElapsedFlight(now - node.start);
+        if (node.landAt && node.landAt > 0) {
+          const rem = Math.max(0, node.landAt - now);
+          node.el.textContent = formatElapsedFlight(rem);
+        } else {
+          const prefix = node.exact ? "" : "~";
+          node.el.textContent = prefix + formatElapsedFlight(now - node.start);
+        }
       }
       for (let i = 0; i < liveCountdownNodes.length; i++) {
         const node = liveCountdownNodes[i];
