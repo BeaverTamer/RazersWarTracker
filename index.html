@@ -2666,14 +2666,42 @@
     let lastTermsJson = "";
     let termsFactionId = 0;
     let termsSaveTimer = null;
+    let termsSaving = false;
+    let termsDirty = false;
     function blankTerms() {
       return { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     }
     function termsFactionNumeric() {
       return getActiveRosterFactionId();
     }
-    function termsKey() {
-      return "_terms_" + termsFactionNumeric();
+    function termsKey(fidOverride) {
+      return "_terms_" + Number(fidOverride || termsFactionNumeric());
+    }
+    function termsStorageKey(fidOverride) {
+      return "razers_war_terms_" + Number(fidOverride || termsFactionNumeric());
+    }
+    function loadCachedTerms(fid) {
+      try {
+        const raw = localStorage.getItem(termsStorageKey(fid));
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        return {
+          termed: !!parsed.termed,
+          terms: String(parsed.terms || "").slice(0, 400),
+          scoreGoal: Math.max(0, Math.floor(Number(parsed.scoreGoal) || 0)),
+          locked: parsed.locked !== false,
+          by: String(parsed.by || ""),
+          at: Number(parsed.at || 0)
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+    function saveCachedTerms(fid, payload) {
+      try {
+        localStorage.setItem(termsStorageKey(fid), JSON.stringify(payload));
+      } catch (e) {}
     }
     function applyTermsCollapseState() {
       const panel = document.getElementById("termsPanel");
@@ -2748,28 +2776,41 @@
       if (!base || !fid) return;
       if (termsFactionId !== fid) {
         termsFactionId = fid;
-        lastTermsJson = "";
-        warTerms = blankTerms();
+        termsDirty = false;
+        const localCached = loadCachedTerms(fid);
+        warTerms = localCached || blankTerms();
+        lastTermsJson = localCached ? JSON.stringify(localCached) : "";
         renderTermsPanel();
       }
+      if (termsSaving || termsDirty) return;
       try {
-        const res = await fetch(base + "/flags/" + termsKey() + ".json");
+        const res = await fetch(base + "/flags/" + termsKey(fid) + ".json");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const remote = await res.json();
-        const next = remote && typeof remote === "object" ? {
+        const localCached = loadCachedTerms(fid);
+        const hasRemote = remote && typeof remote === "object" && (
+          remote.termed !== undefined || remote.terms !== undefined || remote.scoreGoal !== undefined
+        );
+        const next = hasRemote ? {
           termed: !!remote.termed,
           terms: String(remote.terms || "").slice(0, 400),
           scoreGoal: Math.max(0, Math.floor(Number(remote.scoreGoal) || 0)),
           locked: remote.locked !== false,
           by: String(remote.by || ""),
           at: Number(remote.at) || 0
-        } : blankTerms();
+        } : (localCached || blankTerms());
+        if (hasRemote) saveCachedTerms(fid, next);
         const json = JSON.stringify(next);
         if (json === lastTermsJson) { paintTermsBar(); return; }
         warTerms = next;
         lastTermsJson = json;
         renderTermsPanel();
       } catch (err) {
+        const localCached = loadCachedTerms(fid);
+        if (localCached && (localCached.terms || localCached.scoreGoal || localCached.termed)) {
+          warTerms = localCached;
+          renderTermsPanel();
+        }
         statusBarEl.textContent = "Terms sync error: " + (err && err.message ? err.message : "Network error");
       }
     }
@@ -2784,6 +2825,7 @@
       const hadTerms = (warTerms.terms && String(warTerms.terms).trim()) || Number(warTerms.scoreGoal) > 0;
       warTerms = blank;
       lastTermsJson = JSON.stringify(blank);
+      saveCachedTerms(targetFid, blank);
       if (hadTerms) appendFlagAuditLog("terms_war_end_clear", 1, targetFid, [{ name: "Terms and score goal cleared because the war ended", id: 0, flags: [] }]);
       if (termsFactionNumeric() === targetFid) {
         renderTermsPanel();
@@ -2828,7 +2870,12 @@
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
-      const prev = (() => { try { return JSON.parse(lastTermsJson || "null"); } catch (e) { return null; } })();
+      if (termsSaveTimer) {
+        clearTimeout(termsSaveTimer);
+        termsSaveTimer = null;
+      }
+      const prevJson = lastTermsJson;
+      const prev = (() => { try { return JSON.parse(prevJson || "null"); } catch (e) { return null; } })();
       warTerms.by = currentUserName;
       warTerms.at = nowTctEpochSec();
       const payload = {
@@ -2840,8 +2887,7 @@
         at: Number(warTerms.at) || 0
       };
       warTerms = payload;
-      lastTermsJson = JSON.stringify(payload);
-      logTermsChange(prev, payload, fid);
+      termsSaving = true;
       const body = {
         type: "med",
         by: payload.by,
@@ -2859,12 +2905,21 @@
           body: JSON.stringify(body)
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
+        lastTermsJson = JSON.stringify(payload);
+        termsDirty = false;
+        saveCachedTerms(fid, payload);
+        logTermsChange(prev, payload, fid);
         statusBarEl.textContent = "Terms synced (" + new Date().toLocaleTimeString() + ")";
       } catch (err) {
+        lastTermsJson = prevJson;
+        termsDirty = false;
         statusBarEl.textContent = "Terms sync write error: " + (err && err.message ? err.message : "Network error");
+      } finally {
+        termsSaving = false;
       }
     }
     function scheduleTermsSave() {
+      termsDirty = true;
       if (termsSaveTimer) clearTimeout(termsSaveTimer);
       termsSaveTimer = setTimeout(saveTerms, 400);
     }
@@ -2970,7 +3025,7 @@
       const body = document.getElementById("flagLogBody");
       if (!body) return;
       if (!canViewFlagLog()) {
-        body.innerHTML = '<tr><td colspan="5" style="color:#888;">Restricted to faction leaders, co-leaders, BeaverTamer &amp; Trex.</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" style="color:#888;">Restricted to faction leaders, co-leaders, BeaverTamer &amp; Trex.</td></tr>';
         return;
       }
       if (!flagAuditEntries.length) {
@@ -4879,6 +4934,7 @@
       if (cachedAuth) {
         rememberUser(cachedAuth.name, cachedAuth.id, cachedAuth.factionId, cachedAuth.position);
         enterApp(savedKey, cachedAuth);
+        setTimeout(() => { if (typeof refreshAllBspOpponentNames === "function") refreshAllBspOpponentNames(); }, 1500);
         return;
       }
       try {
