@@ -3914,6 +3914,11 @@
         lastKnownStates[prevKey] = state;
       }
       if (changed) saveFlightStarts();
+      // Push every current flight so the companion sees the same start
+      for (const uid of Object.keys(flightStarts)) {
+        const rec = flightStarts[uid];
+        if (rec && rec.start) pushFlightToRemote(uid, rec);
+      }
     }
     function formatElapsedFlight(sec) {
       if (sec < 0) sec = 0;
