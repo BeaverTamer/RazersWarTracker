@@ -3884,13 +3884,13 @@
           if (!existing) {
             const entry = { start: now, route: route, exact: trulyWitnessed };
             flightStarts[id] = entry;
-            if (trulyWitnessed) pushFlightToRemote(id, entry);
+            pushFlightToRemote(id, entry);
             changed = true;
           } else if (existing.route !== route && !(existing.landAt && existing.landAt > now)) {
             const entry = { start: now, route: route, exact: trulyWitnessed };
             if (existing.landAt) entry.landAt = existing.landAt;
             flightStarts[id] = entry;
-            if (trulyWitnessed) pushFlightToRemote(id, entry);
+            pushFlightToRemote(id, entry);
             changed = true;
           } else if (trulyWitnessed && !existing.exact && !existing.landAt) {
             const entry = { start: now, route: route, exact: true };
