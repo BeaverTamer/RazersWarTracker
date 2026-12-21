@@ -3158,15 +3158,24 @@
       const base = getDbBaseUrl();
       if (!base) return;
       try {
-        const bodyData = payload === null
-          ? null
-          : {
-              start: Number(payload.start),
-              route: String(payload.route || ""),
-              exact: Boolean(payload.exact),
-              ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
-            };
-        const res = await fetch(base + "/flights/" + encodeURIComponent(String(uid)) + ".json", {
+        const url = base + "/flights/" + encodeURIComponent(String(uid)) + ".json";
+        if (payload === null) {
+          await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: "null" });
+          return;
+        }
+        const existingRes = await fetch(url);
+        const existing = existingRes.ok ? await existingRes.json() : null;
+        const newStart = Number(payload.start || 0);
+        const oldStart = existing && existing.start ? Number(existing.start) : 0;
+        if (oldStart > 0 && (newStart <= 0 || newStart >= oldStart)) return;
+        const bodyData = {
+          start: newStart,
+          route: String(payload.route || (existing && existing.route) || ""),
+          exact: Boolean(payload.exact),
+          source: "rwt",
+          ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
+        };
+        const res = await fetch(url, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(bodyData)
