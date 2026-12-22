@@ -3158,15 +3158,24 @@
       const base = getDbBaseUrl();
       if (!base) return;
       try {
-        const bodyData = payload === null
-          ? null
-          : {
-              start: Number(payload.start),
-              route: String(payload.route || ""),
-              exact: Boolean(payload.exact),
-              ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
-            };
-        const res = await fetch(base + "/flights/" + encodeURIComponent(String(uid)) + ".json", {
+        const url = base + "/flights/" + encodeURIComponent(String(uid)) + ".json";
+        if (payload === null) {
+          await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: "null" });
+          return;
+        }
+        const existingRes = await fetch(url);
+        const existing = existingRes.ok ? await existingRes.json() : null;
+        const newStart = Number(payload.start || 0);
+        const oldStart = existing && existing.start ? Number(existing.start) : 0;
+        if (oldStart > 0 && (newStart <= 0 || newStart >= oldStart)) return;
+        const bodyData = {
+          start: newStart,
+          route: String(payload.route || (existing && existing.route) || ""),
+          exact: Boolean(payload.exact),
+          source: "rwt",
+          ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
+        };
+        const res = await fetch(url, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(bodyData)
@@ -3863,7 +3872,8 @@
       const now = nowTctEpochSec();
       let changed = false;
       for (const uid in flightStarts) {
-        if ((now - flightStarts[uid].start) >= FLIGHT_MAX_AGE_SEC) {
+        const rec = flightStarts[uid];
+        if (!rec || !rec.start || (now - rec.start) >= FLIGHT_MAX_AGE_SEC) {
           delete flightStarts[uid];
           pushFlightToRemote(uid, null);
           changed = true;
@@ -3881,24 +3891,29 @@
           const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling");
           const existing = flightStarts[id];
 
-          if (!existing) {
-            const entry = { start: now, route: route, exact: trulyWitnessed };
-            flightStarts[id] = entry;
-            if (trulyWitnessed) pushFlightToRemote(id, entry);
-            changed = true;
-          } else if (existing.route !== route && !(existing.landAt && existing.landAt > now)) {
-            const entry = { start: now, route: route, exact: trulyWitnessed };
-            if (existing.landAt) entry.landAt = existing.landAt;
-            flightStarts[id] = entry;
-            if (trulyWitnessed) pushFlightToRemote(id, entry);
-            changed = true;
-          } else if (trulyWitnessed && !existing.exact && !existing.landAt) {
+          if (trulyWitnessed) {
+            // We actually saw the transition to Traveling — this is a real departure timestamp
             const entry = { start: now, route: route, exact: true };
-            if (existing.landAt) entry.landAt = existing.landAt;
+            if (existing && existing.landAt) entry.landAt = existing.landAt;
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
             changed = true;
+          } else if (existing && existing.route !== route && !(existing.landAt && existing.landAt > now)) {
+            // Route changed but we did not witness the new takeoff.
+            // Only keep the old start if it was exact; otherwise drop the invented timer.
+            if (existing.exact) {
+              existing.route = route;
+              flightStarts[id] = existing;
+              pushFlightToRemote(id, existing);
+              changed = true;
+            } else {
+              delete flightStarts[id];
+              pushFlightToRemote(id, null);
+              changed = true;
+            }
           }
+          // else: already flying when first observed, or same route — do nothing.
+          // This prevents assigning the same "now" start time to every in-flight player.
         } else {
           if (prevState === "Traveling" && flightStarts[id]) {
             landedTimestamps[id] = now;
@@ -3914,6 +3929,11 @@
         lastKnownStates[prevKey] = state;
       }
       if (changed) saveFlightStarts();
+      // Push every current flight so the companion sees the same start
+      for (const uid of Object.keys(flightStarts)) {
+        const rec = flightStarts[uid];
+        if (rec && rec.start) pushFlightToRemote(uid, rec);
+      }
     }
     function formatElapsedFlight(sec) {
       if (sec < 0) sec = 0;
@@ -4747,17 +4767,22 @@
         const timerSpan = document.createElement("span");
         if (m.rawState === "Traveling") {
           const fInfo = flightStarts[m.id];
-          const fStart = fInfo ? fInfo.start : now;
-          const isExact = Boolean(fInfo && fInfo.exact);
           const isMinKey = Boolean(fInfo && fInfo.landAt && Number(fInfo.landAt) > now);
           const landAt = isMinKey ? Number(fInfo.landAt) : 0;
+          const hasReliableStart = Boolean(fInfo && fInfo.start && fInfo.exact);
+          const fStart = hasReliableStart ? Number(fInfo.start) : 0;
+          const isExact = Boolean(fInfo && fInfo.exact);
+          const unknown = !isMinKey && !hasReliableStart;
           timerSpan.className = "timer " + (isMinKey ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx"));
           if (isMinKey) {
             timerSpan.textContent = formatElapsedFlight(Math.max(0, landAt - now));
+          } else if (hasReliableStart) {
+            timerSpan.textContent = formatElapsedFlight(now - fStart);
           } else {
-            timerSpan.textContent = (isExact ? "" : "~") + formatElapsedFlight(now - fStart);
+            timerSpan.textContent = "~??";
+            timerSpan.title = "Departure time unknown (player was already flying when first observed)";
           }
-          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: landAt });
+          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: landAt, unknown: unknown });
         } else if (m.until > 0 && diff > 0) {
           timerSpan.className = "timer " + getTimerAlertClass(m.rawState, diff);
           timerSpan.textContent = formatHHMMSS(diff);
@@ -4805,6 +4830,8 @@
         if (node.landAt && node.landAt > 0) {
           const rem = Math.max(0, node.landAt - now);
           node.el.textContent = formatElapsedFlight(rem);
+        } else if (node.unknown || !node.start) {
+          node.el.textContent = "~??";
         } else {
           const prefix = node.exact ? "" : "~";
           node.el.textContent = prefix + formatElapsedFlight(now - node.start);
