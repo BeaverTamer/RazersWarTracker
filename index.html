@@ -372,8 +372,8 @@
     .timer-flight-approx { color: #ffffff; }
     .timer-hospital { color: #ef5350; }
     .flag-elapsed { display: block; font-size: 0.62rem; color: #999; line-height: 1.1; margin-top: 1px; font-family: monospace; white-space: nowrap; }
-    a.atk-btn { background: linear-gradient(180deg, #9a2a2a, #6d1515); color: #fff; padding: 0; width: 26px; height: 22px; border-radius: 5px; text-decoration: none; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid #b71c1c; }
-    a.atk-btn svg { width: 13px; height: 13px; display: block; flex-shrink: 0; }
+    a.atk-btn { background: linear-gradient(180deg, #9a2a2a, #6d1515); color: #fff; padding: 0 10px; height: 22px; border-radius: 5px; text-decoration: none; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 1; border: 1px solid #b71c1c; letter-spacing: 0.02em; }
+    a.atk-btn svg { display: block; flex-shrink: 0; }
     a.atk-btn:hover { background: linear-gradient(180deg, #c62828, #8e1b1b); color: #fff; }
     a.atk-btn.atk-ready { background: linear-gradient(180deg, #2e7d32, #1b5e20); border-color: #66bb6a; }
     a.atk-btn.atk-ready:hover { background: linear-gradient(180deg, #43a047, #2e7d32); }
@@ -400,7 +400,7 @@
       .player-cell { max-width: 168px; gap: 3px; }
       .flag-subline { max-width: 190px; font-size: 0.65rem; }
       .timer { font-size: 0.73rem; padding: 1px 2px; }
-      a.atk-btn { width: 24px; height: 22px; padding: 0; }
+      a.atk-btn { padding: 2px 5px; font-size: 0.71rem; }
       .faction-tag { height: 20px; }
     }
     @keyframes flashYellow { 0%, 100% { background-color: rgba(253, 216, 53, 0.28); color: #fff59d; } 50% { background-color: transparent; color: #fdd835; } }
@@ -675,7 +675,6 @@
           <thead>
             <tr>
               <th class="sortable-th" data-side="ally" data-col="player" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
-              <th class="sortable-th" data-side="ally" data-col="level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
               <th class="sortable-th sort-active" data-side="ally" data-col="status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="ally" data-col="timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
               <th class="sortable-th" data-side="ally" data-col="action" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
@@ -702,7 +701,6 @@
           <thead>
             <tr>
               <th class="sortable-th" data-side="enemy" data-col="player" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
-              <th class="sortable-th" data-side="enemy" data-col="level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
               <th class="sortable-th sort-active" data-side="enemy" data-col="status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
               <th class="sortable-th" data-side="enemy" data-col="timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
               <th class="sortable-th" data-side="enemy" data-col="action" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
@@ -806,18 +804,18 @@
     const FLIGHT_MAX_AGE_SEC = 28800;
 
     const CITY_CODES = [
-      { keys: ["torn"], code: "TC", stdMin: 0 },
-      { keys: ["mexico", "mexican"], code: "MEX", stdMin: 134 },
-      { keys: ["cayman"], code: "CAY", stdMin: 165 },
-      { keys: ["canada", "canadian"], code: "CAN", stdMin: 141 },
-      { keys: ["hawaii", "hawaiian"], code: "HAW", stdMin: 214 },
-      { keys: ["united kingdom", "uk", "british"], code: "UK", stdMin: 159 },
-      { keys: ["argentina", "argentinian"], code: "ARG", stdMin: 277 },
-      { keys: ["switzerland", "swiss"], code: "SWI", stdMin: 175 },
-      { keys: ["japan", "japanese"], code: "JAP", stdMin: 226 },
-      { keys: ["china", "chinese"], code: "CHI", stdMin: 242 },
-      { keys: ["uae", "emirates", "emirati"], code: "UAE", stdMin: 271 },
-      { keys: ["south africa", "south african"], code: "SA", stdMin: 297 }
+      { keys: ["torn"], code: "TC" },
+      { keys: ["mexico", "mexican"], code: "MEX" },
+      { keys: ["cayman"], code: "CAY" },
+      { keys: ["canada", "canadian"], code: "CAN" },
+      { keys: ["hawaii", "hawaiian"], code: "HAW" },
+      { keys: ["united kingdom", "uk", "british"], code: "UK" },
+      { keys: ["argentina", "argentinian"], code: "ARG" },
+      { keys: ["switzerland", "swiss"], code: "SWI" },
+      { keys: ["japan", "japanese"], code: "JAP" },
+      { keys: ["china", "chinese"], code: "CHI" },
+      { keys: ["uae", "emirates", "emirati"], code: "UAE" },
+      { keys: ["south africa", "south african"], code: "SA" }
     ];
     let selectedFactionId = sessionStorage.getItem("razers_tab") === LOG_TAB_ID
       ? LOG_TAB_ID
@@ -2318,7 +2316,7 @@
         const actionHtml = (liveM && liveM.rawState === "Fallen")
           ? '<span style="color:#666;">-</span>'
           : (uid
-            ? '<a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer" title="Attack ' + escHtml(p.name) + '" aria-label="Attack ' + escHtml(p.name) + '">' + SWORDS_ICON + '</a>'
+            ? '<a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer">Attack</a>'
             : '<span style="color:#666;">-</span>');
 
         const bspText = p.estStats > 0 ? formatStatEstimateShort(p.estStats) : "--";
@@ -2668,42 +2666,14 @@
     let lastTermsJson = "";
     let termsFactionId = 0;
     let termsSaveTimer = null;
-    let termsSaving = false;
-    let termsDirty = false;
     function blankTerms() {
       return { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     }
     function termsFactionNumeric() {
       return getActiveRosterFactionId();
     }
-    function termsKey(fidOverride) {
-      return "_terms_" + Number(fidOverride || termsFactionNumeric());
-    }
-    function termsStorageKey(fidOverride) {
-      return "razers_war_terms_" + Number(fidOverride || termsFactionNumeric());
-    }
-    function loadCachedTerms(fid) {
-      try {
-        const raw = localStorage.getItem(termsStorageKey(fid));
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object") return null;
-        return {
-          termed: !!parsed.termed,
-          terms: String(parsed.terms || "").slice(0, 400),
-          scoreGoal: Math.max(0, Math.floor(Number(parsed.scoreGoal) || 0)),
-          locked: parsed.locked !== false,
-          by: String(parsed.by || ""),
-          at: Number(parsed.at || 0)
-        };
-      } catch (e) {
-        return null;
-      }
-    }
-    function saveCachedTerms(fid, payload) {
-      try {
-        localStorage.setItem(termsStorageKey(fid), JSON.stringify(payload));
-      } catch (e) {}
+    function termsKey() {
+      return "_terms_" + termsFactionNumeric();
     }
     function applyTermsCollapseState() {
       const panel = document.getElementById("termsPanel");
@@ -2778,41 +2748,28 @@
       if (!base || !fid) return;
       if (termsFactionId !== fid) {
         termsFactionId = fid;
-        termsDirty = false;
-        const localCached = loadCachedTerms(fid);
-        warTerms = localCached || blankTerms();
-        lastTermsJson = localCached ? JSON.stringify(localCached) : "";
+        lastTermsJson = "";
+        warTerms = blankTerms();
         renderTermsPanel();
       }
-      if (termsSaving || termsDirty) return;
       try {
-        const res = await fetch(base + "/flags/" + termsKey(fid) + ".json");
+        const res = await fetch(base + "/flags/" + termsKey() + ".json");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const remote = await res.json();
-        const localCached = loadCachedTerms(fid);
-        const hasRemote = remote && typeof remote === "object" && (
-          remote.termed !== undefined || remote.terms !== undefined || remote.scoreGoal !== undefined
-        );
-        const next = hasRemote ? {
+        const next = remote && typeof remote === "object" ? {
           termed: !!remote.termed,
           terms: String(remote.terms || "").slice(0, 400),
           scoreGoal: Math.max(0, Math.floor(Number(remote.scoreGoal) || 0)),
           locked: remote.locked !== false,
           by: String(remote.by || ""),
           at: Number(remote.at) || 0
-        } : (localCached || blankTerms());
-        if (hasRemote) saveCachedTerms(fid, next);
+        } : blankTerms();
         const json = JSON.stringify(next);
         if (json === lastTermsJson) { paintTermsBar(); return; }
         warTerms = next;
         lastTermsJson = json;
         renderTermsPanel();
       } catch (err) {
-        const localCached = loadCachedTerms(fid);
-        if (localCached && (localCached.terms || localCached.scoreGoal || localCached.termed)) {
-          warTerms = localCached;
-          renderTermsPanel();
-        }
         statusBarEl.textContent = "Terms sync error: " + (err && err.message ? err.message : "Network error");
       }
     }
@@ -2827,7 +2784,6 @@
       const hadTerms = (warTerms.terms && String(warTerms.terms).trim()) || Number(warTerms.scoreGoal) > 0;
       warTerms = blank;
       lastTermsJson = JSON.stringify(blank);
-      saveCachedTerms(targetFid, blank);
       if (hadTerms) appendFlagAuditLog("terms_war_end_clear", 1, targetFid, [{ name: "Terms and score goal cleared because the war ended", id: 0, flags: [] }]);
       if (termsFactionNumeric() === targetFid) {
         renderTermsPanel();
@@ -2872,12 +2828,7 @@
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
-      if (termsSaveTimer) {
-        clearTimeout(termsSaveTimer);
-        termsSaveTimer = null;
-      }
-      const prevJson = lastTermsJson;
-      const prev = (() => { try { return JSON.parse(prevJson || "null"); } catch (e) { return null; } })();
+      const prev = (() => { try { return JSON.parse(lastTermsJson || "null"); } catch (e) { return null; } })();
       warTerms.by = currentUserName;
       warTerms.at = nowTctEpochSec();
       const payload = {
@@ -2889,7 +2840,8 @@
         at: Number(warTerms.at) || 0
       };
       warTerms = payload;
-      termsSaving = true;
+      lastTermsJson = JSON.stringify(payload);
+      logTermsChange(prev, payload, fid);
       const body = {
         type: "med",
         by: payload.by,
@@ -2907,21 +2859,12 @@
           body: JSON.stringify(body)
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        lastTermsJson = JSON.stringify(payload);
-        termsDirty = false;
-        saveCachedTerms(fid, payload);
-        logTermsChange(prev, payload, fid);
         statusBarEl.textContent = "Terms synced (" + new Date().toLocaleTimeString() + ")";
       } catch (err) {
-        lastTermsJson = prevJson;
-        termsDirty = false;
         statusBarEl.textContent = "Terms sync write error: " + (err && err.message ? err.message : "Network error");
-      } finally {
-        termsSaving = false;
       }
     }
     function scheduleTermsSave() {
-      termsDirty = true;
       if (termsSaveTimer) clearTimeout(termsSaveTimer);
       termsSaveTimer = setTimeout(saveTerms, 400);
     }
@@ -3027,7 +2970,7 @@
       const body = document.getElementById("flagLogBody");
       if (!body) return;
       if (!canViewFlagLog()) {
-        body.innerHTML = '<tr><td colspan="6" style="color:#888;">Restricted to faction leaders, co-leaders, BeaverTamer &amp; Trex.</td></tr>';
+        body.innerHTML = '<tr><td colspan="5" style="color:#888;">Restricted to faction leaders, co-leaders, BeaverTamer &amp; Trex.</td></tr>';
         return;
       }
       if (!flagAuditEntries.length) {
@@ -3158,25 +3101,15 @@
       const base = getDbBaseUrl();
       if (!base) return;
       try {
-        const url = base + "/flights/" + encodeURIComponent(String(uid)) + ".json";
-        if (payload === null) {
-          await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: "null" });
-          return;
-        }
-        const existingRes = await fetch(url);
-        const existing = existingRes.ok ? await existingRes.json() : null;
-        const newStart = Number(payload.start || 0);
-        const oldStart = existing && existing.start ? Number(existing.start) : 0;
-        if (oldStart > 0 && (newStart <= 0 || newStart >= oldStart)) return;
-        const bodyData = {
-          start: newStart,
-          route: String(payload.route || (existing && existing.route) || ""),
-          exact: Boolean(payload.exact),
-          at: Number(payload.at || newStart),
-          source: "rwt",
-          ...(payload.landAt || (existing && existing.landAt) ? { landAt: Number(payload.landAt || existing.landAt) } : {})
-        };
-        const res = await fetch(url, {
+        const bodyData = payload === null
+          ? null
+          : {
+              start: Number(payload.start),
+              route: String(payload.route || ""),
+              exact: Boolean(payload.exact),
+              ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
+            };
+        const res = await fetch(base + "/flights/" + encodeURIComponent(String(uid)) + ".json", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(bodyData)
@@ -3190,18 +3123,22 @@
     function pickBetterFlight(a, b) {
       if (!a) return b || null;
       if (!b) return a;
+      const nowSec = nowTctEpochSec();
+      const aHasLand = Boolean(a.landAt && Number(a.landAt) > nowSec);
+      const bHasLand = Boolean(b.landAt && Number(b.landAt) > nowSec);
+      if (aHasLand !== bHasLand) return aHasLand ? a : b;
+
+      if (a.route && b.route && a.route !== b.route) {
+        return (Number(b.at || b.start || 0) >= Number(a.at || a.start || 0)) ? b : a;
+      }
+      const aExact = Boolean(a.exact);
+      const bExact = Boolean(b.exact);
+      if (aExact !== bExact) return aExact ? a : b;
       const aStart = Number(a.start || 0);
       const bStart = Number(b.start || 0);
-      let winner = a;
-      if (!aStart) winner = b;
-      else if (!bStart) winner = a;
-      else if (aStart !== bStart) winner = aStart < bStart ? a : b;
-      else winner = (a.exact && !b.exact) ? a : b;
-      // Keep a landing time and the witnessed flag if either side has them.
-      const landAt = Number(a.landAt || 0) || Number(b.landAt || 0);
-      if (landAt && !winner.landAt) winner = { ...winner, landAt: landAt };
-      if ((a.exact || b.exact) && !winner.exact && winner === a) winner = { ...winner, exact: true };
-      return winner;
+      if (!aStart) return b;
+      if (!bStart) return a;
+      return aStart <= bStart ? a : b;
     }
 
     async function syncFlightsFromRemote() {
@@ -3218,8 +3155,7 @@
           for (const [uid, info] of Object.entries(remote)) {
             const rawStart = info ? Number(info.start || info.departedAt || 0) : 0;
             const start = rawStart > nowSec ? nowSec : rawStart;
-            const landAt = info && info.landAt ? Number(info.landAt) : 0;
-            if ((!start && !(landAt > nowSec)) || (start && (nowSec - start) >= FLIGHT_MAX_AGE_SEC)) {
+            if (!start || (nowSec - start) >= FLIGHT_MAX_AGE_SEC) {
               staleIds.push(uid);
               delete next[uid];
               continue;
@@ -3229,9 +3165,8 @@
               route: String(info.route || ""),
               exact: Boolean(info.exact),
               at: Number(info.at || start),
-              landAt: landAt
+              landAt: info.landAt ? Number(info.landAt) : 0
             };
-            // Earliest start wins. A witnessed start also beats a later unwitnessed one.
             next[String(uid)] = pickBetterFlight(candidate, next[uid]);
           }
         }
@@ -3871,9 +3806,7 @@
       const now = nowTctEpochSec();
       let changed = false;
       for (const uid in flightStarts) {
-        const rec = flightStarts[uid];
-        const anchor = rec && (rec.start || rec.seenAt) ? Number(rec.start || rec.seenAt) : 0;
-        if (!rec || !anchor || (now - anchor) >= FLIGHT_MAX_AGE_SEC) {
+        if ((now - flightStarts[uid].start) >= FLIGHT_MAX_AGE_SEC) {
           delete flightStarts[uid];
           pushFlightToRemote(uid, null);
           changed = true;
@@ -3891,26 +3824,22 @@
           const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling");
           const existing = flightStarts[id];
 
-          if (trulyWitnessed) {
-            // Real takeoff. Write it. Earliest timestamp wins in the DB.
-            const entry = { start: now, route: route, exact: true, at: now };
-            if (existing && existing.landAt) entry.landAt = existing.landAt;
-            if (!existing || !existing.start || existing.start > now || !existing.exact) {
-              flightStarts[id] = entry;
-              pushFlightToRemote(id, entry);
-              changed = true;
-            }
-          } else if (!existing || !existing.start) {
-            // Already flying. Write the first-seen time so every viewer shares it.
-            const entry = { start: now, route: route, exact: false, at: now };
-            if (existing && existing.landAt) entry.landAt = existing.landAt;
+          if (!existing) {
+            const entry = { start: now, route: route, exact: trulyWitnessed };
             flightStarts[id] = entry;
-            pushFlightToRemote(id, entry);
+            if (trulyWitnessed) pushFlightToRemote(id, entry);
             changed = true;
           } else if (existing.route !== route && !(existing.landAt && existing.landAt > now)) {
-            existing.route = route;
-            flightStarts[id] = existing;
-            pushFlightToRemote(id, existing);
+            const entry = { start: now, route: route, exact: trulyWitnessed };
+            if (existing.landAt) entry.landAt = existing.landAt;
+            flightStarts[id] = entry;
+            if (trulyWitnessed) pushFlightToRemote(id, entry);
+            changed = true;
+          } else if (trulyWitnessed && !existing.exact && !existing.landAt) {
+            const entry = { start: now, route: route, exact: true };
+            if (existing.landAt) entry.landAt = existing.landAt;
+            flightStarts[id] = entry;
+            pushFlightToRemote(id, entry);
             changed = true;
           }
         } else {
@@ -3928,11 +3857,6 @@
         lastKnownStates[prevKey] = state;
       }
       if (changed) saveFlightStarts();
-      // Write every current flight so the companion and other viewers share the earliest start.
-      for (const uid of Object.keys(flightStarts)) {
-        const rec = flightStarts[uid];
-        if (rec && rec.start) pushFlightToRemote(uid, rec);
-      }
     }
     function formatElapsedFlight(sec) {
       if (sec < 0) sec = 0;
@@ -3942,23 +3866,6 @@
       const mm = m < 10 ? "0" + m : "" + m;
       const ss = s < 10 ? "0" + s : "" + s;
       return h > 0 ? h + ":" + mm + ":" + ss : mm + ":" + ss;
-    }
-    function getStdFlightSec(route) {
-      const label = String(route || "");
-      const parts = label.split(">").map(s => s.trim()).filter(Boolean);
-      const dest = parts.length ? parts[parts.length - 1] : "";
-      if (!dest || dest === "TC" || dest === "?") {
-        // Returning to Torn: use the origin's standard time
-        const origin = parts[0] || "";
-        for (let i = 0; i < CITY_CODES.length; i++) {
-          if (CITY_CODES[i].code === origin && CITY_CODES[i].stdMin) return CITY_CODES[i].stdMin * 60;
-        }
-        return 0;
-      }
-      for (let i = 0; i < CITY_CODES.length; i++) {
-        if (CITY_CODES[i].code === dest && CITY_CODES[i].stdMin) return CITY_CODES[i].stdMin * 60;
-      }
-      return 0;
     }
     function saveApiKey(val) {
       if (!val) return;
@@ -4514,7 +4421,6 @@
       }
       renderTables();
     }
-    const SWORDS_ICON = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.2 13.8l2.2-2.2M3.2 10.6l2.2 2.2M13.8 2.2l-2.2 2.2M13.8 2.2L6.6 9.4M2.2 2.2l2.2 2.2M2.2 2.2l7.2 7.2M13.8 13.8l-2.2-2.2M12.8 10.6l-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const FLAG_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5v13" stroke="#9e9e9e" stroke-width="1.6" stroke-linecap="round"/><path d="M3.6 2.2h8.2l-1.8 2.6 1.8 2.6H3.6z" fill="#bdbdbd"/></svg>';
     const MED_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="#fff" stroke="#111" stroke-width="1"/><rect x="6.6" y="3.4" width="2.8" height="9.2" fill="#e52521"/><rect x="3.4" y="6.6" width="9.2" height="2.8" fill="#e52521"/></svg>';
     const TARGET_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="#ff9800" stroke-width="1.4"/><circle cx="8" cy="8" r="2.4" fill="none" stroke="#ff9800" stroke-width="1.3"/><circle cx="8" cy="8" r="0.9" fill="#ff9800"/><path d="M8 1.2v2.2M8 12.6v2.2M1.2 8h2.2M12.6 8h2.2" stroke="#ff9800" stroke-width="1.2" stroke-linecap="round"/></svg>';
@@ -4538,7 +4444,7 @@
       applyMyFlagsFilterState(side);
       updateSortHeaders(side);
       if (!factionData || !factionData.members) {
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">No active opponent or data found.</td></tr>';
         return { shown: 0, total: 0 };
       }
       pruneInvalidFlags();
@@ -4607,7 +4513,7 @@
         const msg = myFlagsOnlyState[side]
           ? "No targets flagged by you or with an alarm on this faction."
           : "No matching players.";
-        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(msg) + '</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">' + escHtml(msg) + '</td></tr>';
         return { shown: 0, total: totalCount };
       }
       const frag = document.createDocumentFragment();
@@ -4764,10 +4670,6 @@
         }
 
         tdPlayer.appendChild(playerStack);
-        const tdLevel = document.createElement("td");
-        tdLevel.textContent = m.level || "-";
-        tdLevel.style.color = "#bbb";
-        tdLevel.style.textAlign = "center";
         const tdStatus = document.createElement("td");
         const statusSpan = document.createElement("span");
         statusSpan.className = m.rawState;
@@ -4783,24 +4685,12 @@
         const timerSpan = document.createElement("span");
         if (m.rawState === "Traveling") {
           const fInfo = flightStarts[m.id];
+          const fStart = fInfo ? fInfo.start : now;
+          const isExact = Boolean(fInfo && fInfo.exact);
           const isMinKey = Boolean(fInfo && fInfo.landAt && Number(fInfo.landAt) > now);
-          const landAt = isMinKey ? Number(fInfo.landAt) : 0;
-          const isWitnessed = Boolean(fInfo && fInfo.exact);
-          const fStart = fInfo && fInfo.start ? Number(fInfo.start) : now;
-          // Green = exact landAt countdown. Blue = witnessed count-up. White ~ = first-seen count-up.
-          // The start used is the earliest timestamp shared in the DB.
-          timerSpan.className = "timer " + (isMinKey ? "timer-flight-minkey" : (isWitnessed ? "timer-flight-exact" : "timer-flight-approx"));
-          if (isMinKey) {
-            timerSpan.textContent = formatElapsedFlight(Math.max(0, landAt - now));
-            timerSpan.title = "Exact landing countdown (limited/full key)";
-          } else if (isWitnessed) {
-            timerSpan.textContent = formatElapsedFlight(Math.max(0, now - fStart));
-            timerSpan.title = "Witnessed departure — earliest shared start";
-          } else {
-            timerSpan.textContent = "~" + formatElapsedFlight(Math.max(0, now - fStart));
-            timerSpan.title = "Unwitnessed — earliest first-seen time shared across viewers";
-          }
-          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isWitnessed, landAt: landAt });
+          timerSpan.className = "timer " + (isMinKey ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx"));
+          timerSpan.textContent = (isExact ? "" : "~") + formatElapsedFlight(now - fStart);
+          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: isMinKey ? Number(fInfo.landAt) : 0 });
         } else if (m.until > 0 && diff > 0) {
           timerSpan.className = "timer " + getTimerAlertClass(m.rawState, diff);
           timerSpan.textContent = formatHHMMSS(diff);
@@ -4815,13 +4705,10 @@
           atkLink.href = "https://www.torn.com/page.php?sid=attack&user2ID=" + m.id;
           atkLink.target = "_blank";
           atkLink.rel = "noopener noreferrer";
-          atkLink.title = "Attack " + m.name;
-          atkLink.setAttribute("aria-label", "Attack " + m.name);
-          atkLink.innerHTML = SWORDS_ICON;
+          atkLink.innerHTML = '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v2.4M8 12v2.4M1.6 8h2.4M12 8h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Attack';
           tdAction.appendChild(atkLink);
         }
         tr.appendChild(tdPlayer);
-        tr.appendChild(tdLevel);
         tr.appendChild(tdStatus);
         tr.appendChild(tdTimer);
         tr.appendChild(tdAction);
@@ -4845,13 +4732,8 @@
       const now = nowTctEpochSec();
       for (let i = 0; i < liveFlightNodes.length; i++) {
         const node = liveFlightNodes[i];
-        if (node.landAt && node.landAt > 0) {
-          node.el.textContent = formatElapsedFlight(Math.max(0, node.landAt - now));
-        } else if (node.exact) {
-          node.el.textContent = formatElapsedFlight(Math.max(0, now - node.start));
-        } else {
-          node.el.textContent = "~" + formatElapsedFlight(Math.max(0, now - node.start));
-        }
+        const prefix = node.exact ? "" : "~";
+        node.el.textContent = prefix + formatElapsedFlight(now - node.start);
       }
       for (let i = 0; i < liveCountdownNodes.length; i++) {
         const node = liveCountdownNodes[i];
@@ -4997,7 +4879,6 @@
       if (cachedAuth) {
         rememberUser(cachedAuth.name, cachedAuth.id, cachedAuth.factionId, cachedAuth.position);
         enterApp(savedKey, cachedAuth);
-        setTimeout(() => { if (typeof refreshAllBspOpponentNames === "function") refreshAllBspOpponentNames(); }, 1500);
         return;
       }
       try {
