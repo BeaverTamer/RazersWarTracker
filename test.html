@@ -3214,24 +3214,36 @@
         const remote = await res.json();
         const next = { ...flightStarts };
         const staleIds = [];
+        const byStart = {};
         if (remote && typeof remote === "object") {
+          for (const [uid, info] of Object.entries(remote)) {
+            const rawStart = info ? Number(info.start || info.departedAt || 0) : 0;
+            if (!rawStart) continue;
+            const key = String(rawStart);
+            if (!byStart[key]) byStart[key] = [];
+            byStart[key].push(uid);
+          }
           for (const [uid, info] of Object.entries(remote)) {
             const rawStart = info ? Number(info.start || info.departedAt || 0) : 0;
             const start = rawStart > nowSec ? nowSec : rawStart;
             const landAt = info && info.landAt ? Number(info.landAt) : 0;
-            if ((!start && !(landAt > nowSec)) || (start && (nowSec - start) >= FLIGHT_MAX_AGE_SEC)) {
+            const shared = rawStart && byStart[String(rawStart)] && byStart[String(rawStart)].length > 1;
+            const isReal = Boolean(info && info.exact) && !shared;
+            // Only keep a start that came from a real Okay -> Traveling change.
+            // Shared timestamps and non-exact stamps are batch fakes.
+            if ((!start && !(landAt > nowSec)) || shared || !isReal || (start && (nowSec - start) >= FLIGHT_MAX_AGE_SEC)) {
               staleIds.push(uid);
-              delete next[uid];
+              if (!(landAt > nowSec)) delete next[uid];
+              else next[String(uid)] = { ...(next[String(uid)] || {}), start: 0, exact: false, route: String(info.route || ""), landAt: landAt };
               continue;
             }
             const candidate = {
               start: start,
               route: String(info.route || ""),
-              exact: Boolean(info.exact),
+              exact: true,
               at: Number(info.at || start),
               landAt: landAt
             };
-            // Earliest start wins. A witnessed start also beats a later unwitnessed one.
             next[String(uid)] = pickBetterFlight(candidate, next[uid]);
           }
         }
@@ -3859,8 +3871,16 @@
     try {
       const savedFlights = JSON.parse(localStorage.getItem("razers_flight_starts") || "{}");
       const nowSec = nowTctEpochSec();
+      const byStart = {};
+      for (const info of Object.values(savedFlights)) {
+        const s = info && info.start ? String(info.start) : "";
+        if (!s) continue;
+        byStart[s] = (byStart[s] || 0) + 1;
+      }
       for (const [uid, info] of Object.entries(savedFlights)) {
-        if (info && info.start && (nowSec - info.start) < FLIGHT_MAX_AGE_SEC) flightStarts[uid] = info;
+        const start = info && info.start ? Number(info.start) : 0;
+        const shared = start && byStart[String(start)] > 1;
+        if (info && info.exact && start && !shared && (nowSec - start) < FLIGHT_MAX_AGE_SEC) flightStarts[uid] = info;
       }
     } catch (e) { flightStarts = {}; }
     function saveFlightStarts() {
@@ -3888,29 +3908,22 @@
         const hadPriorState = Object.prototype.hasOwnProperty.call(lastKnownStates, prevKey);
         if (state === "Traveling") {
           const route = m.label;
-          const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling");
+          const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling" && (prevState === "Okay" || prevState === "OK"));
           const existing = flightStarts[id];
 
           if (trulyWitnessed) {
-            // Real takeoff. Write it. Earliest timestamp wins in the DB.
+            // Saw Okay -> Traveling. Write this player's takeoff. Earliest real timestamp wins.
             const entry = { start: now, route: route, exact: true, at: now };
             if (existing && existing.landAt) entry.landAt = existing.landAt;
-            if (!existing || !existing.start || existing.start > now || !existing.exact) {
+            if (!existing || !existing.start || existing.start > now) {
               flightStarts[id] = entry;
               pushFlightToRemote(id, entry);
               changed = true;
             }
-          } else if (!existing || !existing.start) {
-            // Already flying. Write the first-seen time so every viewer shares it.
-            const entry = { start: now, route: route, exact: false, at: now };
-            if (existing && existing.landAt) entry.landAt = existing.landAt;
-            flightStarts[id] = entry;
-            pushFlightToRemote(id, entry);
-            changed = true;
-          } else if (existing.route !== route && !(existing.landAt && existing.landAt > now)) {
+          } else if (existing && existing.route !== route && !(existing.landAt && existing.landAt > now)) {
             existing.route = route;
             flightStarts[id] = existing;
-            pushFlightToRemote(id, existing);
+            if (existing.exact && existing.start) pushFlightToRemote(id, existing);
             changed = true;
           }
         } else {
@@ -3928,11 +3941,6 @@
         lastKnownStates[prevKey] = state;
       }
       if (changed) saveFlightStarts();
-      // Write every current flight so the companion and other viewers share the earliest start.
-      for (const uid of Object.keys(flightStarts)) {
-        const rec = flightStarts[uid];
-        if (rec && rec.start) pushFlightToRemote(uid, rec);
-      }
     }
     function formatElapsedFlight(sec) {
       if (sec < 0) sec = 0;
@@ -4130,7 +4138,6 @@
         sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
       }
       sessionStorage.setItem("razers_tab", String(selectedFactionId));
-      lastKnownStates = {};
       termsFactionId = 0;
       lastNegoEnemyId = 0;
       updateActiveTab();
@@ -4785,22 +4792,23 @@
           const fInfo = flightStarts[m.id];
           const isMinKey = Boolean(fInfo && fInfo.landAt && Number(fInfo.landAt) > now);
           const landAt = isMinKey ? Number(fInfo.landAt) : 0;
-          const isWitnessed = Boolean(fInfo && fInfo.exact);
-          const fStart = fInfo && fInfo.start ? Number(fInfo.start) : now;
-          // Green = exact landAt countdown. Blue = witnessed count-up. White ~ = first-seen count-up.
-          // The start used is the earliest timestamp shared in the DB.
-          timerSpan.className = "timer " + (isMinKey ? "timer-flight-minkey" : (isWitnessed ? "timer-flight-exact" : "timer-flight-approx"));
+          const isWitnessed = Boolean(fInfo && fInfo.exact && fInfo.start);
+          const fStart = isWitnessed ? Number(fInfo.start) : 0;
           if (isMinKey) {
+            timerSpan.className = "timer timer-flight-minkey";
             timerSpan.textContent = formatElapsedFlight(Math.max(0, landAt - now));
             timerSpan.title = "Exact landing countdown (limited/full key)";
+            liveFlightNodes.push({ el: timerSpan, start: 0, exact: true, landAt: landAt });
           } else if (isWitnessed) {
+            timerSpan.className = "timer timer-flight-exact";
             timerSpan.textContent = formatElapsedFlight(Math.max(0, now - fStart));
-            timerSpan.title = "Witnessed departure — earliest shared start";
+            timerSpan.title = "Counted up from the Okay to Traveling change";
+            liveFlightNodes.push({ el: timerSpan, start: fStart, exact: true, landAt: 0 });
           } else {
-            timerSpan.textContent = "~" + formatElapsedFlight(Math.max(0, now - fStart));
-            timerSpan.title = "Unwitnessed — earliest first-seen time shared across viewers";
+            timerSpan.className = "timer";
+            timerSpan.textContent = "-";
+            timerSpan.title = "No witnessed takeoff yet";
           }
-          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isWitnessed, landAt: landAt });
         } else if (m.until > 0 && diff > 0) {
           timerSpan.className = "timer " + getTimerAlertClass(m.rawState, diff);
           timerSpan.textContent = formatHHMMSS(diff);
