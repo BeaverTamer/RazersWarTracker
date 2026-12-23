@@ -3097,85 +3097,98 @@
       }
     }
 
-    // A flight record is one leg, not a permanent player-level timer. Keep the
-    // worker's exact landing field intact when the browser updates witness data.
+    // A remote flight record represents one observed leg. Browser writes use
+    // PATCH so they cannot erase a LIMITED-key landAt written by the worker.
+    // A null payload deletes the whole record with PUT null.
+    const flightWriteQueues = Object.create(null);
     async function pushFlightToRemote(uid, payload) {
       const base = getDbBaseUrl();
       if (!base) return;
-      try {
+      const id = String(uid);
+      const previous = flightWriteQueues[id] || Promise.resolve();
+      const task = previous.catch(() => {}).then(async () => {
         const bodyData = payload === null ? null : {
           start: Number(payload.start),
           at: Number(payload.at || payload.start),
           route: String(payload.route || ""),
           exact: Boolean(payload.exact),
+          legId: String(payload.legId || (id + "_" + Number(payload.start || 0))),
           ...(Object.prototype.hasOwnProperty.call(payload, "landAt")
             ? { landAt: payload.landAt ? Number(payload.landAt) : null }
             : {})
         };
-        const res = await fetch(base + "/flights/" + encodeURIComponent(String(uid)) + ".json", {
-          // PATCH prevents a witnessed browser update from erasing landAt, which
-          // is written independently by the LIMITED-key worker. PUT null deletes.
+        const res = await fetch(base + "/flights/" + encodeURIComponent(id) + ".json", {
           method: payload === null ? "PUT" : "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(bodyData)
         });
         if (!res.ok) throw new Error("Flights write HTTP " + res.status);
-      } catch(e) {
+        if (payload !== null) {
+          const current = flightStarts && flightStarts[id];
+          if (current && String(current.legId || "") === String(payload.legId || "")) {
+            current.remotePendingUntil = 0;
+            if (typeof saveFlightStarts === "function") saveFlightStarts();
+          }
+        }
+      }).catch(e => {
         statusBarEl.textContent = "Flight sync write error: " + (e && e.message ? e.message : "Check Firebase /flights rules");
-      }
+      });
+      flightWriteQueues[id] = task;
+      await task;
+      if (flightWriteQueues[id] === task) delete flightWriteQueues[id];
     }
 
-    // Standard, no-perk route ceilings from the current Torn travel table.
-    // Routes can be shown in either direction (for example "SA > TC"), so
-    // identify the overseas code rather than blindly taking the final token.
-    // The extra 3% + 60 seconds covers Torn's published flight-time variance.
+    // Conservative maximum standard flight durations. Perks only shorten these
+    // limits, so exceeding one means the stored leg can no longer be trusted.
     function getFlightMaxDurationSec(route) {
-      const routeCodes = String(route || "").split(">").map(code => code.trim().toUpperCase()).filter(Boolean);
-      const destination = routeCodes.find(code => code !== "TC") || routeCodes[routeCodes.length - 1] || "";
-      const standardMax = {
-        "MEX": 24 * 60,
-        "CAY": 33 * 60,
-        "CAN": 39 * 60,
-        "HAW": 127 * 60,
-        "UK": 151 * 60,
-        "ARG": 158 * 60,
-        "SWI": 166 * 60,
-        "JAP": 213 * 60,
-        "CHI": 229 * 60,
-        "UAE": 257 * 60,
-        "SA": 282 * 60
-      };
-      const base = standardMax[destination];
-      return base ? Math.ceil(base * 1.03) + 60 : FLIGHT_MAX_AGE_SEC;
+      const codes = String(route || "").split(">").map(x => x.trim().toUpperCase()).filter(Boolean);
+      const destination = codes.find(x => x !== "TC") || codes[codes.length - 1] || "";
+      const max = {
+        MEX: 24 * 60, CAY: 33 * 60, CAN: 39 * 60, HAW: 127 * 60,
+        UK: 151 * 60, ARG: 158 * 60, SWI: 166 * 60, JAP: 213 * 60,
+        CHI: 229 * 60, UAE: 257 * 60, SA: 282 * 60
+      }[destination];
+      return max ? Math.ceil(max * 1.03) + 60 : FLIGHT_MAX_AGE_SEC;
     }
 
     function isFlightExpired(info, nowSec) {
       if (!info) return true;
-      const start = Number(info.start || 0);
+      const start = Number(info.start || info.departedAt || 0);
       if (!start || start > nowSec + 60) return true;
       const landAt = Number(info.landAt || 0);
       if (landAt && nowSec >= landAt) return true;
-      const age = nowSec - start;
-      return age >= Math.min(FLIGHT_MAX_AGE_SEC, getFlightMaxDurationSec(info.route));
+      return (nowSec - start) >= Math.min(FLIGHT_MAX_AGE_SEC, getFlightMaxDurationSec(info.route));
     }
 
-    function pickBetterFlight(a, b) {
+    function pickBetterFlight(a, b, nowSec) {
       if (!a) return b || null;
       if (!b) return a;
-      const nowSec = nowTctEpochSec();
-      if (isFlightExpired(a, nowSec)) return isFlightExpired(b, nowSec) ? null : b;
-      if (isFlightExpired(b, nowSec)) return a;
-
-      // Never let an older exact/witnessed record beat a newer leg. Exactness
-      // describes how a leg was measured; it is not a freshness priority.
+      const now = Number(nowSec || nowTctEpochSec());
+      const aExpired = isFlightExpired(a, now);
+      const bExpired = isFlightExpired(b, now);
+      if (aExpired) return bExpired ? null : b;
+      if (bExpired) return a;
       const aAt = Number(a.at || a.start || 0);
       const bAt = Number(b.at || b.start || 0);
+      // Freshness wins over the old exact/witnessed flag. A new leg must never
+      // inherit an older leg simply because the older row was marked exact.
       if (aAt !== bAt) return bAt > aAt ? b : a;
-      const aHasLand = Boolean(a.landAt && Number(a.landAt) > nowSec);
-      const bHasLand = Boolean(b.landAt && Number(b.landAt) > nowSec);
-      if (aHasLand !== bHasLand) return aHasLand ? a : b;
+      if (String(a.legId || "") !== String(b.legId || "")) {
+        return Number(b.start || 0) >= Number(a.start || 0) ? b : a;
+      }
+      const aLand = Number(a.landAt || 0);
+      const bLand = Number(b.landAt || 0);
+      if (aLand !== bLand) return bLand > 0 ? b : a;
       if (Boolean(a.exact) !== Boolean(b.exact)) return b.exact ? b : a;
-      return Number(b.start || 0) > Number(a.start || 0) ? b : a;
+      return a;
+    }
+
+    function markFlightExpiredForUid(uid) {
+      const id = String(uid);
+      [id + "_ally", id + "_enemy"].forEach(key => {
+        const stateInfo = lastKnownStates[key];
+        if (stateInfo && stateInfo.state === "Traveling") stateInfo.flightExpired = true;
+      });
     }
 
     async function syncFlightsFromRemote() {
@@ -3188,39 +3201,51 @@
         const remote = await res.json();
         const next = { ...flightStarts };
         const staleIds = [];
-        if (remote && typeof remote === "object") {
-          for (const [uid, info] of Object.entries(remote)) {
+        const remoteObject = remote && typeof remote === "object" ? remote : {};
+        if (remoteObject) {
+          for (const [uid, info] of Object.entries(remoteObject)) {
             const rawStart = info ? Number(info.start || info.departedAt || 0) : 0;
             const start = rawStart > nowSec ? nowSec : rawStart;
-            const candidate = info && {
+            const candidate = info && start ? {
               start: start,
+              at: Number(info.at || start),
               route: String(info.route || ""),
               exact: Boolean(info.exact),
-              at: Number(info.at || start),
-              landAt: info.landAt ? Number(info.landAt) : 0
-            };
+              legId: String(info.legId || (String(uid) + "_" + start)),
+              landAt: Number(info.landAt || 0)
+            } : null;
             if (!candidate || isFlightExpired(candidate, nowSec)) {
-              staleIds.push(uid);
-              // Do not discard a newer local leg just because Firebase still
-              // has an old row for the same player.
-              if (!next[String(uid)] || isFlightExpired(next[String(uid)], nowSec) ||
-                  Number(next[String(uid)].at || next[String(uid)].start || 0) <= Number(candidate && (candidate.at || candidate.start) || 0)) {
+              staleIds.push(String(uid));
+              const local = next[String(uid)];
+              // A stale remote row must not erase a genuinely newer local leg.
+              if (!local || isFlightExpired(local, nowSec) ||
+                  Number(local.at || local.start || 0) <= Number(candidate && (candidate.at || candidate.start) || 0)) {
                 delete next[String(uid)];
+                markFlightExpiredForUid(uid);
               }
               continue;
             }
-            const chosen = pickBetterFlight(next[String(uid)], candidate);
+            const chosen = pickBetterFlight(next[String(uid)], candidate, nowSec);
             if (chosen) next[String(uid)] = chosen;
             else delete next[String(uid)];
           }
+        }
+        // Firebase is authoritative for shared witnessed records. If a row was
+        // deleted remotely (e.g. another client observed landing), do not keep
+        // resurrecting the browser's cached witnessed copy. Allow 30 seconds
+        // for a newly-created write to reach Firebase before treating absence
+        // as an authoritative deletion.
+        for (const [uid, local] of Object.entries(next)) {
+          if (!local || !local.exact || Object.prototype.hasOwnProperty.call(remoteObject, uid)) continue;
+          if (Number(local.remotePendingUntil || 0) > nowSec) continue;
+          delete next[uid];
+          markFlightExpiredForUid(uid);
         }
         flightStarts = next;
         saveFlightStarts();
         if (staleIds.length) {
           await Promise.all(staleIds.map(uid => {
             const local = flightStarts[String(uid)];
-            // If this browser already knows about a newer witnessed leg, keep
-            // that leg in Firebase instead of deleting it with the stale row.
             return local && local.exact && !isFlightExpired(local, nowSec)
               ? pushFlightToRemote(uid, local)
               : pushFlightToRemote(uid, null);
@@ -3840,73 +3865,125 @@
       applyCollapseStates();
     }
     let flightStarts = {};
+    // This state is deliberately kept in memory for the life of this page.
+    // Do not persist it across reloads: after a reload we cannot prove that a
+    // player remained in the same state while the page was closed.
     let lastKnownStates = {};
     let landedTimestamps = {};
-    try {
-      const savedFlights = JSON.parse(localStorage.getItem("razers_flight_starts") || "{}");
-      const nowSec = nowTctEpochSec();
-      for (const [uid, info] of Object.entries(savedFlights)) {
-        if (info && !isFlightExpired(info, nowSec)) flightStarts[uid] = info;
-      }
-    } catch (e) { flightStarts = {}; }
+    // Never resurrect a browser-cached timer after a reload. The page cannot
+    // know whether a landing and a same-route departure happened while closed.
+    // Shared witnessed / LIMITED-key records are restored from Firebase below.
+    try { localStorage.removeItem("razers_flight_starts"); } catch (e) {}
     function saveFlightStarts() {
       try { localStorage.setItem("razers_flight_starts", JSON.stringify(flightStarts)); } catch (e) {}
     }
+
     function updateFlightTrackers(factionData, isAlly) {
-      if (!factionData || !factionData.members) return;
+      if (!factionData || !Array.isArray(factionData.members)) return;
       const now = nowTctEpochSec();
       let changed = false;
-      for (const uid in flightStarts) {
+      const freshnessWindow = Math.max(60, Math.ceil((Number(currentRefreshInterval) || 15000) / 1000) * 2 + 10);
+
+      // Expire old legs once. Mark the current observed Traveling state as
+      // expired so a still-Traveling API response cannot restart the same leg
+      // every poll and create an endless sequence of fake timers.
+      for (const uid of Object.keys(flightStarts)) {
         if (isFlightExpired(flightStarts[uid], now)) {
           delete flightStarts[uid];
+          markFlightExpiredForUid(uid);
           pushFlightToRemote(uid, null);
           changed = true;
         }
       }
+
       for (let i = 0; i < factionData.members.length; i++) {
         const m = factionData.members[i];
         const id = String(m.id);
-        const state = m.rawState;
+        const state = String(m.rawState || "");
+        const route = String(m.label || "");
         const prevKey = id + (isAlly ? "_ally" : "_enemy");
-        const prevState = lastKnownStates[prevKey];
-        const hadPriorState = Object.prototype.hasOwnProperty.call(lastKnownStates, prevKey);
-        if (state === "Traveling") {
-          const route = String(m.label || "");
-          const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling");
-          const existing = flightStarts[id];
-          const expired = existing && isFlightExpired(existing, now);
-          const routeChanged = Boolean(existing && existing.route && route && existing.route !== route);
+        const previous = lastKnownStates[prevKey] || null;
+        const prevState = previous ? previous.state : "";
+        const previousAt = previous ? Number(previous.at || 0) : 0;
+        const observationGap = previousAt ? now - previousAt : Number.POSITIVE_INFINITY;
+        const continuousObservation = observationGap <= freshnessWindow;
+        let expiredThisLeg = Boolean(previous && previous.flightExpired);
+        const existing = flightStarts[id];
 
-          // A route change, expired exact landing time, or impossible elapsed
-          // duration starts a fresh leg. Never carry the prior leg's landAt.
-          if (!existing || expired || routeChanged) {
-            const entry = { start: now, at: now, route: route, exact: trulyWitnessed, landAt: null };
+        if (state === "Traveling") {
+          const routeChanged = Boolean(existing && existing.route && route && existing.route !== route);
+          const existingExpired = Boolean(existing && isFlightExpired(existing, now));
+          const gapBreak = prevState === "Traveling" && !continuousObservation;
+          const newlyObservedTravel = prevState !== "Traveling";
+
+          if (existingExpired) {
+            delete flightStarts[id];
+            pushFlightToRemote(id, null);
+            changed = true;
+            expiredThisLeg = true;
+          }
+
+          if (routeChanged || gapBreak) {
+            // We missed continuity (possibly a landing and another departure).
+            // Start a fresh approximate leg; never carry over the old landAt.
+            const entry = {
+              start: now, at: now, route: route, exact: false,
+              legId: id + "_" + now
+            };
             flightStarts[id] = entry;
-            if (trulyWitnessed) pushFlightToRemote(id, entry);
+            pushFlightToRemote(id, null);
+            changed = true;
+            expiredThisLeg = false;
+          } else if (newlyObservedTravel && prevState) {
+            // Only a recent non-traveling -> Traveling transition can be
+            // witnessed. A first sample after page load must not overwrite a
+            // still-valid shared flight that was restored from Firebase.
+            const witnessed = Boolean(prevState !== "Traveling" && continuousObservation);
+            const entry = {
+              start: now, at: now, route: route, exact: witnessed,
+              legId: id + "_" + now,
+              remotePendingUntil: witnessed ? now + 30 : 0
+            };
+            flightStarts[id] = entry;
+            if (witnessed) pushFlightToRemote(id, entry);
             else if (existing) pushFlightToRemote(id, null);
             changed = true;
-          } else if (trulyWitnessed && !existing.exact) {
-            const entry = { start: now, at: now, route: route, exact: true, landAt: null };
+            expiredThisLeg = false;
+          } else if (!flightStarts[id] && !expiredThisLeg) {
+            // Already traveling when first seen after page load: approximate.
+            // Do not manufacture a witnessed transition from an old cache row.
+            const entry = {
+              start: now, at: now, route: route, exact: false,
+              legId: id + "_" + now
+            };
             flightStarts[id] = entry;
-            pushFlightToRemote(id, entry);
             changed = true;
           }
+
+          // A LIMITED-key worker may add landAt independently. The renderer
+          // treats that as a landing countdown; once it passes, the record is
+          // expired rather than falling back to a blue elapsed timer.
+          const active = flightStarts[id];
+          if (active && isFlightExpired(active, now)) {
+            delete flightStarts[id];
+            pushFlightToRemote(id, null);
+            changed = true;
+            expiredThisLeg = true;
+          }
+          lastKnownStates[prevKey] = { state: state, at: now, flightExpired: expiredThisLeg };
         } else {
           if (prevState === "Traveling" && flightStarts[id]) {
             landedTimestamps[id] = now;
             if (activeAlarms[id]) playSustainedAlarm(isAlly);
             setTimeout(() => { delete landedTimestamps[id]; renderTables(); }, 5000);
           }
-          // Any observed non-traveling status is authoritative: remove both
-          // local and shared flight data, even if the previous state was lost
-          // during a reload or tab switch.
           if (flightStarts[id]) {
             delete flightStarts[id];
             pushFlightToRemote(id, null);
             changed = true;
           }
+          lastKnownStates[prevKey] = { state: state, at: now, flightExpired: false };
         }
-        lastKnownStates[prevKey] = state;
       }
       if (changed) saveFlightStarts();
     }
@@ -4089,7 +4166,7 @@
         sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
       }
       sessionStorage.setItem("razers_tab", String(selectedFactionId));
-      lastKnownStates = {};
+      // Preserve flight observation history across faction/tab switches.
       termsFactionId = 0;
       lastNegoEnemyId = 0;
       updateActiveTab();
@@ -4737,14 +4814,22 @@
         const timerSpan = document.createElement("span");
         if (m.rawState === "Traveling") {
           const fInfo = flightStarts[m.id];
-          const fStart = fInfo ? fInfo.start : now;
-          const isExact = Boolean(fInfo && fInfo.exact);
-          const isMinKey = Boolean(fInfo && fInfo.landAt && Number(fInfo.landAt) > now);
-          timerSpan.className = "timer " + (isMinKey ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx"));
-          timerSpan.textContent = isMinKey
-            ? "L " + formatHHMMSS(Math.max(0, Number(fInfo.landAt) - now))
-            : ((isExact ? "" : "~") + formatElapsedFlight(now - fStart));
-          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: isMinKey ? Number(fInfo.landAt) : 0 });
+          const fStart = fInfo ? Number(fInfo.start || now) : now;
+          const landAt = fInfo ? Number(fInfo.landAt || 0) : 0;
+          const hasExactLanding = Boolean(landAt && landAt > now);
+          const isWitnessed = Boolean(fInfo && fInfo.exact);
+          if (hasExactLanding) {
+            timerSpan.className = "timer timer-flight-minkey";
+            timerSpan.textContent = "L " + formatElapsedFlight(Math.max(0, landAt - now));
+            liveFlightNodes.push({ el: timerSpan, start: fStart, exact: false, landAt: landAt, countdown: true });
+          } else if (fInfo && !isFlightExpired(fInfo, now)) {
+            timerSpan.className = "timer " + (isWitnessed ? "timer-flight-exact" : "timer-flight-approx");
+            timerSpan.textContent = (isWitnessed ? "" : "~") + formatElapsedFlight(Math.max(0, now - fStart));
+            liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isWitnessed, landAt: 0, countdown: false });
+          } else {
+            timerSpan.className = "timer";
+            timerSpan.textContent = "-";
+          }
         } else if (m.until > 0 && diff > 0) {
           timerSpan.className = "timer " + getTimerAlertClass(m.rawState, diff);
           timerSpan.textContent = formatHHMMSS(diff);
@@ -4786,11 +4871,14 @@
       const now = nowTctEpochSec();
       for (let i = 0; i < liveFlightNodes.length; i++) {
         const node = liveFlightNodes[i];
-        if (node.landAt) {
-          node.el.textContent = "L " + formatHHMMSS(Math.max(0, node.landAt - now));
+        if (node.countdown && node.landAt > now) {
+          node.el.textContent = "L " + formatElapsedFlight(node.landAt - now);
+        } else if (node.countdown && node.landAt <= now) {
+          node.el.textContent = "-";
+          node.el.className = "timer";
         } else {
           const prefix = node.exact ? "" : "~";
-          node.el.textContent = prefix + formatElapsedFlight(now - node.start);
+          node.el.textContent = prefix + formatElapsedFlight(Math.max(0, now - node.start));
         }
       }
       for (let i = 0; i < liveCountdownNodes.length; i++) {
