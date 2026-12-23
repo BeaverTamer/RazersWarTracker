@@ -1,3 +1,64 @@
+
+Conversation with Gemini
+we need to assess how the flight timers are working in this script as it seems like theyre not functioning properly. i can send the database rules too if needed. the issue im running into is flights are going longer than they should be. neilryn for example has been flying for over 5hrs and they have a private island so that flight should have been at most like 2.5hrs. it says it was witnessed and theyre still in flight but it couldnt have been witnessed if it was that long unless it was saved before i rolled an old update to start debugging. ive also included another AI's conclusion to this. (grokResponse). and then my response to grok (myresponse).
+
+
+
+
+
+
+
+please send the full repaired rwt_rolledback file back so i can drop it in and try it
+
+Your HTML file is ready
+
+HTML icon
+rwt_repaired
+ HTML 
+Grok's diagnosis is spot-on: rwt_rolledback.txt had no per-route duration cap (only a flat 8-hour FLIGHT_MAX_AGE_SEC), never counted down landAt on the 1-second tick, kept stale exact: true witnessed rows forever on same-route merges, copied old landAt values across route changes, and kept deleted local flight entries alive during Firebase syncs.   
+grokResponse.txt
++ 1
+
+What was repaired in rwt_repaired.html
+Route duration caps & expiration (ROUTE_MAX_SEC, getRouteMaxSec, isFlightExpired): Added standard one-way Torn ceilings with a ~5% buffer for ±3% variance (e.g., SA: 5h 00m max, SWI: 2h 55m max). Any flight that passes its route cap, passes landAt, or exceeds 8 hours is treated as expired and cleared.
+
+Green L countdown for API-backed flights: Both renderRoster() and the 1-second setInterval tick now check landAt first and render L <countdown> in green (timer-flight-minkey) until landing, instead of counting up from start.   
+myresponse.txt
+
+Blue witnessed & white ~ unwitnessed timers: Kept blue count-up (formatElapsedFlight(now - fStart)) when a takeoff is witnessed (Okay/Abroad → Traveling), and white ~ count-up when first spotted already in the air.   
+myresponse.txt
+
+No more zombie overwrites (pickBetterFlight, updateFlightTrackers):
+
+Expired rows are discarded immediately before merging.
+
+When route and exactness match, the newer start now wins instead of the older one.
+
+A route change always creates a fresh entry and drops any old landAt instead of copying it onto the new leg.
+
+Remote wipe propagation (syncFlightsFromRemote): Replaced const next = { ...flightStarts } with a fresh next = {} built from Firebase /flights, so landed flights wiped from the database don't get resurrected by another open tab. Any remote entry that is expired is automatically deleted via PUT null.
+
+Drop rwt_repaired.html in and test it. If NeilRyn or anyone else still sticks in Firebase after landing, send over your /flights database rules and we can verify PUT null deletes are allowed.
+
+you broke something with your fix. no way 5 people took off at the exact same time as you can see with grazlok, pintol, scamlikelee, moke03, polisarath
+
+Your HTML file is ready
+
+HTML icon
+rwt_repaired_v2
+ HTML 
+Good catch—that was my mistake in pickBetterFlight(). In rwt_repaired.html, I flipped the tie-breaker for same-route/same-exactness flights to prefer the newer start (aStart >= bStart ? a : b) to stop stale flights from sticking. That caused any fresh poll/tab that stamped a new start: now (all in the same cycle, hence everyone showing 01:58) to overwrite the real earlier takeoff times across the tracker.
+
+In rwt_repaired_v2.html, pickBetterFlight() is restored to prefer the earlier (first-seen) start time (aStart <= bStart ? a : b) whenever both entries are unexpired and share the same route and exactness. Because isFlightExpired() still filters out anything past its ROUTE_MAX_SEC ceiling, stale zombie flights are still prevented from sticking without letting newer polls reset active takeoffs.
+
+
+
+
+
+
+Gemini is AI and can make mistakes.
+
+Analyzing
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -3175,12 +3236,12 @@
       const aExact = Boolean(a.exact);
       const bExact = Boolean(b.exact);
       if (aExact !== bExact) return aExact ? a : b;
-      // Same route & same exactness: prefer the newer start so stale rows do not stick
+      // Same route & same exactness (both unexpired): prefer the earlier start (first seen)
       const aStart = Number(a.start || 0);
       const bStart = Number(b.start || 0);
       if (!aStart) return b;
       if (!bStart) return a;
-      return aStart >= bStart ? a : b;
+      return aStart <= bStart ? a : b;
     }
 
     async function syncFlightsFromRemote() {
