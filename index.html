@@ -313,6 +313,7 @@
     tbody tr.row-flagged-med { background-color: #291719 !important; border-left: 3px solid #e57373; }
     tbody tr.row-flagged-on_it { background-color: #232528 !important; border-left: 3px solid #9e9e9e; }
     td { padding: 2px 4px; line-height: 1.25; white-space: nowrap; vertical-align: middle; border-bottom: 1px solid #333; }
+    td.member-level { width: 30px; min-width: 30px; text-align: center; color: #b0bec5; font-family: monospace; font-size: 0.76rem; }
     .player-stack { display: flex; flex-direction: column; justify-content: center; }
     .player-cell { display: flex; align-items: center; gap: 4px; max-width: 215px; line-height: 26px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -372,7 +373,7 @@
     .timer-flight-approx { color: #ffffff; }
     .timer-hospital { color: #ef5350; }
     .flag-elapsed { display: block; font-size: 0.62rem; color: #999; line-height: 1.1; margin-top: 1px; font-family: monospace; white-space: nowrap; }
-    a.atk-btn { background: linear-gradient(180deg, #9a2a2a, #6d1515); color: #fff; padding: 0 10px; height: 22px; border-radius: 5px; text-decoration: none; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 4px; line-height: 1; border: 1px solid #b71c1c; letter-spacing: 0.02em; }
+    a.atk-btn { background: linear-gradient(180deg, #9a2a2a, #6d1515); color: #fff; padding: 0; width: 25px; min-width: 25px; height: 22px; border-radius: 5px; text-decoration: none; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 1px solid #b71c1c; }
     a.atk-btn svg { display: block; flex-shrink: 0; }
     a.atk-btn:hover { background: linear-gradient(180deg, #c62828, #8e1b1b); color: #fff; }
     a.atk-btn.atk-ready { background: linear-gradient(180deg, #2e7d32, #1b5e20); border-color: #66bb6a; }
@@ -400,7 +401,7 @@
       .player-cell { max-width: 168px; gap: 3px; }
       .flag-subline { max-width: 190px; font-size: 0.65rem; }
       .timer { font-size: 0.73rem; padding: 1px 2px; }
-      a.atk-btn { padding: 2px 5px; font-size: 0.71rem; }
+      a.atk-btn { padding: 0; width: 23px; min-width: 23px; height: 21px; }
       .faction-tag { height: 20px; }
     }
     @keyframes flashYellow { 0%, 100% { background-color: rgba(253, 216, 53, 0.28); color: #fff59d; } 50% { background-color: transparent; color: #fdd835; } }
@@ -674,10 +675,11 @@
         <table>
           <thead>
             <tr>
-              <th class="sortable-th" data-side="ally" data-col="player" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
-              <th class="sortable-th sort-active" data-side="ally" data-col="status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
-              <th class="sortable-th" data-side="ally" data-col="timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
-              <th class="sortable-th" data-side="ally" data-col="action" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="player" title="Sort by player name" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="level" title="Sort by level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
+              <th class="sortable-th sort-active" data-side="ally" data-col="status" title="Sort by status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
+              <th class="sortable-th" data-side="ally" data-col="timer" title="Sort by timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="action" title="Sort by attack readiness" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
             </tr>
           </thead>
           <tbody id="allyBody"></tbody>
@@ -700,10 +702,11 @@
         <table>
           <thead>
             <tr>
-              <th class="sortable-th" data-side="enemy" data-col="player" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
-              <th class="sortable-th sort-active" data-side="enemy" data-col="status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
-              <th class="sortable-th" data-side="enemy" data-col="timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
-              <th class="sortable-th" data-side="enemy" data-col="action" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="player" title="Sort by player name" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="level" title="Sort by level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
+              <th class="sortable-th sort-active" data-side="enemy" data-col="status" title="Sort by status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
+              <th class="sortable-th" data-side="enemy" data-col="timer" title="Sort by timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="action" title="Sort by attack readiness" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
             </tr>
           </thead>
           <tbody id="enemyBody"></tbody>
@@ -760,11 +763,11 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th class="sortable-th" data-bsp-col="player" onclick="cycleBspSort('player')">Player<span class="sort-ind" id="bspSortInd_player"></span></th>
-                <th class="sortable-th" data-bsp-col="level" onclick="cycleBspSort('level')">Lvl<span class="sort-ind" id="bspSortInd_level"></span></th>
-                <th class="sortable-th sort-active" data-bsp-col="bsp" onclick="cycleBspSort('bsp')">BSP<span class="sort-ind" id="bspSortInd_bsp">▾</span></th>
-                <th class="sortable-th" data-bsp-col="ff" onclick="cycleBspSort('ff')">Your FF<span class="sort-ind" id="bspSortInd_ff"></span></th>
-                <th class="sortable-th" data-bsp-col="action" onclick="cycleBspSort('action')">Action<span class="sort-ind" id="bspSortInd_action"></span></th>
+                <th class="sortable-th" data-bsp-col="player" title="Sort by player name" onclick="cycleBspSort('player')">Player<span class="sort-ind" id="bspSortInd_player"></span></th>
+                <th class="sortable-th" data-bsp-col="level" title="Sort by level" onclick="cycleBspSort('level')">Lvl<span class="sort-ind" id="bspSortInd_level"></span></th>
+                <th class="sortable-th sort-active" data-bsp-col="bsp" title="Sort by BSP estimate" onclick="cycleBspSort('bsp')">BSP<span class="sort-ind" id="bspSortInd_bsp">▾</span></th>
+                <th class="sortable-th" data-bsp-col="ff" title="Sort by your FF estimate" onclick="cycleBspSort('ff')">Your FF<span class="sort-ind" id="bspSortInd_ff"></span></th>
+                <th class="sortable-th" data-bsp-col="action" title="Sort by attack readiness" onclick="cycleBspSort('action')">Action<span class="sort-ind" id="bspSortInd_action"></span></th>
               </tr>
             </thead>
             <tbody id="bspSingleBody"><tr><td colspan="6" style="color:#777;">Loading roster...</td></tr></tbody>
@@ -2316,7 +2319,7 @@
         const actionHtml = (liveM && liveM.rawState === "Fallen")
           ? '<span style="color:#666;">-</span>'
           : (uid
-            ? '<a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer">Attack</a>'
+            ? '<a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer" title="Click to attack this player">Attack</a>'
             : '<span style="color:#666;">-</span>');
 
         const bspText = p.estStats > 0 ? formatStatEstimateShort(p.estStats) : "--";
@@ -3097,48 +3100,155 @@
       }
     }
 
+    // A remote record is shared by every tracker user. Firebase ETags provide
+    // compare-and-set writes so simultaneous observers cannot overwrite one
+    // another. Within 15 seconds, the earliest observation wins; the first
+    // observer is retained, while any genuine witnessed transition can promote
+    // the record from approximate to witnessed without resetting its start.
+    const FLIGHT_WITNESS_BUFFER_SEC = 15;
+    const flightWriteQueues = Object.create(null);
     async function pushFlightToRemote(uid, payload) {
       const base = getDbBaseUrl();
       if (!base) return;
-      try {
-        const bodyData = payload === null
-          ? null
-          : {
-              start: Number(payload.start),
-              route: String(payload.route || ""),
-              exact: Boolean(payload.exact),
-              ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
+      const id = String(uid);
+      const previous = flightWriteQueues[id] || Promise.resolve();
+      const task = previous.catch(() => {}).then(async () => {
+        const url = base + "/flights/" + encodeURIComponent(id) + ".json";
+        if (payload === null) {
+          const del = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: "null" });
+          if (!del.ok) throw new Error("Flights delete HTTP " + del.status);
+          return;
+        }
+        const candidate = {
+          start: Number(payload.start),
+          at: Number(payload.at || payload.start),
+          route: String(payload.route || ""),
+          exact: Boolean(payload.exact),
+          legId: String(payload.legId || (id + "_" + Number(payload.start || 0))),
+          firstSeenAt: Number(payload.firstSeenAt || payload.start),
+          firstSeenBy: String(payload.firstSeenBy || currentUserId || "unknown"),
+          observedAt: Number(payload.observedAt || payload.at || payload.start),
+          observedBy: String(payload.observedBy || currentUserId || "unknown")
+        };
+        if (Object.prototype.hasOwnProperty.call(payload, "landAt")) {
+          candidate.landAt = payload.landAt ? Number(payload.landAt) : null;
+        }
+
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
+          if (!read.ok) throw new Error("Flights read-before-write HTTP " + read.status);
+          const etag = read.headers.get("ETag");
+          if (!etag) throw new Error("Firebase did not return an ETag; refusing an unsafe flight overwrite.");
+          const current = await read.json();
+          let next = candidate;
+          if (current && typeof current === "object") {
+            const currentAt = Number(current.firstSeenAt || current.at || current.start || 0);
+            const candidateAt = Number(candidate.firstSeenAt || candidate.at || candidate.start || 0);
+            const sameRoute = String(current.route || "") === String(candidate.route || "");
+            const withinBuffer = sameRoute && currentAt > 0 && Math.abs(candidateAt - currentAt) <= FLIGHT_WITNESS_BUFFER_SEC;
+            if (withinBuffer) {
+              const candidateIsFirst = candidateAt < currentAt;
+              next = {
+                ...current,
+                ...(candidateIsFirst ? {
+                  start: candidate.start,
+                  at: candidate.at,
+                  firstSeenAt: candidate.firstSeenAt,
+                  firstSeenBy: candidate.firstSeenBy,
+                  observedAt: candidate.observedAt,
+                  observedBy: candidate.observedBy
+                } : {}),
+                // Keep the original record/observer, but accept a witness
+                // discovered inside the reconciliation window.
+                exact: Boolean(current.exact || candidate.exact),
+                witnessedBy: current.witnessedBy || (candidate.exact ? candidate.observedBy : ""),
+                route: current.route || candidate.route,
+                legId: current.legId || candidate.legId
+              };
+              const currentLand = Number(current.landAt || 0);
+              const candidateLand = Number(candidate.landAt || 0);
+              if (candidateLand > 0 && (!currentLand || candidateLand !== currentLand)) next.landAt = candidateLand;
+            } else if (Number(currentAt) >= candidateAt) {
+              // A delayed poll must never replace a newer shared observation.
+              next = current;
+            } else if (sameRoute && currentAt > 0) {
+              // Same route, but outside the 15-second arbitration window:
+              // preserve the already-established leg rather than guessing
+              // that a second departure occurred while nobody saw a landing.
+              next = current;
+            }
+          }
+          const write = await fetch(url, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", ...(etag ? { "If-Match": etag } : {}) },
+            body: JSON.stringify(next)
+          });
+          if (write.status === 412) continue;
+          if (!write.ok) throw new Error("Flights write HTTP " + write.status);
+          const local = flightStarts && flightStarts[id];
+          if (local) {
+            // The database's selected record is authoritative, even when it
+            // rejected this client's later observation in favor of the first.
+            flightStarts[id] = {
+              ...next,
+              start: Number(next.start || local.start),
+              at: Number(next.at || local.at || local.start),
+              remotePendingUntil: 0
             };
-        const res = await fetch(base + "/flights/" + encodeURIComponent(String(uid)) + ".json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(bodyData)
-        });
-        if (!res.ok) throw new Error("Flights write HTTP " + res.status);
-      } catch(e) {
-        statusBarEl.textContent = "Flight sync write error: " + (e && e.message ? e.message : "Check Firebase /flights rules");
-      }
+            saveFlightStarts();
+          }
+          return;
+        }
+        throw new Error("Flight record changed repeatedly; will retry on next refresh.");
+      }).catch(e => {
+        statusBarEl.textContent = "Flight sync write error: " + (e && e.message ? e.message : "Check Firebase /flights rules" );
+      });
+      flightWriteQueues[id] = task;
+      await task;
+      if (flightWriteQueues[id] === task) delete flightWriteQueues[id];
     }
 
-    function pickBetterFlight(a, b) {
+    // Flights are cleared when a public status poll observes that the player
+    // is no longer Traveling. This age limit is only a final stale-data safety net;
+    // it is not used to estimate or calculate anyone's landing time.
+    function isFlightExpired(info, nowSec) {
+      if (!info) return true;
+      const start = Number(info.start || info.departedAt || 0);
+      if (!start || start > nowSec + 60) return true;
+      const landAt = Number(info.landAt || 0);
+      if (landAt && nowSec >= landAt) return true;
+      return (nowSec - start) >= FLIGHT_MAX_AGE_SEC;
+    }
+
+    function pickBetterFlight(a, b, nowSec) {
       if (!a) return b || null;
       if (!b) return a;
-      const nowSec = nowTctEpochSec();
-      const aHasLand = Boolean(a.landAt && Number(a.landAt) > nowSec);
-      const bHasLand = Boolean(b.landAt && Number(b.landAt) > nowSec);
-      if (aHasLand !== bHasLand) return aHasLand ? a : b;
-
-      if (a.route && b.route && a.route !== b.route) {
-        return (Number(b.at || b.start || 0) >= Number(a.at || a.start || 0)) ? b : a;
+      const now = Number(nowSec || nowTctEpochSec());
+      const aExpired = isFlightExpired(a, now);
+      const bExpired = isFlightExpired(b, now);
+      if (aExpired) return bExpired ? null : b;
+      if (bExpired) return a;
+      const aAt = Number(a.at || a.start || 0);
+      const bAt = Number(b.at || b.start || 0);
+      // Freshness wins over the old exact/witnessed flag. A new leg must never
+      // inherit an older leg simply because the older row was marked exact.
+      if (aAt !== bAt) return bAt > aAt ? b : a;
+      if (String(a.legId || "") !== String(b.legId || "")) {
+        return Number(b.start || 0) >= Number(a.start || 0) ? b : a;
       }
-      const aExact = Boolean(a.exact);
-      const bExact = Boolean(b.exact);
-      if (aExact !== bExact) return aExact ? a : b;
-      const aStart = Number(a.start || 0);
-      const bStart = Number(b.start || 0);
-      if (!aStart) return b;
-      if (!bStart) return a;
-      return aStart <= bStart ? a : b;
+      const aLand = Number(a.landAt || 0);
+      const bLand = Number(b.landAt || 0);
+      if (aLand !== bLand) return bLand > 0 ? b : a;
+      if (Boolean(a.exact) !== Boolean(b.exact)) return b.exact ? b : a;
+      return a;
+    }
+
+    function markFlightExpiredForUid(uid) {
+      const id = String(uid);
+      [id + "_ally", id + "_enemy"].forEach(key => {
+        const stateInfo = lastKnownStates[key];
+        if (stateInfo && stateInfo.state === "Traveling") stateInfo.flightExpired = true;
+      });
     }
 
     async function syncFlightsFromRemote() {
@@ -3151,29 +3261,53 @@
         const remote = await res.json();
         const next = { ...flightStarts };
         const staleIds = [];
-        if (remote && typeof remote === "object") {
-          for (const [uid, info] of Object.entries(remote)) {
+        const remoteObject = remote && typeof remote === "object" ? remote : {};
+        if (remoteObject) {
+          for (const [uid, info] of Object.entries(remoteObject)) {
             const rawStart = info ? Number(info.start || info.departedAt || 0) : 0;
             const start = rawStart > nowSec ? nowSec : rawStart;
-            if (!start || (nowSec - start) >= FLIGHT_MAX_AGE_SEC) {
-              staleIds.push(uid);
-              delete next[uid];
-              continue;
-            }
-            const candidate = {
+            const candidate = info && start ? {
               start: start,
+              at: Number(info.at || start),
               route: String(info.route || ""),
               exact: Boolean(info.exact),
-              at: Number(info.at || start),
-              landAt: info.landAt ? Number(info.landAt) : 0
-            };
-            next[String(uid)] = pickBetterFlight(candidate, next[uid]);
+              legId: String(info.legId || (String(uid) + "_" + start)),
+              landAt: Number(info.landAt || 0)
+            } : null;
+            if (!candidate || isFlightExpired(candidate, nowSec)) {
+              staleIds.push(String(uid));
+              const local = next[String(uid)];
+              // A stale remote row must not erase a genuinely newer local leg.
+              if (!local || isFlightExpired(local, nowSec) ||
+                  Number(local.at || local.start || 0) <= Number(candidate && (candidate.at || candidate.start) || 0)) {
+                delete next[String(uid)];
+                markFlightExpiredForUid(uid);
+              }
+              continue;
+            }
+            const chosen = pickBetterFlight(next[String(uid)], candidate, nowSec);
+            if (chosen) next[String(uid)] = chosen;
+            else delete next[String(uid)];
           }
+        }
+        // Firebase is authoritative for every shared flight type. A record
+        // removed by another observer (landing) must not be resurrected from
+        // this browser's local cache. Give a new write 30 seconds to arrive.
+        for (const [uid, local] of Object.entries(next)) {
+          if (!local || Object.prototype.hasOwnProperty.call(remoteObject, uid)) continue;
+          if (Number(local.remotePendingUntil || 0) > nowSec) continue;
+          delete next[uid];
+          markFlightExpiredForUid(uid);
         }
         flightStarts = next;
         saveFlightStarts();
         if (staleIds.length) {
-          await Promise.all(staleIds.map(uid => pushFlightToRemote(uid, null)));
+          await Promise.all(staleIds.map(uid => {
+            const local = flightStarts[String(uid)];
+            return local && !isFlightExpired(local, nowSec)
+              ? pushFlightToRemote(uid, local)
+              : pushFlightToRemote(uid, null);
+          }));
         }
       } catch(e) {
         statusBarEl.textContent = "Flight sync read error: " + (e && e.message ? e.message : "Check Firebase /flights rules");
@@ -3789,59 +3923,101 @@
       applyCollapseStates();
     }
     let flightStarts = {};
+    // This state is deliberately kept in memory for the life of this page.
+    // Do not persist it across reloads: after a reload we cannot prove that a
+    // player remained in the same state while the page was closed.
     let lastKnownStates = {};
     let landedTimestamps = {};
-    try {
-      const savedFlights = JSON.parse(localStorage.getItem("razers_flight_starts") || "{}");
-      const nowSec = nowTctEpochSec();
-      for (const [uid, info] of Object.entries(savedFlights)) {
-        if (info && info.start && (nowSec - info.start) < FLIGHT_MAX_AGE_SEC) flightStarts[uid] = info;
-      }
-    } catch (e) { flightStarts = {}; }
+    // Never resurrect a browser-cached timer after a reload. The page cannot
+    // know whether a landing and a same-route departure happened while closed.
+    // Shared witnessed / LIMITED-key records are restored from Firebase below.
+    try { localStorage.removeItem("razers_flight_starts"); } catch (e) {}
     function saveFlightStarts() {
       try { localStorage.setItem("razers_flight_starts", JSON.stringify(flightStarts)); } catch (e) {}
     }
+
     function updateFlightTrackers(factionData, isAlly) {
-      if (!factionData || !factionData.members) return;
+      if (!factionData || !Array.isArray(factionData.members)) return;
       const now = nowTctEpochSec();
       let changed = false;
-      for (const uid in flightStarts) {
-        if ((now - flightStarts[uid].start) >= FLIGHT_MAX_AGE_SEC) {
+      const freshnessWindow = Math.max(60, Math.ceil((Number(currentRefreshInterval) || 15000) / 1000) * 2 + 10);
+
+      for (const uid of Object.keys(flightStarts)) {
+        if (isFlightExpired(flightStarts[uid], now)) {
           delete flightStarts[uid];
+          markFlightExpiredForUid(uid);
           pushFlightToRemote(uid, null);
           changed = true;
         }
       }
-      for (let i = 0; i < factionData.members.length; i++) {
-        const m = factionData.members[i];
-        const id = String(m.id);
-        const state = m.rawState;
-        const prevKey = id + (isAlly ? "_ally" : "_enemy");
-        const prevState = lastKnownStates[prevKey];
-        const hadPriorState = Object.prototype.hasOwnProperty.call(lastKnownStates, prevKey);
-        if (state === "Traveling") {
-          const route = m.label;
-          const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling");
-          const existing = flightStarts[id];
 
-          if (!existing) {
-            const entry = { start: now, route: route, exact: trulyWitnessed };
-            flightStarts[id] = entry;
-            if (trulyWitnessed) pushFlightToRemote(id, entry);
+      for (const m of factionData.members) {
+        const id = String(m.id);
+        const state = String(m.rawState || "");
+        const route = String(m.label || "");
+        const prevKey = id + (isAlly ? "_ally" : "_enemy");
+        const previous = lastKnownStates[prevKey] || null;
+        const prevState = previous ? previous.state : "";
+        const previousAt = previous ? Number(previous.at || 0) : 0;
+        const continuousObservation = Boolean(previousAt && now - previousAt <= freshnessWindow);
+        let expiredThisLeg = Boolean(previous && previous.flightExpired);
+        let existing = flightStarts[id];
+
+        if (state === "Traveling") {
+          const existingExpired = Boolean(existing && isFlightExpired(existing, now));
+          const routeChanged = Boolean(existing && existing.route && route && existing.route !== route);
+          const newlyObservedTravel = prevState !== "Traveling";
+
+          if (existingExpired) {
+            delete flightStarts[id];
+            pushFlightToRemote(id, null);
+            existing = null;
             changed = true;
-          } else if (existing.route !== route && !(existing.landAt && existing.landAt > now)) {
-            const entry = { start: now, route: route, exact: trulyWitnessed };
-            if (existing.landAt) entry.landAt = existing.landAt;
-            flightStarts[id] = entry;
-            if (trulyWitnessed) pushFlightToRemote(id, entry);
-            changed = true;
-          } else if (trulyWitnessed && !existing.exact && !existing.landAt) {
-            const entry = { start: now, route: route, exact: true };
-            if (existing.landAt) entry.landAt = existing.landAt;
+            expiredThisLeg = true;
+          }
+
+          if (routeChanged) {
+            // A changed destination indicates a different observed leg. A mere
+            // refresh gap does not: without seeing a non-traveling state we
+            // cannot claim that the previous flight ended.
+            const entry = {
+              start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
+              observedAt: now, observedBy: String(currentUserId || "unknown"),
+              route, exact: false, legId: id + "_" + now, remotePendingUntil: now + 30
+            };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
             changed = true;
+            expiredThisLeg = false;
+          } else if (newlyObservedTravel && prevState) {
+            // Only a recent observed non-traveling -> Traveling transition is
+            // witnessed. If the prior state is missing/stale, it is approximate.
+            const witnessed = Boolean(prevState !== "Traveling" && continuousObservation);
+            const entry = {
+              start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
+              observedAt: now, observedBy: String(currentUserId || "unknown"),
+              route, exact: witnessed, legId: id + "_" + now, remotePendingUntil: now + 30
+            };
+            flightStarts[id] = entry;
+            pushFlightToRemote(id, entry);
+            changed = true;
+            expiredThisLeg = false;
+          } else if (!existing && !expiredThisLeg) {
+            // First sample already in flight: approximate, but still shared.
+            const entry = {
+              start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
+              observedAt: now, observedBy: String(currentUserId || "unknown"),
+              route, exact: false, legId: id + "_" + now, remotePendingUntil: now + 30
+            };
+            flightStarts[id] = entry;
+            pushFlightToRemote(id, entry);
+            changed = true;
+            expiredThisLeg = false;
+          } else if (existing && existing.remotePendingUntil > now) {
+            // Retry an unconfirmed initial write on subsequent refreshes.
+            pushFlightToRemote(id, existing);
           }
+          lastKnownStates[prevKey] = { state, at: now, flightExpired: expiredThisLeg };
         } else {
           if (prevState === "Traveling" && flightStarts[id]) {
             landedTimestamps[id] = now;
@@ -3853,8 +4029,8 @@
             pushFlightToRemote(id, null);
             changed = true;
           }
+          lastKnownStates[prevKey] = { state, at: now, flightExpired: false };
         }
-        lastKnownStates[prevKey] = state;
       }
       if (changed) saveFlightStarts();
     }
@@ -4037,7 +4213,7 @@
         sessionStorage.setItem("razers_bsp_faction", String(bspFactionId));
       }
       sessionStorage.setItem("razers_tab", String(selectedFactionId));
-      lastKnownStates = {};
+      // Preserve flight observation history across faction/tab switches.
       termsFactionId = 0;
       lastNegoEnemyId = 0;
       updateActiveTab();
@@ -4444,7 +4620,7 @@
       applyMyFlagsFilterState(side);
       updateSortHeaders(side);
       if (!factionData || !factionData.members) {
-        tbodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">No active opponent or data found.</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">No active opponent or data found.</td></tr>';
         return { shown: 0, total: 0 };
       }
       pruneInvalidFlags();
@@ -4513,7 +4689,7 @@
         const msg = myFlagsOnlyState[side]
           ? "No targets flagged by you or with an alarm on this faction."
           : "No matching players.";
-        tbodyEl.innerHTML = '<tr><td colspan="4" style="color:#777;">' + escHtml(msg) + '</td></tr>';
+        tbodyEl.innerHTML = '<tr><td colspan="5" style="color:#777;">' + escHtml(msg) + '</td></tr>';
         return { shown: 0, total: totalCount };
       }
       const frag = document.createDocumentFragment();
@@ -4572,8 +4748,8 @@
         flagBtn.className = "flag-btn" + (myType === "med" ? " flag-med" : (myType === "on_it" ? " flag-on_it" : ""));
         flagBtn.innerHTML = myType === "med" ? MED_ICON : (myType === "on_it" ? TARGET_ICON : FLAG_ICON);
         flagBtn.title = myType === "med"
-          ? "You set Medding: click for On It"
-          : (myType === "on_it" ? "You set On It: click to clear your flag" : "Click to flag Medding");
+          ? "You are Med Out. Click to switch to On It; click again to Clear."
+          : (myType === "on_it" ? "You are On It. Click to Clear your flag; click again to start Med Out." : "Click to Med Out. Click again for On It, then Clear.");
         flagBtn.onclick = (id => () => cycleTargetFlag(id))(m.id);
         pCell.appendChild(pinBtn);
         pCell.appendChild(dot);
@@ -4603,7 +4779,7 @@
             bspSpan.className = "sub-sort" + (isBspActive ? " sort-active" : "");
             const bspInd = isBspActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
             bspSpan.textContent = "BSP: " + formatStatEstimateShort(bspVal) + bspInd;
-            bspSpan.title = "Sort by BSP (click to toggle small ↔ large)";
+            bspSpan.title = "Sort by BSP — click to toggle low to high / high to low";
             bspSpan.onclick = (s => () => cycleColumnSort(s, "bsp"))(side);
             statSub.appendChild(bspSpan);
           }
@@ -4618,7 +4794,7 @@
             ffSpan.className = "sub-sort" + (isFfActive ? " sort-active" : "");
             const ffInd = isFfActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
             ffSpan.textContent = "FF: " + ffVal.toFixed(2) + ffInd;
-            ffSpan.title = "Sort by FF (click to toggle small ↔ large)";
+            ffSpan.title = "Sort by FF — click to toggle low to high / high to low";
             ffSpan.onclick = (s => () => cycleColumnSort(s, "ff"))(side);
             statSub.appendChild(ffSpan);
           }
@@ -4670,6 +4846,10 @@
         }
 
         tdPlayer.appendChild(playerStack);
+        const tdLevel = document.createElement("td");
+        tdLevel.className = "member-level";
+        tdLevel.textContent = Number(m.level) > 0 ? String(m.level) : "-";
+        tdLevel.title = "Level " + (Number(m.level) > 0 ? m.level : "unknown") + " — click the Lvl column header to sort";
         const tdStatus = document.createElement("td");
         const statusSpan = document.createElement("span");
         statusSpan.className = m.rawState;
@@ -4685,12 +4865,22 @@
         const timerSpan = document.createElement("span");
         if (m.rawState === "Traveling") {
           const fInfo = flightStarts[m.id];
-          const fStart = fInfo ? fInfo.start : now;
-          const isExact = Boolean(fInfo && fInfo.exact);
-          const isMinKey = Boolean(fInfo && fInfo.landAt && Number(fInfo.landAt) > now);
-          timerSpan.className = "timer " + (isMinKey ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx"));
-          timerSpan.textContent = (isExact ? "" : "~") + formatElapsedFlight(now - fStart);
-          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: isMinKey ? Number(fInfo.landAt) : 0 });
+          const fStart = fInfo ? Number(fInfo.start || now) : now;
+          const landAt = fInfo ? Number(fInfo.landAt || 0) : 0;
+          const hasExactLanding = Boolean(landAt && landAt > now);
+          const isWitnessed = Boolean(fInfo && fInfo.exact);
+          if (hasExactLanding) {
+            timerSpan.className = "timer timer-flight-minkey";
+            timerSpan.textContent = "L " + formatElapsedFlight(Math.max(0, landAt - now));
+            liveFlightNodes.push({ el: timerSpan, start: fStart, exact: false, landAt: landAt, countdown: true });
+          } else if (fInfo && !isFlightExpired(fInfo, now)) {
+            timerSpan.className = "timer " + (isWitnessed ? "timer-flight-exact" : "timer-flight-approx");
+            timerSpan.textContent = (isWitnessed ? "" : "~") + formatElapsedFlight(Math.max(0, now - fStart));
+            liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isWitnessed, landAt: 0, countdown: false });
+          } else {
+            timerSpan.className = "timer";
+            timerSpan.textContent = "-";
+          }
         } else if (m.until > 0 && diff > 0) {
           timerSpan.className = "timer " + getTimerAlertClass(m.rawState, diff);
           timerSpan.textContent = formatHHMMSS(diff);
@@ -4705,10 +4895,13 @@
           atkLink.href = "https://www.torn.com/page.php?sid=attack&user2ID=" + m.id;
           atkLink.target = "_blank";
           atkLink.rel = "noopener noreferrer";
-          atkLink.innerHTML = '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v2.4M8 12v2.4M1.6 8h2.4M12 8h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Attack';
+          atkLink.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l17 17M2.8 2.8l5.1 1.1-2.3 2.3zM15.8 15.8l2.3-2.3 3.1 6.2z"/><path d="M20 3L3 20M21.2 2.8l-5.1 1.1 2.3 2.3zM8.2 15.8l-2.3-2.3-3.1 6.2z"/><path d="M9 9l-2 2m8 2l2-2"/></g></svg>';
+          atkLink.setAttribute("aria-label", "Attack " + m.name);
+          atkLink.title = "Click to attack " + m.name;
           tdAction.appendChild(atkLink);
         }
         tr.appendChild(tdPlayer);
+        tr.appendChild(tdLevel);
         tr.appendChild(tdStatus);
         tr.appendChild(tdTimer);
         tr.appendChild(tdAction);
@@ -4732,8 +4925,15 @@
       const now = nowTctEpochSec();
       for (let i = 0; i < liveFlightNodes.length; i++) {
         const node = liveFlightNodes[i];
-        const prefix = node.exact ? "" : "~";
-        node.el.textContent = prefix + formatElapsedFlight(now - node.start);
+        if (node.countdown && node.landAt > now) {
+          node.el.textContent = "L " + formatElapsedFlight(node.landAt - now);
+        } else if (node.countdown && node.landAt <= now) {
+          node.el.textContent = "-";
+          node.el.className = "timer";
+        } else {
+          const prefix = node.exact ? "" : "~";
+          node.el.textContent = prefix + formatElapsedFlight(Math.max(0, now - node.start));
+        }
       }
       for (let i = 0; i < liveCountdownNodes.length; i++) {
         const node = liveCountdownNodes[i];
@@ -4895,3 +5095,4 @@
   </script>
 </body>
 </html>
+
