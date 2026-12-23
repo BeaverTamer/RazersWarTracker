@@ -4133,7 +4133,7 @@
         alert("Please enter a valid 16-character LIMITED Access Torn API key.");
         return;
       }
-      const notice = "API Terms Notice: By opting in, your LIMITED Access key (`user: basic, travel, profile`) is encrypted (AES-GCM) and stored remotely on our server solely to fetch your active flight route and exact landing time, which is shared with Razers alliance members on this war tracker. Nobody—including site admins—can view your raw key, and you can permanently delete your key and flight data anytime using Revoke.";
+      const notice = "API Terms Notice: By opting in, your LIMITED Access key (`user: travel, profile`) is encrypted with AES-GCM and stored in Cloudflare KV solely so the background service can request your travel information and profile status from Torn to share your active flight route and landing time with Razers alliance members on this war tracker. The raw key is decrypted in memory only when making those Torn API requests and is not displayed or intentionally written to logs. However, administrators with sufficient access to the Cloudflare Worker runtime and its secrets could potentially access it. You can permanently revoke the stored key and remove any worker-managed flight record using Revoke.";
       if (!confirm(notice)) return;
       const statusEl = document.getElementById("flightKeyStatus");
       statusEl.textContent = "Saving…";
