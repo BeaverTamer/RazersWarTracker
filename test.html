@@ -2618,32 +2618,27 @@
       const maxCount=Math.max(allyRows.length,enemyRows.length,1);
       const px=i=>L+((i-1)/Math.max(1,maxCount-1))*PW;
       const allStats=allyRows.concat(enemyRows).map(r=>r.stats);
-      const yMin=Math.min(...allStats), yMax=Math.max(...allStats);
-      // The midpoint is the equally weighted average of the two faction averages.
-      const meanOf=rows=>rows.length?rows.reduce((sum,row)=>sum+row.stats,0)/rows.length:null;
-      const allyMean=meanOf(allyRows), enemyMean=meanOf(enemyRows);
-      const factionMeans=[allyMean,enemyMean].filter(v=>Number.isFinite(v));
-      const mid=factionMeans.reduce((sum,v)=>sum+v,0)/factionMeans.length;
-      const span=yMax-yMin;
-      const py=v=>T+(1-(span>0?(v-yMin)/span:0.5))*PH;
+      const dataMin=Math.min(...allStats), dataMax=Math.max(...allStats);
+      // Keep the original logarithmic, decade-based scale so the full roster spread remains readable.
+      const logMin=Math.floor(Math.log10(dataMin));
+      const logMax=Math.ceil(Math.log10(dataMax));
+      const yMin=Math.pow(10,logMin), yMax=Math.pow(10,logMax);
+      const py=v=>T+(1-(Math.log10(Math.max(yMin,Math.min(yMax,v)))-logMin)/Math.max(1e-12,logMax-logMin))*PH;
       const formatStats=v=>{
         if(v===0)return '0';
-        const unit=v>=1e9?1e9:v>=1e6?1e6:1;
-        const suffix=v>=1e9?'bil':v>=1e6?'mil':'';
-        const amount=v/unit;
-        return (Number.isInteger(amount)?String(amount):amount.toFixed(1).replace(/\.0$/,''))+suffix;
+        const units=[{size:1e15,suffix:'quad'},{size:1e12,suffix:'tril'},{size:1e9,suffix:'bil'},{size:1e6,suffix:'mil'},{size:1e3,suffix:'k'}];
+        const unit=units.find(u=>v>=u.size);
+        if(!unit)return String(v);
+        const amount=v/unit.size;
+        return (Number.isInteger(amount)?String(amount):amount.toFixed(1).replace(/\.0$/,''))+unit.suffix;
       };
       const path=rows=>rows.map((r,i)=>(i?'L':'M')+px(i+1).toFixed(1)+','+py(r.stats).toFixed(1)).join(' ');
       let grid='';
-      // Five live reference levels: combined roster extremes and the faction-average band.
-      const yTicks=[
-        {value:yMin,label:formatStats(yMin)},
-        {value:Math.max(yMin,Math.min(yMax,mid*0.75)),label:formatStats(Math.max(yMin,Math.min(yMax,mid*0.75)))},
-        {value:Math.max(yMin,Math.min(yMax,mid)),label:formatStats(Math.max(yMin,Math.min(yMax,mid)))},
-        {value:Math.max(yMin,Math.min(yMax,mid*1.25)),label:formatStats(Math.max(yMin,Math.min(yMax,mid*1.25)))},
-        {value:yMax,label:formatStats(yMax)}
-      ].sort((a,b)=>a.value-b.value).filter((tick,i,arr)=>i===0||Math.abs(tick.value-arr[i-1].value)>Math.max(1,Math.abs(yMax)*1e-10));
-      yTicks.forEach(tick=>{const yy=py(tick.value);grid+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#343b43"/><text x="'+(L-7)+'" y="'+(yy+3)+'" fill="#8995a2" font-size="9" text-anchor="end">'+tick.label+'</text>';});
+      const yTicks=[];
+      for(let exponent=logMin;exponent<=logMax;exponent++) yTicks.push(Math.pow(10,exponent));
+      // If both rosters fall within a single decade, retain useful endpoint labels as well.
+      if(yTicks.length<2){yTicks.push(yMax);}
+      yTicks.forEach(v=>{const yy=py(v);grid+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#343b43"/><text x="'+(L-7)+'" y="'+(yy+3)+'" fill="#8995a2" font-size="9" text-anchor="end">'+formatStats(v)+'</text>';});
       const an=escHtml((allyRec&&allyRec.oppName)||'Razers'), en=escHtml((enemyRec&&enemyRec.oppName)||'Opponent');
       const a=allyRows.length?'<path d="'+path(allyRows)+'" fill="none" stroke="#54a7ff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>':'';
       const e=enemyRows.length?'<path d="'+path(enemyRows)+'" fill="none" stroke="#ff6969" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>':'';
