@@ -186,18 +186,9 @@
     .nego-ffs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .nego-ffs-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .nego-ffs-controls input { width: 165px; padding: 4px 8px; font-size: 0.76rem; }
-    .nego-compact-row { display: grid; grid-template-columns: repeat(3, minmax(0, 230px)) minmax(340px, 1fr); gap: 10px; align-items: stretch; justify-content: stretch; }
-    .nego-roster-chart { min-width: 0; min-height: 250px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 4px; padding: 7px 8px; display: flex; flex-direction: column; gap: 6px; }
-    .nego-roster-chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #ddd; font-size: 0.76rem; font-weight: 700; }
-    .nego-roster-chart-head a { color: #8db8e8; font-size: 0.7rem; font-weight: 500; white-space: nowrap; }
-    .nego-roster-chart iframe { display: block; width: 100%; min-width: 0; height: 245px; border: 0; border-radius: 3px; background: #111; }
-    @media (max-width: 1100px) {
-      .nego-compact-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .nego-roster-chart { grid-column: 1 / -1; }
-    }
+    .nego-compact-row { display: grid; grid-template-columns: repeat(3, minmax(0, 230px)); gap: 10px; align-items: stretch; justify-content: start; }
     @media (max-width: 720px) {
       .nego-compact-row { grid-template-columns: 1fr; }
-      .nego-roster-chart { grid-column: auto; }
     }
     .nego-metrics-stack,
     .nego-stat-list,
@@ -645,13 +636,6 @@
           </div>
           <div class="nego-stat-list" id="negoTop3List"></div>
           <div class="nego-tier-summary" id="negoTierCounts" style="display:none;"></div>
-          <div class="nego-roster-chart">
-            <div class="nego-roster-chart-head">
-              <span>Roster Strength Comparison</span>
-              <a id="negoRosterChartLink" href="https://ffscouter.com/faction-comparison" target="_blank" rel="noopener noreferrer">Open FFScouter ↗</a>
-            </div>
-            <iframe id="negoRosterChartFrame" title="FFScouter Roster Strength Comparison" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-          </div>
         </div>
       </div>
     </div>
@@ -1868,19 +1852,6 @@
       if (hist && hist.warKey) return String(hist.warKey);
       return oppId ? ("faction_" + Number(oppId)) : "";
     }
-    function updateNegoRosterChart(opponentId) {
-      const allyId = Number(getActiveRosterFactionId());
-      const enemyId = Number(opponentId || 0);
-      const frame = document.getElementById("negoRosterChartFrame");
-      const link = document.getElementById("negoRosterChartLink");
-      if (!frame || !link || !allyId || !enemyId) return;
-      const url = "https://ffscouter.com/faction-comparison?faction_id_1=" + encodeURIComponent(String(allyId)) + "&faction_id_2=" + encodeURIComponent(String(enemyId));
-      if (frame.dataset.chartUrl !== url) {
-        frame.dataset.chartUrl = url;
-        frame.src = url;
-      }
-      link.href = url;
-    }
     function syncNegotiationCardVisibility() {
       const card = document.getElementById("negoCard");
       if (!card) return;
@@ -2630,7 +2601,6 @@
       negoBusy = true;
 
       const enemyName = (cachedData.enemy && cachedData.enemy.name) || (activeWarInfo && activeWarInfo.enemyName) || ("Faction " + oppId);
-      updateNegoRosterChart(oppId);
       document.getElementById("negoTitle").textContent = "Negotiation Profile — " + enemyName + " [" + oppId + "]";
       const statusEl = document.getElementById("negoScoutStatus");
       const expectedWarKey = getCurrentWarKey(oppId);
