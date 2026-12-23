@@ -37,6 +37,7 @@
     .flight-key-inline button { padding: 7px 10px; font-size: 0.82rem; height: auto; }
     .flight-key-status { font-size: 0.72rem; color: #a5d6a7; font-family: monospace; white-space: nowrap; margin-left: 2px; }
     #refreshIntervalSelect { flex: 0 0 auto; width: auto; min-width: 0; max-width: 130px; }
+
     .clock-badge { color: #cfd8dc; font-family: monospace; font-size: 0.74rem; white-space: normal; }
     .loc-badge { color: #90caf9; font-weight: 600; white-space: nowrap; }
     .reflag-alert { display: none; background: rgba(255, 167, 38, 0.16); border: 1px solid #ffa726; color: #ffe0b2; border-radius: 6px; padding: 7px 11px; margin-bottom: 10px; font-size: 0.82rem; font-weight: 700; align-items: center; justify-content: space-between; gap: 8px; }
@@ -73,6 +74,7 @@
     .terms-panel.collapsed .terms-detail-only,
     .terms-panel.collapsed textarea { display: none; }
     .terms-panel.collapsed { padding-top: 6px; padding-bottom: 6px; }
+
     /* Ranked War Filter + Saved Presets */
     .rw-filter-panel { background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; width: 100%; min-width: 0; }
     .rw-filter-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -92,6 +94,7 @@
       gap: 6px;
       -webkit-tap-highlight-color: transparent;
     }
+
     #rwFilterArrow {
       font-weight: 600;
     }
@@ -166,6 +169,7 @@
       font-size: 0.76rem;
     }
     .rw-filter-hint { font-size: 0.7rem; color: #888; line-height: 1.3; }
+
     /* Negotiation Profile Card (collapsed by default) */
     .nego-card { display: none; background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; }
     .nego-card.visible { display: block; }
@@ -215,12 +219,14 @@
     .nego-mini-val,
     .nego-tier-val { color: #eceff1; font-weight: 700; white-space: nowrap; }
     .nego-stat-est { color: #ef5350; font-weight: 700; white-space: nowrap; }
+
     /* BSP Full Dual-Faction Rosters */
     /* BSP single-faction selector */
     .bsp-faction-select-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
     .bsp-faction-select-wrap label { font-size: 0.78rem; font-weight: 700; color: #90caf9; }
     #bspFactionSelect { min-width: 240px; max-width: 100%; height: 32px; padding: 4px 8px; font-size: 0.8rem; background: #1e1e1e; color: #e0e0e0; border: 1px solid #333; border-radius: 5px; }
     .bsp-single-roster { width: 100%; }
+
     .bsp-faction-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .bsp-pull-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #13161b; border: 1px solid #262d38; border-radius: 5px; padding: 8px 10px; margin-bottom: 10px; }
     .bsp-pull-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -239,6 +245,7 @@
     .bsp-roster-title { margin: 0; font-size: 0.92rem; font-weight: 800; color: #e3f2fd; }
     .bsp-roster-meta { font-size: 0.72rem; color: #90a4ae; font-family: monospace; }
     .bsp-ff-badge { color: #90caf9; font-family: monospace; font-weight: 700; font-size: 0.76rem; }
+
     .score-stop { display: none; margin: 0 0 6px; text-align: center; font-weight: 900; letter-spacing: 0.03em; font-size: 0.92rem; color: #fff; background: #b71c1c; border-radius: 4px; padding: 6px 8px; }
     .score-stop.show { display: block; }
     .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; touch-action: pan-y; }
@@ -462,6 +469,7 @@
     </div>
     <span class="flight-key-status" id="flightKeyStatus">Not saved</span>
   </div>
+
   <div class="reflag-alert" id="reflagAlert" role="alert">
     <span id="reflagAlertText"></span>
     <button type="button" class="reflag-dismiss" onclick="dismissReflagAlert()">Dismiss</button>
@@ -479,6 +487,7 @@
     </div>
     <textarea id="termsText" rows="1" maxlength="400" placeholder="What the terms are" disabled></textarea>
   </div>
+
   <!-- Ranked War Filter & Saved Presets -->
   <div class="rw-filter-panel collapsed" id="rwFilterPanel">
     <div class="rw-filter-head">
@@ -570,6 +579,9 @@
             <button type="button" class="clear-flags-btn rw-ff-clear-btn" onclick="clearRwFfRange()" title="Clear FF range">✕</button>
           </div>
         </div>
+              
+      
+      
 <div class="rw-filter-group">
           <span class="rw-filter-label">BSP &amp; FF Pull (cached until war end or re-pull)</span>
           <div class="rw-scouter-pull-box">
@@ -583,6 +595,7 @@
       <span class="rw-filter-hint">Leave a group unchecked to include everyone. Pinned targets stay at the top locally for you only. N/A means no BSP/FF estimate.</span>
     </div>
   </div>
+
   <!-- Negotiation Profile Card (collapsed by default) -->
   <div class="nego-card collapsed" id="negoCard">
     <div class="nego-header">
@@ -626,6 +639,7 @@
       </div>
     </div>
   </div>
+
   <div class="war-banner" id="warBanner">
     <div class="war-scores-row">
       <span class="war-team-ally" id="warAllyScore">Razers: 0</span>
@@ -697,6 +711,7 @@
       </div>
     </div>
   </div>
+
   <!-- BSP Full Dual-Faction Reference View -->
   <div class="log-view" id="bspTabView" style="display:none">
     <div class="log-header">
@@ -758,6 +773,7 @@
       </div>
     </div>
   </div>
+
   <div class="log-view" id="flagLogView">
     <div class="log-header">
       <h2>Flag Clear Log (Leaders, Co-Leaders, BeaverTamer &amp; Trex)</h2>
@@ -786,40 +802,7 @@
     const REVIVE_STEP_DELAY_MS = 350;
     const MAX_LOG_ENTRIES = 100;
     const FLIGHT_MAX_AGE_SEC = 28800;
-    // Max possible one-way Torn standard flight duration (seconds, includes ~5% buffer for ±3% variance)
-    const ROUTE_MAX_SEC = {
-      MEX: 1800,   // ~26m std
-      CAY: 2400,   // ~35m std
-      CAN: 2700,   // ~41m std
-      HAW: 8700,   // ~2h 14m std
-      UK:  10200,  // ~2h 39m std
-      ARG: 10680,  // ~2h 47m std
-      SWI: 10500,  // ~2h 46m std (2h 55m max w/ buffer)
-      JAP: 14400,  // ~3h 45m std
-      CHI: 15300,  // ~4h 02m std
-      UAE: 17100,  // ~4h 31m std
-      SA:  18000   // ~4h 42m std (5h 00m max w/ buffer)
-    };
-    function getRouteMaxSec(route) {
-      if (!route || typeof route !== "string") return FLIGHT_MAX_AGE_SEC;
-      const parts = route.split(">").map(s => s.trim().toUpperCase());
-      for (let i = 0; i < parts.length; i++) {
-        if (parts[i] && parts[i] !== "TC" && ROUTE_MAX_SEC[parts[i]]) {
-          return ROUTE_MAX_SEC[parts[i]];
-        }
-      }
-      return FLIGHT_MAX_AGE_SEC;
-    }
-    function isFlightExpired(info, nowSec) {
-      if (!info) return true;
-      const start = Number(info.start || info.departedAt || 0);
-      if (!start) return true;
-      if (info.landAt && Number(info.landAt) <= nowSec) return true;
-      const maxSec = getRouteMaxSec(info.route);
-      if ((nowSec - start) >= maxSec) return true;
-      if ((nowSec - start) >= FLIGHT_MAX_AGE_SEC) return true;
-      return false;
-    }
+
     const CITY_CODES = [
       { keys: ["torn"], code: "TC" },
       { keys: ["mexico", "mexican"], code: "MEX" },
@@ -893,6 +876,7 @@
     const triggeredAlarms = new Set();
     let activeAlarms = {};
     try { activeAlarms = JSON.parse(localStorage.getItem("razers_alarms") || "{}"); } catch(e) { activeAlarms = {}; }
+
     /* Local-only pinned targets per viewer (never synced to Firebase) */
     let pinnedTargets = new Set();
     function getPinStorageKey() {
@@ -922,6 +906,7 @@
       savePinnedTargets();
       renderTables();
     }
+
     /* Revive check strictly limited to "everyone" */
     function isReviveSettingEveryone(val) {
       if (val === true || Number(val) === 1) return true;
@@ -948,8 +933,10 @@
       }
       return false;
     }
+
     let targetFlags = {};
     try { targetFlags = JSON.parse(localStorage.getItem("razers_target_flags") || "{}"); } catch(e) { targetFlags = {}; }
+
     let lastKnownFlagKeys = new Set();
     try {
       const savedKnownKeys = JSON.parse(localStorage.getItem("razers_known_flag_keys") || "null");
@@ -958,7 +945,9 @@
     } catch(e) {
       lastKnownFlagKeys = new Set(Object.keys(targetFlags));
     }
+
     let suppressWipeLogUntil = Number(localStorage.getItem("razers_suppress_wipe_until") || 0);
+
     function saveKnownFlagKeys() {
       try { localStorage.setItem("razers_known_flag_keys", JSON.stringify(Array.from(lastKnownFlagKeys))); } catch(e) {}
     }
@@ -969,11 +958,15 @@
     function saveLocalUserFf() {
       try { localStorage.setItem("razers_user_ff_cache", JSON.stringify(userFfMap)); } catch (e) {}
     }
+
     let reviveCache = {};
     try { reviveCache = JSON.parse(localStorage.getItem("razers_revive_cache") || "{}"); } catch(e) { reviveCache = {}; }
+
     let enemyHospTracker = {};
+
     let warStateHistory = {};
     try { warStateHistory = JSON.parse(localStorage.getItem("razers_war_history") || "{}"); } catch(e) { warStateHistory = {}; }
+
     function saveWarStateHistory() {
       try { localStorage.setItem("razers_war_history", JSON.stringify(warStateHistory)); } catch(e) {}
     }
@@ -983,9 +976,11 @@
     function saveLocalRevives() {
       try { localStorage.setItem("razers_revive_cache", JSON.stringify(reviveCache)); } catch(e) {}
     }
+
     function nowTctEpochSec() {
       return Math.floor(Date.now() / 1000);
     }
+
     function updateClocks() {
       const clockEl = document.getElementById("clockBadge");
       if (!clockEl) return;
@@ -994,6 +989,7 @@
       const tctStr = now.toLocaleTimeString("en-GB", { timeZone: "UTC", hour: "2-digit", minute: "2-digit", second: "2-digit" });
       clockEl.textContent = "Local: " + localStr + " | TCT: " + tctStr;
     }
+
     function pruneInvalidFlags() {
       let changed = false;
       for (const [uid, f] of Object.entries(targetFlags)) {
@@ -1004,6 +1000,7 @@
       }
       if (changed) saveLocalFlags();
     }
+
     function updateHospitalTrackers(factionData) {
       if (!factionData || !Array.isArray(factionData.members)) return;
       for (let i = 0; i < factionData.members.length; i++) {
@@ -1018,6 +1015,7 @@
         enemyHospTracker[id] = { inHosp: isHosp, until: hospMark, checkedForUntil };
       }
     }
+
     function callerKey(uid, by) {
       return String(uid) + "~" + encodeURIComponent(String(by || ""));
     }
@@ -1236,6 +1234,7 @@
     function getDbBaseUrl() {
       return FLAGS_DB_URL.trim().replace(/\/+$/, "");
     }
+
     /* =========================================================================
        RANKED WAR FILTER & SAVED PRESETS
        ========================================================================= */
@@ -1509,6 +1508,7 @@
       const shown = (Number(allyShown) || 0) + (Number(enemyShown) || 0);
       countEl.textContent = "Showing " + shown + " of " + total + " players";
     }
+
     /* =========================================================================
        NEGOTIATION PROFILE CARD + WAR-PERSISTENT DB CACHE + DUAL BSP ROSTERS
        ========================================================================= */
@@ -1738,9 +1738,11 @@
       const facLabel = facObj ? facObj.name : ("Faction " + targetFacId);
       const statusEl = document.getElementById("bspPullStatus");
       if (statusEl && !silent) statusEl.textContent = "Loading full ally & opponent rosters + cached BSP/FF for " + facLabel + "...";
+
       let allyTarget = null;
       let enemyTarget = null;
       let warKey = "faction_" + targetFacId;
+
       if (cachedData.ally && Number(cachedData.ally.ID) === targetFacId && Array.isArray(cachedData.ally.members) && cachedData.ally.members.length) {
         allyTarget = {
           id: Number(cachedData.ally.ID),
@@ -1758,6 +1760,7 @@
             : ("faction_" + Number(cachedData.enemy.ID));
         }
       }
+
       const key = keyInput.value.trim();
       if ((!allyTarget || !enemyTarget) && key) {
         try {
@@ -1781,6 +1784,7 @@
           }
         } catch (e) {}
       }
+
       if (!allyTarget) {
         allyTarget = { id: targetFacId, name: facLabel, members: [] };
       }
@@ -1791,8 +1795,10 @@
           if (hist.warKey) warKey = hist.warKey;
         }
       }
+
       if (seq !== bspLoadSeq) return;
       bspResolvedPair = { ally: allyTarget, enemy: enemyTarget, warKey };
+
       const tasks = [loadCachedFfscouterRecord(allyTarget.id, warKey)];
       if (enemyTarget && enemyTarget.id) {
         tasks.push(loadCachedFfscouterRecord(enemyTarget.id, warKey));
@@ -1893,6 +1899,7 @@
       const start = Number(warObj.start || (warObj.war && warObj.war.start) || 0);
       const end = Number(warObj.end || (warObj.war && warObj.war.end) || 0);
       const durationSec = (end > start && start > 0) ? (end - start) : 0;
+
       const factionsArr = Array.isArray(warObj.factions)
         ? warObj.factions
         : Object.entries(warObj.factions || {}).map(([fid, f]) => ({ id: Number(fid), ...f }));
@@ -1900,13 +1907,16 @@
       const otherFac = factionsArr.find(f => Number(f.id) !== Number(oppId)) || {};
       const oppScore = Number(oppFac.score || 0);
       const otherScore = Number(otherFac.score || 0);
+
       let loseRatio = null;
       const highScore = Math.max(oppScore, otherScore);
       const lowScore = Math.min(oppScore, otherScore);
       if (highScore > 0) {
         loseRatio = lowScore / highScore;
       }
+
       const wonByOpp = Number(warObj.winner || 0) === Number(oppId) || oppScore > otherScore;
+
       return {
         durationSec,
         loseRatio,
@@ -1922,14 +1932,17 @@
       const avgDurSec = Number(rec.avgDurSec || 0);
       const avgDurHours = avgDurSec / 3600;
       const avgLosePct = rec.avgLosePct || "--";
+
       const recStr = wins + "W-" + losses + "L (" + (totalWars ? (winRatePct + "%") : "0%") + ")";
       const durStr = formatHoursDuration(avgDurSec) + (avgDurSec > 0 ? (avgDurHours >= 24 ? " 24h+" : " <24h") : "");
+
       const recEl = document.getElementById("negoRecord");
       const durEl = document.getElementById("negoAvgDur");
       const loseEl = document.getElementById("negoLoseRatio");
       const winRateEl = document.getElementById("negoWinRate");
       const durHintEl = document.getElementById("negoDurationHint");
       const sampledEl = document.getElementById("negoWarsSampled");
+
       if (recEl) {
         recEl.textContent = recStr;
         recEl.title = wins + "W - " + losses + "L (" + (totalWars ? (winRatePct + "% Win Rate") : "No war data") + ")";
@@ -2168,6 +2181,7 @@
       if (bspStatusEl && statusText) bspStatusEl.textContent = statusText;
       if (rwStatusEl && statusText) rwStatusEl.textContent = statusText;
       if (!listEl || !tiersEl) return;
+
       if (!record || !Array.isArray(record.top3) || !record.top3.length) {
         listEl.style.display = "none";
         listEl.innerHTML = "";
@@ -2175,6 +2189,7 @@
         tiersEl.innerHTML = "";
         return;
       }
+
       listEl.style.display = "flex";
       listEl.innerHTML = record.top3.slice(0, 3).map((p, idx) =>
         '<div class="nego-stat-row">' +
@@ -2182,6 +2197,7 @@
           '<span class="nego-stat-est">' + escHtml(formatStatEstimateShort(p.estStats)) + '</span>' +
         '</div>'
       ).join("");
+
       tiersEl.style.display = "flex";
       tiersEl.innerHTML =
         '<div class="nego-tier-line"><span class="nego-tier-lbl">1T+</span><span class="nego-tier-val">' + Number(record.over1T || 0) + '</span></div>' +
@@ -2210,6 +2226,7 @@
       const liveMembers = Array.isArray(facTarget.members) ? facTarget.members : [];
       const seen = new Set();
       const merged = [];
+
       liveMembers.forEach(m => {
         const uid = String(m.id);
         seen.add(uid);
@@ -2223,6 +2240,7 @@
           ff: getMemberFfEstimate(uid)
         });
       });
+
       statRows.forEach(s => {
         const uid = String(s.id);
         if (seen.has(uid)) return;
@@ -2237,6 +2255,7 @@
           ff: getMemberFfEstimate(uid)
         });
       });
+
       merged.sort((a, b) => {
         if ((b.estStats || 0) !== (a.estStats || 0)) return (b.estStats || 0) - (a.estStats || 0);
         return (Number(b.level) || 0) - (Number(a.level) || 0);
@@ -2288,6 +2307,7 @@
         const nameLinkHtml = uid
           ? '<a class="bsp-player-link' + (isRevivable ? ' revivable-on' : '') + '" href="https://www.torn.com/profiles.php?XID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer" title="' + (isRevivable ? 'Revives ON (Everyone)' : 'Open Torn Profile') + '">' + escHtml(p.name) + '</a>'
           : escHtml(p.name);
+
         let readyClass = "";
         if (liveM) {
           const diff = liveM.until > 0 ? liveM.until - now : 0;
@@ -2298,8 +2318,10 @@
           : (uid
             ? '<a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer">Attack</a>'
             : '<span style="color:#666;">-</span>');
+
         const bspText = p.estStats > 0 ? formatStatEstimateShort(p.estStats) : "--";
         const ffText = p.ff > 0 ? p.ff.toFixed(2) : "--";
+
         return '<tr>' +
           '<td>' + (idx + 1) + '</td>' +
           '<td>' + nameLinkHtml + '</td>' +
@@ -2401,6 +2423,7 @@
       const container = (rawData && typeof rawData === "object" && !Array.isArray(rawData) && rawData.data && typeof rawData.data === "object")
         ? rawData.data
         : rawData;
+
       const pushRow = (uidVal, item) => {
         if (!item || typeof item !== "object") return;
         const uid = String(item.player_id ?? item.user_id ?? item.id ?? uidVal ?? "").trim();
@@ -2408,6 +2431,7 @@
         if (byId.size > 0 && !byId.has(uid)) return;
         if (seenIds.has(uid)) return;
         seenIds.add(uid);
+
         const mem = byId.get(uid);
         const estNum = extractNumericEstimate(item);
         const ffNum = extractFfValue(item);
@@ -2421,12 +2445,15 @@
           ff: ffNum > 0 ? ffNum : 0
         });
       };
+
       if (Array.isArray(container)) {
         container.forEach(item => pushRow("", item));
       } else if (container && typeof container === "object") {
         Object.entries(container).forEach(([k, item]) => pushRow(k, item));
       }
+
       entries.sort((a, b) => Number(b.estStats) - Number(a.estStats));
+
       let over1T = 0;
       let over1B = 0;
       let over100M = 0;
@@ -2436,6 +2463,7 @@
         else if (s >= 1e9) over1B++;
         else if (s >= 1e8) over100M++;
       }
+
       return {
         top3: entries.slice(0, 3),
         allStats: entries,
@@ -2485,6 +2513,7 @@
         return;
       }
       syncLimitedKeyInputs(rawKey);
+
       let pair = getBspPairForActiveContext();
       const pubKey = keyInput.value.trim();
       if ((!pair.ally || !pair.ally.members || !pair.ally.members.length) && pubKey) {
@@ -2507,6 +2536,7 @@
           } catch (e) {}
         }
       }
+
       const targetsToPull = [];
       if ((pullScope === "both" || pullScope === "ally") && pair.ally && Array.isArray(pair.ally.members) && pair.ally.members.length) {
         targetsToPull.push(pair.ally);
@@ -2514,19 +2544,23 @@
       if ((pullScope === "both" || pullScope === "enemy") && pair.enemy && Array.isArray(pair.enemy.members) && pair.enemy.members.length) {
         targetsToPull.push(pair.enemy);
       }
+
       if (!targetsToPull.length) {
         renderSavedFfscouterStats(null, "Load faction roster first or enter a Public Torn API key.");
         return;
       }
+
       const warKey = pair.warKey || getCurrentWarKey(pair.enemy ? pair.enemy.id : pair.ally.id);
       ffsBusy = true;
       const totalMembers = targetsToPull.reduce((sum, f) => sum + f.members.length, 0);
       renderSavedFfscouterStats(null, "Pulling " + totalMembers + " players across " + targetsToPull.length + " faction(s)...");
+
       try {
         const allIds = Array.from(new Set(targetsToPull.flatMap(f => f.members.map(m => String(m.id)))));
         const raw = await requestFfscouterData(rawKey, allIds);
         let enemyParsed = null;
         let savedTotal = 0;
+
         for (let i = 0; i < targetsToPull.length; i++) {
           const fac = targetsToPull[i];
           const parsed = parseFfscouterPayload(raw, fac.members);
@@ -2538,6 +2572,7 @@
             }
           }
         }
+
         if (savedTotal === 0) {
           renderSavedFfscouterStats(null, "No stat estimates returned (existing cache kept).");
           return;
@@ -2561,10 +2596,12 @@
       if (!oppId) return;
       if (negoBusy) return;
       negoBusy = true;
+
       const enemyName = (cachedData.enemy && cachedData.enemy.name) || (activeWarInfo && activeWarInfo.enemyName) || ("Faction " + oppId);
       document.getElementById("negoTitle").textContent = "Negotiation Profile — " + enemyName + " [" + oppId + "]";
       const statusEl = document.getElementById("negoScoutStatus");
       const expectedWarKey = getCurrentWarKey(oppId);
+
       try {
         const allyId = getActiveRosterFactionId();
         const tasks = [
@@ -2574,14 +2611,17 @@
         ];
         if (expectedWarKey) tasks.push(loadUserFfCacheFromRemote(expectedWarKey));
         const [cachedHistory, cachedScout] = await Promise.all(tasks);
+
         const shouldFetchHistory = Boolean(forceApiPull || !cachedHistory);
         const key = keyInput.value.trim();
+
         if (shouldFetchHistory && key) {
           if (statusEl) statusEl.textContent = "Pulling war history & saving to DB...";
           const rwData = await fetchTornApi("/v2/faction/" + encodeURIComponent(String(oppId)) + "/rankedwars?limit=10&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
           const warsList = Array.isArray(rwData.rankedwars)
             ? rwData.rankedwars
             : (rwData.rankedwars && typeof rwData.rankedwars === "object" ? Object.values(rwData.rankedwars) : []);
+
           let wins = 0;
           let losses = 0;
           const summaries = warsList.map(w => {
@@ -2590,12 +2630,14 @@
             else losses++;
             return s;
           });
+
           const totalWars = summaries.length;
           const winRatePct = totalWars > 0 ? Math.round((wins / totalWars) * 100) : 0;
           const durList = summaries.map(s => s.durationSec).filter(d => d > 0);
           const avgDurSec = durList.length ? durList.reduce((a, b) => a + b, 0) / durList.length : 0;
           const loseList = summaries.map(s => s.loseRatio).filter(v => typeof v === "number" && !Number.isNaN(v));
           const avgLosePct = loseList.length ? Math.round((loseList.reduce((a, b) => a + b, 0) / loseList.length) * 100) + "%" : "--";
+
           await saveWarHistoryRecord(oppId, enemyName, {
             wins,
             losses,
@@ -2605,6 +2647,7 @@
             avgLosePct
           });
         }
+
         if (cachedScout && Array.isArray(cachedScout.top3) && cachedScout.top3.length) {
           renderSavedFfscouterStats(cachedScout, "Cached BSP & FF (" + new Date(cachedScout.at * 1000).toLocaleTimeString() + ")");
         } else if (cachedHistory) {
@@ -2618,6 +2661,7 @@
         negoBusy = false;
       }
     }
+
     let warTerms = { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     let lastTermsJson = "";
     let termsFactionId = 0;
@@ -2848,6 +2892,7 @@
       paintTermsBar();
       scheduleTermsSave();
     }
+
     function describeClearedFlags(keys) {
       const byPlayer = {};
       (keys || []).forEach(k => {
@@ -2898,6 +2943,7 @@
         if (selectedFactionId === LOG_TAB_ID) renderFlagAuditLog();
       } catch (e) {}
     }
+
     async function loadFlagAuditLog(showStatus) {
       if (!canViewFlagLog()) {
         renderFlagAuditLog();
@@ -2919,6 +2965,7 @@
         statusBarEl.textContent = "Log load error: " + (e && e.message ? e.message : "Failed to read log");
       }
     }
+
     function renderFlagAuditLog() {
       const body = document.getElementById("flagLogBody");
       if (!body) return;
@@ -2949,6 +2996,7 @@
         return "<tr><td>" + escHtml(when) + "</td><td>" + escHtml(item.by || "Unknown") + "</td><td>" + escHtml(item.action || "clear") + "</td><td>" + escHtml(facLabel) + "</td><td>" + Number(item.count || 0) + "</td><td style=\"white-space:normal;max-width:420px;\">" + detailHtml + "</td></tr>";
       }).join("");
     }
+
     async function syncFlagsFromRemote() {
       pruneInvalidFlags();
       const base = getDbBaseUrl();
@@ -2994,6 +3042,7 @@
         statusBarEl.textContent = "Flag sync read error: " + (err && err.message ? err.message : "Network error");
       }
     }
+
     async function pushReviveToRemote(uid, payload) {
       const base = getDbBaseUrl();
       if (!base) return;
@@ -3016,6 +3065,7 @@
         if (!res.ok) throw new Error("Revives write HTTP " + res.status);
       } catch (e) {}
     }
+
     async function syncRevivesFromRemote() {
       const base = getDbBaseUrl();
       if (!base) return;
@@ -3046,20 +3096,26 @@
         statusBarEl.textContent = "Revive sync error: " + (e && e.message ? e.message : "Failed to load /revives.json");
       }
     }
+
+    // A flight record is one leg, not a permanent player-level timer. Keep the
+    // worker's exact landing field intact when the browser updates witness data.
     async function pushFlightToRemote(uid, payload) {
       const base = getDbBaseUrl();
       if (!base) return;
       try {
-        const bodyData = payload === null
-          ? null
-          : {
-              start: Number(payload.start),
-              route: String(payload.route || ""),
-              exact: Boolean(payload.exact),
-              ...(payload.landAt ? { landAt: Number(payload.landAt) } : {})
-            };
+        const bodyData = payload === null ? null : {
+          start: Number(payload.start),
+          at: Number(payload.at || payload.start),
+          route: String(payload.route || ""),
+          exact: Boolean(payload.exact),
+          ...(Object.prototype.hasOwnProperty.call(payload, "landAt")
+            ? { landAt: payload.landAt ? Number(payload.landAt) : null }
+            : {})
+        };
         const res = await fetch(base + "/flights/" + encodeURIComponent(String(uid)) + ".json", {
-          method: "PUT",
+          // PATCH prevents a witnessed browser update from erasing landAt, which
+          // is written independently by the LIMITED-key worker. PUT null deletes.
+          method: payload === null ? "PUT" : "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(bodyData)
         });
@@ -3068,32 +3124,60 @@
         statusBarEl.textContent = "Flight sync write error: " + (e && e.message ? e.message : "Check Firebase /flights rules");
       }
     }
+
+    // Standard, no-perk route ceilings from the current Torn travel table.
+    // Routes can be shown in either direction (for example "SA > TC"), so
+    // identify the overseas code rather than blindly taking the final token.
+    // The extra 3% + 60 seconds covers Torn's published flight-time variance.
+    function getFlightMaxDurationSec(route) {
+      const routeCodes = String(route || "").split(">").map(code => code.trim().toUpperCase()).filter(Boolean);
+      const destination = routeCodes.find(code => code !== "TC") || routeCodes[routeCodes.length - 1] || "";
+      const standardMax = {
+        "MEX": 24 * 60,
+        "CAY": 33 * 60,
+        "CAN": 39 * 60,
+        "HAW": 127 * 60,
+        "UK": 151 * 60,
+        "ARG": 158 * 60,
+        "SWI": 166 * 60,
+        "JAP": 213 * 60,
+        "CHI": 229 * 60,
+        "UAE": 257 * 60,
+        "SA": 282 * 60
+      };
+      const base = standardMax[destination];
+      return base ? Math.ceil(base * 1.03) + 60 : FLIGHT_MAX_AGE_SEC;
+    }
+
+    function isFlightExpired(info, nowSec) {
+      if (!info) return true;
+      const start = Number(info.start || 0);
+      if (!start || start > nowSec + 60) return true;
+      const landAt = Number(info.landAt || 0);
+      if (landAt && nowSec >= landAt) return true;
+      const age = nowSec - start;
+      return age >= Math.min(FLIGHT_MAX_AGE_SEC, getFlightMaxDurationSec(info.route));
+    }
+
     function pickBetterFlight(a, b) {
+      if (!a) return b || null;
+      if (!b) return a;
       const nowSec = nowTctEpochSec();
-      const aValid = a && !isFlightExpired(a, nowSec);
-      const bValid = b && !isFlightExpired(b, nowSec);
-      if (!aValid && !bValid) return null;
-      if (aValid && !bValid) return a;
-      if (!aValid && bValid) return b;
+      if (isFlightExpired(a, nowSec)) return isFlightExpired(b, nowSec) ? null : b;
+      if (isFlightExpired(b, nowSec)) return a;
+
+      // Never let an older exact/witnessed record beat a newer leg. Exactness
+      // describes how a leg was measured; it is not a freshness priority.
+      const aAt = Number(a.at || a.start || 0);
+      const bAt = Number(b.at || b.start || 0);
+      if (aAt !== bAt) return bAt > aAt ? b : a;
       const aHasLand = Boolean(a.landAt && Number(a.landAt) > nowSec);
       const bHasLand = Boolean(b.landAt && Number(b.landAt) > nowSec);
       if (aHasLand !== bHasLand) return aHasLand ? a : b;
-      if (aHasLand && bHasLand) {
-        return Number(b.at || b.landAt || 0) >= Number(a.at || a.landAt || 0) ? b : a;
-      }
-      if (a.route && b.route && a.route !== b.route) {
-        return (Number(b.at || b.start || 0) >= Number(a.at || a.start || 0)) ? b : a;
-      }
-      const aExact = Boolean(a.exact);
-      const bExact = Boolean(b.exact);
-      if (aExact !== bExact) return aExact ? a : b;
-      // Same route & same exactness (both unexpired): prefer the earlier start (first seen)
-      const aStart = Number(a.start || 0);
-      const bStart = Number(b.start || 0);
-      if (!aStart) return b;
-      if (!bStart) return a;
-      return aStart <= bStart ? a : b;
+      if (Boolean(a.exact) !== Boolean(b.exact)) return b.exact ? b : a;
+      return Number(b.start || 0) > Number(a.start || 0) ? b : a;
     }
+
     async function syncFlightsFromRemote() {
       const base = getDbBaseUrl();
       if (!base) return;
@@ -3102,48 +3186,51 @@
         const res = await fetch(base + "/flights.json");
         if (!res.ok) throw new Error("Flights read HTTP " + res.status);
         const remote = await res.json();
-        const next = {};
+        const next = { ...flightStarts };
         const staleIds = [];
         if (remote && typeof remote === "object") {
           for (const [uid, info] of Object.entries(remote)) {
             const rawStart = info ? Number(info.start || info.departedAt || 0) : 0;
             const start = rawStart > nowSec ? nowSec : rawStart;
-            const candidate = {
+            const candidate = info && {
               start: start,
-              route: String((info && info.route) || ""),
-              exact: Boolean(info && info.exact),
-              at: Number((info && info.at) || start),
-              landAt: info && info.landAt ? Number(info.landAt) : 0
+              route: String(info.route || ""),
+              exact: Boolean(info.exact),
+              at: Number(info.at || start),
+              landAt: info.landAt ? Number(info.landAt) : 0
             };
-            if (isFlightExpired(candidate, nowSec)) {
+            if (!candidate || isFlightExpired(candidate, nowSec)) {
               staleIds.push(uid);
+              // Do not discard a newer local leg just because Firebase still
+              // has an old row for the same player.
+              if (!next[String(uid)] || isFlightExpired(next[String(uid)], nowSec) ||
+                  Number(next[String(uid)].at || next[String(uid)].start || 0) <= Number(candidate && (candidate.at || candidate.start) || 0)) {
+                delete next[String(uid)];
+              }
               continue;
             }
-            const local = flightStarts[String(uid)];
-            const chosen = local && !isFlightExpired(local, nowSec)
-              ? pickBetterFlight(candidate, local)
-              : candidate;
+            const chosen = pickBetterFlight(next[String(uid)], candidate);
             if (chosen) next[String(uid)] = chosen;
-          }
-        }
-        // Preserve brand-new local entries (< 15s old) in case their PUT to Firebase is still in flight
-        for (const [uid, local] of Object.entries(flightStarts)) {
-          if (!next[uid] && local && !isFlightExpired(local, nowSec)) {
-            const age = nowSec - Number(local.at || local.start || 0);
-            if (age >= 0 && age < 15) {
-              next[uid] = local;
-            }
+            else delete next[String(uid)];
           }
         }
         flightStarts = next;
         saveFlightStarts();
         if (staleIds.length) {
-          await Promise.all(staleIds.map(uid => pushFlightToRemote(uid, null)));
+          await Promise.all(staleIds.map(uid => {
+            const local = flightStarts[String(uid)];
+            // If this browser already knows about a newer witnessed leg, keep
+            // that leg in Firebase instead of deleting it with the stale row.
+            return local && local.exact && !isFlightExpired(local, nowSec)
+              ? pushFlightToRemote(uid, local)
+              : pushFlightToRemote(uid, null);
+          }));
         }
       } catch(e) {
         statusBarEl.textContent = "Flight sync read error: " + (e && e.message ? e.message : "Check Firebase /flights rules");
       }
     }
+
     async function autoClearPostWarState(memberIds, factionId, oppIdToClear, warKeyToClear) {
       const idSet = new Set((memberIds || []).map(String));
       const flagKeysToDelete = idSet.size
@@ -3158,6 +3245,7 @@
       const flightIdsToDelete = idSet.size
         ? Object.keys(flightStarts).filter(uid => idSet.has(String(uid)))
         : [];
+
       if (flagKeysToDelete.length) setSuppressWipeLog(8000);
       const clearedFlagDetails = describeClearedFlags(flagKeysToDelete);
       flagKeysToDelete.forEach(k => { delete targetFlags[k]; });
@@ -3167,6 +3255,7 @@
       Object.keys(enemyHospTracker).forEach(uid => {
         if (enemyHospTracker[uid]) enemyHospTracker[uid].checkedForUntil = 0;
       });
+
       if (flagKeysToDelete.length) {
         lastKnownFlagKeys = new Set(Object.keys(targetFlags));
         saveKnownFlagKeys();
@@ -3174,6 +3263,7 @@
       }
       if (reviveIdsToDelete.length) saveLocalRevives();
       if (flightIdsToDelete.length) saveFlightStarts();
+
       const tasks = [
         ...flagKeysToDelete.map(k => pushFlagToRemote(k, null, true)),
         ...reviveIdsToDelete.map(uid => pushReviveToRemote(uid, null)),
@@ -3190,6 +3280,7 @@
       if (warKeyToClear) {
         tasks.push(deleteUserFfCacheForWar(warKeyToClear));
       }
+
       if (tasks.length) {
         await Promise.all(tasks);
         if (clearedPlayers > 0) {
@@ -3197,6 +3288,7 @@
         }
       }
     }
+
     async function checkAndHandleWarEnd(factionId, allyData, warInfo, enemyData) {
       const fKey = String(factionId);
       const prev = warStateHistory[fKey] || null;
@@ -3204,9 +3296,11 @@
       const enemyMemberIds = (enemyData && Array.isArray(enemyData.members))
         ? enemyData.members.map(m => String(m.id))
         : (prev && Array.isArray(prev.oppMembers) ? prev.oppMembers : []);
+
       let isOngoingWar = false;
       let warEndedNow = false;
       let warKey = "";
+
       if (warInfo && warInfo.oppId) {
         warKey = warInfo.type + "_" + warInfo.oppId + "_" + (warInfo.start || 0);
         const absDiff = Math.abs(warInfo.allyScore - warInfo.enemyScore);
@@ -3219,6 +3313,7 @@
       } else if (prev && prev.active) {
         warEndedNow = true;
       }
+
       if (isOngoingWar) {
         // Only clear the previous war's caches if the opponent actually changed.
         // A warKey string change (start time filling in, etc.) is the same war — do not wipe BSP.
@@ -3253,7 +3348,9 @@
         }
       }
     }
+
     function sleepMs(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
     async function scanFactionHospitalRevives(side) {
       if (reviveScanBusySide) return;
       const key = keyInput.value.trim();
@@ -3326,6 +3423,7 @@
         if (btn) btn.classList.remove("scanning");
       }
     }
+
     async function pushFlagToRemote(uid, payload, quiet) {
       const base = getDbBaseUrl();
       if (!base) return;
@@ -3341,6 +3439,7 @@
         statusBarEl.textContent = "Flag sync write error: " + (err && err.message ? err.message : "Network error");
       }
     }
+
     function cycleTargetFlag(uid) {
       pruneInvalidFlags();
       const id = String(uid);
@@ -3353,6 +3452,7 @@
       const flaggerFactionId = getActiveFlaggerFactionId();
       let nextVal = null;
       let actionLabel = "";
+
       if (!cur) {
         nextVal = { type: "med", by: currentUserName, byFactionId: flaggerFactionId, at: now };
         targetFlags[key] = nextVal;
@@ -3366,6 +3466,7 @@
         if (targetFlags[id] && targetFlags[id].by === currentUserName) delete targetFlags[id];
         actionLabel = "Off";
       }
+
       if (otherCallers.length > 0 && nextVal) {
         const targetName = findMemberNameById(id);
         const callerNames = otherCallers.map(c => c.by + (c.type === "on_it" ? " [On It]" : " [Medding]")).join(", ");
@@ -3373,6 +3474,7 @@
         showReflagAlert(alertMsg);
         statusBarEl.textContent = alertMsg;
       }
+
       const primary = refreshPrimaryLocal(id);
       lastKnownFlagKeys = new Set(Object.keys(targetFlags));
       saveKnownFlagKeys();
@@ -3385,6 +3487,7 @@
         setTimeout(syncFlagsFromRemote, 800);
       });
     }
+
     async function unflagSinglePlayer(uid) {
       if (!canAccessLeadershipTools()) return;
       pruneInvalidFlags();
@@ -3409,6 +3512,7 @@
       await appendFlagAuditLog("single_unflag", 1, getActiveRosterFactionId(), singleDetails);
       statusBarEl.textContent = "Unflagged " + targetName + " (" + new Date().toLocaleTimeString() + ")";
     }
+
     function clearFactionFlags(side) {
       const targetFaction = side === "enemy" ? cachedData.enemy : cachedData.ally;
       if (!targetFaction || !Array.isArray(targetFaction.members)) {
@@ -3487,6 +3591,7 @@
       }
       statusBarEl.textContent = "Cleared your flag(s) on " + clearedPlayers + " player(s) on " + (targetFaction.name || "this faction");
     }
+
     async function masterClearAllFlags() {
       if (!canMasterClear()) return;
       const visibleIds = new Set();
@@ -3512,6 +3617,7 @@
       await appendFlagAuditLog("master_clear", clearedPlayerIds.size, getActiveRosterFactionId(), masterDetails);
       statusBarEl.textContent = "Cleared flags on " + clearedPlayerIds.size + " player(s) across both visible factions";
     }
+
     function toggleAlarm(id, btn) {
       activeAlarms[id] = !activeAlarms[id];
       localStorage.setItem("razers_alarms", JSON.stringify(activeAlarms));
@@ -3628,6 +3734,7 @@
     const enemyChainEl = document.getElementById("enemyChain");
     const allyTitleLinkEl = document.getElementById("allyTitleLink");
     const enemyTitleLinkEl = document.getElementById("enemyTitleLink");
+
     const FACTION_LOGO_CACHE = "razers_faction_logos";
     function readLogoCache() {
       try { return JSON.parse(localStorage.getItem(FACTION_LOGO_CACHE) || "{}") || {}; } catch (e) { return {}; }
@@ -3739,7 +3846,7 @@
       const savedFlights = JSON.parse(localStorage.getItem("razers_flight_starts") || "{}");
       const nowSec = nowTctEpochSec();
       for (const [uid, info] of Object.entries(savedFlights)) {
-        if (info && info.start && (nowSec - info.start) < FLIGHT_MAX_AGE_SEC) flightStarts[uid] = info;
+        if (info && !isFlightExpired(info, nowSec)) flightStarts[uid] = info;
       }
     } catch (e) { flightStarts = {}; }
     function saveFlightStarts() {
@@ -3764,18 +3871,22 @@
         const prevState = lastKnownStates[prevKey];
         const hadPriorState = Object.prototype.hasOwnProperty.call(lastKnownStates, prevKey);
         if (state === "Traveling") {
-          const route = m.label;
+          const route = String(m.label || "");
           const trulyWitnessed = Boolean(hadPriorState && prevState && prevState !== "Traveling");
           const existing = flightStarts[id];
-          const expired = existing ? isFlightExpired(existing, now) : true;
-          const routeChanged = Boolean(existing && existing.route && existing.route !== route);
+          const expired = existing && isFlightExpired(existing, now);
+          const routeChanged = Boolean(existing && existing.route && route && existing.route !== route);
+
+          // A route change, expired exact landing time, or impossible elapsed
+          // duration starts a fresh leg. Never carry the prior leg's landAt.
           if (!existing || expired || routeChanged) {
-            const entry = { start: now, route: route, exact: trulyWitnessed, at: now };
+            const entry = { start: now, at: now, route: route, exact: trulyWitnessed, landAt: null };
             flightStarts[id] = entry;
-            pushFlightToRemote(id, entry);
+            if (trulyWitnessed) pushFlightToRemote(id, entry);
+            else if (existing) pushFlightToRemote(id, null);
             changed = true;
-          } else if (trulyWitnessed && !existing.exact && !existing.landAt) {
-            const entry = { start: now, route: route, exact: true, at: now };
+          } else if (trulyWitnessed && !existing.exact) {
+            const entry = { start: now, at: now, route: route, exact: true, landAt: null };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
             changed = true;
@@ -3786,6 +3897,9 @@
             if (activeAlarms[id]) playSustainedAlarm(isAlly);
             setTimeout(() => { delete landedTimestamps[id]; renderTables(); }, 5000);
           }
+          // Any observed non-traveling status is authoritative: remove both
+          // local and shared flight data, even if the previous state was lost
+          // during a reload or tab switch.
           if (flightStarts[id]) {
             delete flightStarts[id];
             pushFlightToRemote(id, null);
@@ -3901,6 +4015,7 @@
       if (!statusEl) return;
       statusEl.textContent = localStorage.getItem("razers_flight_key_saved") === "1" ? "Saved (encrypted)" : "Not saved";
     }
+
     function manualLoad() {
       saveApiKey(keyInput.value.trim());
       homeDetected = false;
@@ -3930,12 +4045,14 @@
     bspTabBtn.title = "Battle Stats Predictor (Both Factions Full Rosters)";
     bspTabBtn.style.display = "none";
     tabContainer.appendChild(bspTabBtn);
+
     const logTabBtn = document.createElement("button");
     logTabBtn.innerHTML = LOG_ICO + "Log";
     logTabBtn.dataset.id = LOG_TAB_ID;
     logTabBtn.title = "Flag clear log (Leaders, Co-Leaders, BeaverTamer & Trex)";
     logTabBtn.style.display = "none";
     tabContainer.appendChild(logTabBtn);
+
     const findInput = document.createElement("input");
     findInput.className = "find-box";
     findInput.placeholder = "Find";
@@ -3948,6 +4065,7 @@
       if (rwNameEl && rwNameEl.value !== findInput.value) rwNameEl.value = findInput.value;
       renderTables();
     });
+
     tabContainer.addEventListener("click", e => {
       if (e.target.tagName === "BUTTON" && e.target.dataset.id) {
         const rawId = e.target.dataset.id;
@@ -4407,6 +4525,7 @@
         const aPin = isPlayerPinned(a.id) ? 1 : 0;
         const bPin = isPlayerPinned(b.id) ? 1 : 0;
         if (aPin !== bPin) return bPin - aPin;
+
         if (activeSort.col === "player") {
           const cmp = a.name.toLowerCase().localeCompare(b.name.toLowerCase());
           return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
@@ -4523,6 +4642,7 @@
           pCell.appendChild(unflagBtn);
         }
         playerStack.appendChild(pCell);
+
         const bspVal = getMemberStatEstimate(m.id);
         const ffVal = getMemberFfEstimate(m.id);
         if (bspVal > 0 || ffVal > 0) {
@@ -4556,6 +4676,7 @@
           }
           playerStack.appendChild(statSub);
         }
+
         if (calls.length > 0) {
           const latest = calls[0];
           const sub = document.createElement("div");
@@ -4599,6 +4720,7 @@
           sub.title = "Callers: " + callTitles.join(", ");
           playerStack.appendChild(sub);
         }
+
         tdPlayer.appendChild(playerStack);
         const tdStatus = document.createElement("td");
         const statusSpan = document.createElement("span");
@@ -4615,21 +4737,14 @@
         const timerSpan = document.createElement("span");
         if (m.rawState === "Traveling") {
           const fInfo = flightStarts[m.id];
-          const validInfo = (fInfo && !isFlightExpired(fInfo, now)) ? fInfo : null;
-          const fStart = validInfo ? validInfo.start : now;
-          const isMinKey = Boolean(validInfo && validInfo.landAt && Number(validInfo.landAt) > now);
-          const isExact = Boolean(validInfo && validInfo.exact);
-          if (isMinKey) {
-            timerSpan.className = "timer timer-flight-minkey";
-            timerSpan.textContent = "L " + formatElapsedFlight(Number(validInfo.landAt) - now);
-          } else if (isExact) {
-            timerSpan.className = "timer timer-flight-exact";
-            timerSpan.textContent = formatElapsedFlight(now - fStart);
-          } else {
-            timerSpan.className = "timer timer-flight-approx";
-            timerSpan.textContent = "~" + formatElapsedFlight(now - fStart);
-          }
-          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: isMinKey ? Number(validInfo.landAt) : 0 });
+          const fStart = fInfo ? fInfo.start : now;
+          const isExact = Boolean(fInfo && fInfo.exact);
+          const isMinKey = Boolean(fInfo && fInfo.landAt && Number(fInfo.landAt) > now);
+          timerSpan.className = "timer " + (isMinKey ? "timer-flight-minkey" : (isExact ? "timer-flight-exact" : "timer-flight-approx"));
+          timerSpan.textContent = isMinKey
+            ? "L " + formatHHMMSS(Math.max(0, Number(fInfo.landAt) - now))
+            : ((isExact ? "" : "~") + formatElapsedFlight(now - fStart));
+          liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isExact, landAt: isMinKey ? Number(fInfo.landAt) : 0 });
         } else if (m.until > 0 && diff > 0) {
           timerSpan.className = "timer " + getTimerAlertClass(m.rawState, diff);
           timerSpan.textContent = formatHHMMSS(diff);
@@ -4671,14 +4786,8 @@
       const now = nowTctEpochSec();
       for (let i = 0; i < liveFlightNodes.length; i++) {
         const node = liveFlightNodes[i];
-        if (node.landAt && node.landAt > 0) {
-          const rem = node.landAt - now;
-          if (rem <= 0) {
-            node.el.textContent = "L 00:00";
-            node.el.className = "timer timer-flight-minkey";
-          } else {
-            node.el.textContent = "L " + formatElapsedFlight(rem);
-          }
+        if (node.landAt) {
+          node.el.textContent = "L " + formatHHMMSS(Math.max(0, node.landAt - now));
         } else {
           const prefix = node.exact ? "" : "~";
           node.el.textContent = prefix + formatElapsedFlight(now - node.start);
