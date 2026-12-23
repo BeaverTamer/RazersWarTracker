@@ -675,11 +675,11 @@
         <table>
           <thead>
             <tr>
-              <th class="sortable-th" data-side="ally" data-col="player" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
-              <th class="sortable-th" data-side="ally" data-col="level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
-              <th class="sortable-th sort-active" data-side="ally" data-col="status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
-              <th class="sortable-th" data-side="ally" data-col="timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
-              <th class="sortable-th" data-side="ally" data-col="action" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="player" title="Sort by player name" onclick="cycleColumnSort('ally', 'player')">Player<span class="sort-ind" id="allySortInd_player"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="level" title="Sort by level" onclick="cycleColumnSort('ally', 'level')">Lvl<span class="sort-ind" id="allySortInd_level"></span></th>
+              <th class="sortable-th sort-active" data-side="ally" data-col="status" title="Sort by status" onclick="cycleColumnSort('ally', 'status')">Status<span class="sort-ind" id="allySortInd_status">▾</span></th>
+              <th class="sortable-th" data-side="ally" data-col="timer" title="Sort by timer" onclick="cycleColumnSort('ally', 'timer')">Timer<span class="sort-ind" id="allySortInd_timer"></span></th>
+              <th class="sortable-th" data-side="ally" data-col="action" title="Sort by attack readiness" onclick="cycleColumnSort('ally', 'action')">Action<span class="sort-ind" id="allySortInd_action"></span></th>
             </tr>
           </thead>
           <tbody id="allyBody"></tbody>
@@ -702,11 +702,11 @@
         <table>
           <thead>
             <tr>
-              <th class="sortable-th" data-side="enemy" data-col="player" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
-              <th class="sortable-th" data-side="enemy" data-col="level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
-              <th class="sortable-th sort-active" data-side="enemy" data-col="status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
-              <th class="sortable-th" data-side="enemy" data-col="timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
-              <th class="sortable-th" data-side="enemy" data-col="action" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="player" title="Sort by player name" onclick="cycleColumnSort('enemy', 'player')">Player<span class="sort-ind" id="enemySortInd_player"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="level" title="Sort by level" onclick="cycleColumnSort('enemy', 'level')">Lvl<span class="sort-ind" id="enemySortInd_level"></span></th>
+              <th class="sortable-th sort-active" data-side="enemy" data-col="status" title="Sort by status" onclick="cycleColumnSort('enemy', 'status')">Status<span class="sort-ind" id="enemySortInd_status">▾</span></th>
+              <th class="sortable-th" data-side="enemy" data-col="timer" title="Sort by timer" onclick="cycleColumnSort('enemy', 'timer')">Timer<span class="sort-ind" id="enemySortInd_timer"></span></th>
+              <th class="sortable-th" data-side="enemy" data-col="action" title="Sort by attack readiness" onclick="cycleColumnSort('enemy', 'action')">Action<span class="sort-ind" id="enemySortInd_action"></span></th>
             </tr>
           </thead>
           <tbody id="enemyBody"></tbody>
@@ -763,11 +763,11 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th class="sortable-th" data-bsp-col="player" onclick="cycleBspSort('player')">Player<span class="sort-ind" id="bspSortInd_player"></span></th>
-                <th class="sortable-th" data-bsp-col="level" onclick="cycleBspSort('level')">Lvl<span class="sort-ind" id="bspSortInd_level"></span></th>
-                <th class="sortable-th sort-active" data-bsp-col="bsp" onclick="cycleBspSort('bsp')">BSP<span class="sort-ind" id="bspSortInd_bsp">▾</span></th>
-                <th class="sortable-th" data-bsp-col="ff" onclick="cycleBspSort('ff')">Your FF<span class="sort-ind" id="bspSortInd_ff"></span></th>
-                <th class="sortable-th" data-bsp-col="action" onclick="cycleBspSort('action')">Action<span class="sort-ind" id="bspSortInd_action"></span></th>
+                <th class="sortable-th" data-bsp-col="player" title="Sort by player name" onclick="cycleBspSort('player')">Player<span class="sort-ind" id="bspSortInd_player"></span></th>
+                <th class="sortable-th" data-bsp-col="level" title="Sort by level" onclick="cycleBspSort('level')">Lvl<span class="sort-ind" id="bspSortInd_level"></span></th>
+                <th class="sortable-th sort-active" data-bsp-col="bsp" title="Sort by BSP estimate" onclick="cycleBspSort('bsp')">BSP<span class="sort-ind" id="bspSortInd_bsp">▾</span></th>
+                <th class="sortable-th" data-bsp-col="ff" title="Sort by your FF estimate" onclick="cycleBspSort('ff')">Your FF<span class="sort-ind" id="bspSortInd_ff"></span></th>
+                <th class="sortable-th" data-bsp-col="action" title="Sort by attack readiness" onclick="cycleBspSort('action')">Action<span class="sort-ind" id="bspSortInd_action"></span></th>
               </tr>
             </thead>
             <tbody id="bspSingleBody"><tr><td colspan="6" style="color:#777;">Loading roster...</td></tr></tbody>
@@ -2319,7 +2319,7 @@
         const actionHtml = (liveM && liveM.rawState === "Fallen")
           ? '<span style="color:#666;">-</span>'
           : (uid
-            ? '<a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer">Attack</a>'
+            ? '<a class="atk-btn' + readyClass + '" href="https://www.torn.com/page.php?sid=attack&user2ID=' + encodeURIComponent(uid) + '" target="_blank" rel="noopener noreferrer" title="Click to attack this player">Attack</a>'
             : '<span style="color:#666;">-</span>');
 
         const bspText = p.estStats > 0 ? formatStatEstimateShort(p.estStats) : "--";
@@ -4748,8 +4748,8 @@
         flagBtn.className = "flag-btn" + (myType === "med" ? " flag-med" : (myType === "on_it" ? " flag-on_it" : ""));
         flagBtn.innerHTML = myType === "med" ? MED_ICON : (myType === "on_it" ? TARGET_ICON : FLAG_ICON);
         flagBtn.title = myType === "med"
-          ? "You set Medding: click for On It"
-          : (myType === "on_it" ? "You set On It: click to clear your flag" : "Click to flag Medding");
+          ? "You are Med Out. Click to switch to On It; click again to Clear."
+          : (myType === "on_it" ? "You are On It. Click to Clear your flag; click again to start Med Out." : "Click to Med Out. Click again for On It, then Clear.");
         flagBtn.onclick = (id => () => cycleTargetFlag(id))(m.id);
         pCell.appendChild(pinBtn);
         pCell.appendChild(dot);
@@ -4779,7 +4779,7 @@
             bspSpan.className = "sub-sort" + (isBspActive ? " sort-active" : "");
             const bspInd = isBspActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
             bspSpan.textContent = "BSP: " + formatStatEstimateShort(bspVal) + bspInd;
-            bspSpan.title = "Sort by BSP (click to toggle small ↔ large)";
+            bspSpan.title = "Sort by BSP — click to toggle low to high / high to low";
             bspSpan.onclick = (s => () => cycleColumnSort(s, "bsp"))(side);
             statSub.appendChild(bspSpan);
           }
@@ -4794,7 +4794,7 @@
             ffSpan.className = "sub-sort" + (isFfActive ? " sort-active" : "");
             const ffInd = isFfActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
             ffSpan.textContent = "FF: " + ffVal.toFixed(2) + ffInd;
-            ffSpan.title = "Sort by FF (click to toggle small ↔ large)";
+            ffSpan.title = "Sort by FF — click to toggle low to high / high to low";
             ffSpan.onclick = (s => () => cycleColumnSort(s, "ff"))(side);
             statSub.appendChild(ffSpan);
           }
@@ -4897,7 +4897,7 @@
           atkLink.rel = "noopener noreferrer";
           atkLink.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l17 17M2.8 2.8l5.1 1.1-2.3 2.3zM15.8 15.8l2.3-2.3 3.1 6.2z"/><path d="M20 3L3 20M21.2 2.8l-5.1 1.1 2.3 2.3zM8.2 15.8l-2.3-2.3-3.1 6.2z"/><path d="M9 9l-2 2m8 2l2-2"/></g></svg>';
           atkLink.setAttribute("aria-label", "Attack " + m.name);
-          atkLink.title = "Attack " + m.name;
+          atkLink.title = "Click to attack " + m.name;
           tdAction.appendChild(atkLink);
         }
         tr.appendChild(tdPlayer);
