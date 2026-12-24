@@ -4622,6 +4622,7 @@
     }
     function renderChainBadge(factionData, el, isAlly) {
       const side = isAlly ? "ally" : "enemy";
+      if (!factionData) { el.textContent = "⛓️ None"; el.className = "chain-badge"; return; }
       const stale = !chainLastUpdatedAt[side] || Date.now() - chainLastUpdatedAt[side] > CHAIN_STALE_AFTER_MS;
       const staleLabel = stale ? " · STALE" : "";
       if (!factionData || !factionData.chain) { el.textContent = "⛓️ None" + staleLabel; el.className = stale ? "chain-badge timer-red-fast" : "chain-badge"; return; }
