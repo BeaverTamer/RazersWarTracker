@@ -3926,6 +3926,12 @@
     }
     const keyInput = document.getElementById("apiKey");
     let currentRefreshInterval = Number(localStorage.getItem("razers_refresh_ms")) || 15000;
+    // Chain counts refresh independently of the slower roster sync.
+    const CHAIN_REFRESH_INTERVAL_MS = 5000;
+    const CHAIN_STALE_AFTER_MS = 12000;
+    let chainPollIntervalId = null;
+    let chainPollInFlight = false;
+    let chainLastUpdatedAt = { ally: 0, enemy: 0 };
     const intervalSelect = document.getElementById("refreshIntervalSelect");
     intervalSelect.value = String(currentRefreshInterval);
     function setupApiInterval() {
@@ -4520,6 +4526,7 @@
         const activeFactionId = getActiveRosterFactionId();
         const allyData = await loadFactionCombined(activeFactionId, key);
         cachedData.ally = allyData;
+        chainLastUpdatedAt.ally = Date.now();
         updateHospitalTrackers(allyData);
         updateFlightTrackers(allyData, true);
         setFactionTitle(allyTitleLinkEl, allyData.name, allyData.ID, allyData.tagImage, allyData.tag);
@@ -4529,6 +4536,7 @@
         if (warInfo && warInfo.oppId) {
           enemyData = await loadFactionCombined(warInfo.oppId, key);
           cachedData.enemy = enemyData;
+          chainLastUpdatedAt.enemy = Date.now();
           updateHospitalTrackers(enemyData);
           updateFlightTrackers(enemyData, false);
           setFactionTitle(enemyTitleLinkEl, enemyData.name, enemyData.ID, enemyData.tagImage, enemyData.tag);
@@ -4545,6 +4553,7 @@
           }
         } else {
           cachedData.enemy = null;
+          chainLastUpdatedAt.enemy = 0;
           setFactionTitle(enemyTitleLinkEl, "No Active War", null, "", "—");
           updateWarBanner(null, null);
           if (selectedFactionId !== BSP_TAB_ID && allyIdNum) {
@@ -4572,6 +4581,35 @@
         statusBarEl.textContent = "Torn API Error: " + err.message;
       }
     }
+    async function pollChainData() {
+      const key = keyInput.value.trim();
+      const factionId = Number(getActiveRosterFactionId() || 0);
+      if (!key || !factionId || document.hidden || chainPollInFlight || !cachedData.ally) return;
+      chainPollInFlight = true;
+      try {
+        const warInfo = extractActiveWar(cachedData.ally, factionId);
+        const enemyId = Number(warInfo && warInfo.oppId || 0);
+        const requests = [fetchTornApi("/v2/faction/" + factionId + "?selections=chain&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker")];
+        if (enemyId) requests.push(fetchTornApi("/v2/faction/" + enemyId + "?selections=chain&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker"));
+        const results = await Promise.all(requests);
+        if (Number(getActiveRosterFactionId() || 0) !== factionId) return;
+        if (cachedData.ally && Number(cachedData.ally.ID) === factionId && results[0]) {
+          cachedData.ally.chain = results[0].chain || null;
+          chainLastUpdatedAt.ally = Date.now();
+        }
+        if (enemyId && results[1] && cachedData.enemy && Number(cachedData.enemy.ID) === enemyId) {
+          cachedData.enemy.chain = results[1].chain || null;
+          chainLastUpdatedAt.enemy = Date.now();
+        }
+        updateChains();
+      } catch (err) {
+        // Preserve the last confirmed value; renderChainBadge marks it stale after the age threshold.
+      } finally { chainPollInFlight = false; }
+    }
+    function setupChainPollInterval() {
+      if (chainPollIntervalId) clearInterval(chainPollIntervalId);
+      chainPollIntervalId = setInterval(() => { pollChainData(); }, CHAIN_REFRESH_INTERVAL_MS);
+    }
     function formatMMSS(sec) {
       if (sec <= 0) return "00:00";
       const m = (sec / 60) | 0, s = sec % 60;
@@ -4583,19 +4621,22 @@
       return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
     }
     function renderChainBadge(factionData, el, isAlly) {
-      if (!factionData || !factionData.chain) { el.textContent = "⛓️ None"; el.className = "chain-badge"; return; }
+      const side = isAlly ? "ally" : "enemy";
+      const stale = !chainLastUpdatedAt[side] || Date.now() - chainLastUpdatedAt[side] > CHAIN_STALE_AFTER_MS;
+      const staleLabel = stale ? " · STALE" : "";
+      if (!factionData || !factionData.chain) { el.textContent = "⛓️ None" + staleLabel; el.className = stale ? "chain-badge timer-red-fast" : "chain-badge"; return; }
       const c = factionData.chain;
       const now = nowTctEpochSec();
-      if (c.cooldown > 0 && c.cooldown - now > 0) { el.textContent = "⛓️ " + (c.current || 0) + " (CD " + formatMMSS(c.cooldown - now) + ")"; el.className = "chain-badge chain-cooldown"; return; }
-      if (!c.current) { el.textContent = "⛓️ None"; el.className = "chain-badge"; return; }
+      if (c.cooldown > 0 && c.cooldown - now > 0) { el.textContent = "⛓️ " + (c.current || 0) + " (CD " + formatMMSS(c.cooldown - now) + ")" + staleLabel; el.className = stale ? "chain-badge timer-red-fast" : "chain-badge chain-cooldown"; return; }
+      if (!c.current) { el.textContent = "⛓️ None" + staleLabel; el.className = stale ? "chain-badge timer-red-fast" : "chain-badge"; return; }
       // Torn's chain.end is the absolute Unix timestamp; timeout is a duration/config value.
       const timeoutRem = Number(c.end) > now ? Number(c.end) - now : 0;
       if (timeoutRem > 0) {
-        el.textContent = "⛓️ " + c.current + "/" + (c.max || "?") + " (" + formatMMSS(timeoutRem) + ")";
-        if ((isAlly && timeoutRem < 60) || (!isAlly && timeoutRem <= 60)) el.className = "chain-badge timer-red-fast";
+        el.textContent = "⛓️ " + c.current + "/" + (c.max || "?") + " (" + formatMMSS(timeoutRem) + ")" + staleLabel;
+        if (stale || (isAlly && timeoutRem < 60) || (!isAlly && timeoutRem <= 60)) el.className = "chain-badge timer-red-fast";
         else if (isAlly && timeoutRem < 150) el.className = "chain-badge timer-yellow-slow";
         else el.className = "chain-badge chain-active";
-      } else { el.textContent = "⛓️ " + c.current; el.className = "chain-badge"; }
+      } else { el.textContent = "⛓️ " + c.current + staleLabel; el.className = stale ? "chain-badge timer-red-fast" : "chain-badge"; }
     }
     function updateChains() {
       renderChainBadge(cachedData.ally, allyChainEl, true);
@@ -5084,6 +5125,7 @@
       updateActiveTab();
       fetchAllData();
       setupApiInterval();
+      setupChainPollInterval();
       setupFlagsInterval();
     }
     async function verifyKey(key) {
