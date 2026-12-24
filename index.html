@@ -4591,14 +4591,14 @@
         const enemyId = Number(warInfo && warInfo.oppId || 0);
         const requests = [fetchTornApi("/v2/faction/" + factionId + "?selections=chain&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker")];
         if (enemyId) requests.push(fetchTornApi("/v2/faction/" + enemyId + "?selections=chain&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker"));
-        const results = await Promise.all(requests);
+        const results = await Promise.allSettled(requests);
         if (Number(getActiveRosterFactionId() || 0) !== factionId) return;
-        if (cachedData.ally && Number(cachedData.ally.ID) === factionId && results[0]) {
-          cachedData.ally.chain = results[0].chain || null;
+        if (cachedData.ally && Number(cachedData.ally.ID) === factionId && results[0]?.status === "fulfilled") {
+          cachedData.ally.chain = results[0].value.chain || null;
           chainLastUpdatedAt.ally = Date.now();
         }
-        if (enemyId && results[1] && cachedData.enemy && Number(cachedData.enemy.ID) === enemyId) {
-          cachedData.enemy.chain = results[1].chain || null;
+        if (enemyId && results[1]?.status === "fulfilled" && cachedData.enemy && Number(cachedData.enemy.ID) === enemyId) {
+          cachedData.enemy.chain = results[1].value.chain || null;
           chainLastUpdatedAt.enemy = Date.now();
         }
         updateChains();
