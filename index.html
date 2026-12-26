@@ -3312,7 +3312,7 @@
       if (sameRoute && aAt > 0 && bAt > 0 && Math.abs(aAt - bAt) <= FLIGHT_WITNESS_BUFFER_SEC) {
         const first = aAt <= bAt ? a : b;
         const other = first === a ? b : a;
-        const witnessed = Boolean(a.witnessed === true || a.exact === true || b.witnessed === true || b.exact === true);
+        const witnessed = Boolean(a.witnessed === true || (a.exact === true && a.source !== "worker-limited") || b.witnessed === true || (b.exact === true && b.source !== "worker-limited"));
         return {
           ...other,
           ...first,
@@ -3364,8 +3364,8 @@
               start: start,
               at: Number(info.at || start),
               route: String(info.route || ""),
-              exact: Boolean(info.witnessed === true || info.exact === true),
-              witnessed: Boolean(info.witnessed === true || info.exact === true),
+              exact: Boolean(info.witnessed === true || (info.exact === true && info.source !== "worker-limited")),
+              witnessed: Boolean(info.witnessed === true || (info.exact === true && info.source !== "worker-limited")),
               source: String(info.source || ""),
               observedAt: Number(info.observedAt || info.at || start),
               observedBy: String(info.observedBy || info.witnessedBy || ""),
