@@ -4081,7 +4081,6 @@
             // cannot claim that the previous flight ended.
             const entry = {
               start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
-              source: "status-observation", witnessed: false,
               observedAt: now, observedBy: String(currentUserId || "unknown"),
               route, exact: false, legId: id + "_" + now, remotePendingUntil: now + 30
             };
