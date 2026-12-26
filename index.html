@@ -499,7 +499,6 @@
       <button type="button" class="collapse-btn" id="rwFilterToggleBtn" onclick="toggleRwFilterCollapse()" title="Toggle filter"><span id="rwFilterArrow">[+]</span></button>
       <span class="rw-filter-title">Ranked War Filter</span>
       <span class="rw-filter-count" id="rwFilterCount">Showing 0 of 0 players</span>
-      <button type="button" class="my-flags-btn" id="rwHideOthersFlagsBtn" onclick="toggleHideOtherFlags()" title="Hide players flagged by other people; keep unflagged players and anyone you flagged">Hide others' flags: Off</button>
     </div>
     <div class="rw-filter-body" id="rwFilterBody">
       <div class="rw-preset-row">
@@ -522,6 +521,12 @@
         </div>
       </div>
 <div class="rw-filter-group">
+        <span class="rw-filter-label">Flag visibility</span>
+        <div class="rw-chip-row">
+          <button type="button" class="my-flags-btn" id="rwHideOthersFlagsBtn" onclick="toggleHideOtherFlags()" title="Hide players flagged by other people; keep unflagged players and anyone you flagged">Hide others' flags: Off</button>
+        </div>
+      </div>
+      <div class="rw-filter-group">
         <span class="rw-filter-label">Quick &amp; Activity</span>
         <div class="rw-chip-row" id="rwActivityChips">
           <label class="rw-chip pinned-chip" id="rwPinnedChipLabel"><input type="checkbox" id="rwPinnedOnlyCheck" onchange="onRwFilterChange()" />Pinned</label>
@@ -4843,11 +4848,6 @@
           const hasMyFlag = Boolean(mine && (mine.type === "med" || mine.type === "on_it"));
           return hasMyFlag || hasAlarm;
         });
-      }
-      // Keep unflagged players and players with at least one of the current
-      // user's flags; hide players flagged only by someone else.
-      if (hideOtherFlagsEnabled) {
-        list = list.filter(m => !shouldHideOtherFlaggedPlayer(m.id));
       }
       list = list.filter(m => matchesRwFilter(m, side, fState));
       const activeSort = sortState[side] || { col: "status", dir: "asc" };
