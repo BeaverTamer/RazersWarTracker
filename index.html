@@ -2879,8 +2879,10 @@
       try {
         const url = base + "/flags/_terms_" + targetFid + ".json";
         const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
-        const etag = read.ok ? read.headers.get("ETag") : null;
-        const current = read.ok ? await read.json() : null;
+        if (!read.ok) throw new Error("Terms reset read HTTP " + read.status);
+        const etag = read.headers.get("ETag");
+        if (!etag) throw new Error("Firebase did not return a terms reset ETag");
+        const current = await read.json();
         const currentUpdatedAtMs = Number(current?.updatedAtMs || 0) || (Number(current?.at || 0) * 1000);
         if (current && currentUpdatedAtMs > Number(body.updatedAtMs)) return;
         const write = await fetch(url, {
