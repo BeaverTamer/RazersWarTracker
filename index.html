@@ -3163,7 +3163,7 @@
     // another. Within 15 seconds, the earliest observation wins; the first
     // observer is retained, while any genuine witnessed transition can promote
     // the record from approximate to witnessed without resetting its start.
-    const FLIGHT_WITNESS_BUFFER_SEC = 15;
+    const FLIGHT_WITNESS_BUFFER_SEC = 120;
     const flightWriteQueues = Object.create(null);
     async function pushFlightToRemote(uid, payload) {
       const base = getDbBaseUrl();
@@ -3173,9 +3173,25 @@
       const task = previous.catch(() => {}).then(async () => {
         const url = base + "/flights/" + encodeURIComponent(id) + ".json";
         if (payload === null) {
-          const del = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: "null" });
-          if (!del.ok) throw new Error("Flights delete HTTP " + del.status);
-          return;
+          // A landing observation may clear only a status-observation record.
+          // Use ETags so a concurrent new departure cannot be deleted.
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
+            if (!read.ok) throw new Error("Flights delete read HTTP " + read.status);
+            const etag = read.headers.get("ETag");
+            if (!etag) throw new Error("Firebase did not return an ETag for flight deletion.");
+            const current = await read.json();
+            if (!current || (current.source && current.source !== "status-observation" && current.source !== "companion-status")) return;
+            const del = await fetch(url, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json", "If-Match": etag },
+              body: "null"
+            });
+            if (del.status === 412) continue;
+            if (!del.ok) throw new Error("Flights delete HTTP " + del.status);
+            return;
+          }
+          throw new Error("Flight record changed repeatedly; will retry deletion on next refresh.");
         }
         const candidate = {
           start: Number(payload.start),
@@ -3186,7 +3202,9 @@
           firstSeenAt: Number(payload.firstSeenAt || payload.start),
           firstSeenBy: String(payload.firstSeenBy || currentUserId || "unknown"),
           observedAt: Number(payload.observedAt || payload.at || payload.start),
-          observedBy: String(payload.observedBy || currentUserId || "unknown")
+          observedBy: String(payload.observedBy || currentUserId || "unknown"),
+          source: "status-observation",
+          witnessed: Boolean(payload.witnessed === true || payload.exact === true)
         };
         if (Object.prototype.hasOwnProperty.call(payload, "landAt")) {
           candidate.landAt = payload.landAt ? Number(payload.landAt) : null;
@@ -3218,8 +3236,10 @@
                 } : {}),
                 // Keep the original record/observer, but accept a witness
                 // discovered inside the reconciliation window.
-                exact: Boolean(current.exact || candidate.exact),
-                witnessedBy: current.witnessedBy || (candidate.exact ? candidate.observedBy : ""),
+                exact: Boolean(current.witnessed === true || current.exact || candidate.witnessed),
+                witnessed: Boolean(current.witnessed === true || current.exact || candidate.witnessed),
+                source: "status-observation",
+                witnessedBy: current.witnessedBy || (candidate.witnessed ? candidate.observedBy : ""),
                 route: current.route || candidate.route,
                 legId: current.legId || candidate.legId
               };
@@ -3286,10 +3306,26 @@
       const bExpired = isFlightExpired(b, now);
       if (aExpired) return bExpired ? null : b;
       if (bExpired) return a;
-      const aAt = Number(a.at || a.start || 0);
-      const bAt = Number(b.at || b.start || 0);
-      // Freshness wins over the old exact/witnessed flag. A new leg must never
-      // inherit an older leg simply because the older row was marked exact.
+      const aAt = Number(a.start || a.firstSeenAt || a.at || 0);
+      const bAt = Number(b.start || b.firstSeenAt || b.at || 0);
+      const sameRoute = String(a.route || "") === String(b.route || "");
+      if (sameRoute && aAt > 0 && bAt > 0 && Math.abs(aAt - bAt) <= FLIGHT_WITNESS_BUFFER_SEC) {
+        const first = aAt <= bAt ? a : b;
+        const other = first === a ? b : a;
+        const witnessed = Boolean(a.witnessed === true || (a.exact === true && a.source !== "worker-limited") || b.witnessed === true || (b.exact === true && b.source !== "worker-limited"));
+        return {
+          ...other,
+          ...first,
+          start: Math.min(aAt, bAt),
+          at: Math.min(aAt, bAt),
+          witnessed,
+          exact: witnessed,
+          source: "status-observation",
+          witnessedBy: a.witnessedBy || b.witnessedBy || ""
+        };
+      }
+      // For distinct observations/legs, retain the newer leg rather than
+      // allowing a delayed browser refresh to roll the timer backwards.
       if (aAt !== bAt) return bAt > aAt ? b : a;
       if (String(a.legId || "") !== String(b.legId || "")) {
         return Number(b.start || 0) >= Number(a.start || 0) ? b : a;
@@ -3328,7 +3364,12 @@
               start: start,
               at: Number(info.at || start),
               route: String(info.route || ""),
-              exact: Boolean(info.exact),
+              exact: Boolean(info.witnessed === true || (info.exact === true && info.source !== "worker-limited")),
+              witnessed: Boolean(info.witnessed === true || (info.exact === true && info.source !== "worker-limited")),
+              source: String(info.source || ""),
+              observedAt: Number(info.observedAt || info.at || start),
+              observedBy: String(info.observedBy || info.witnessedBy || ""),
+              firstSeenAt: Number(info.firstSeenAt || start),
               legId: String(info.legId || (String(uid) + "_" + start)),
               landAt: Number(info.landAt || 0)
             } : null;
@@ -4047,14 +4088,15 @@
             pushFlightToRemote(id, entry);
             changed = true;
             expiredThisLeg = false;
-          } else if (newlyObservedTravel && prevState) {
+          } else if (newlyObservedTravel && prevState === "Okay" && (!existing || existing.source === "worker-limited")) {
             // Only a recent observed non-traveling -> Traveling transition is
             // witnessed. If the prior state is missing/stale, it is approximate.
-            const witnessed = Boolean(prevState !== "Traveling" && continuousObservation);
+            const witnessed = Boolean(prevState === "Okay" && continuousObservation);
             const entry = {
               start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
+              source: "status-observation", witnessed: false,
               observedAt: now, observedBy: String(currentUserId || "unknown"),
-              route, exact: witnessed, legId: id + "_" + now, remotePendingUntil: now + 30
+              route, exact: witnessed, witnessed, source: "status-observation", legId: id + "_" + now, remotePendingUntil: now + 30
             };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
@@ -4064,6 +4106,7 @@
             // First sample already in flight: approximate, but still shared.
             const entry = {
               start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
+              source: "status-observation", witnessed: false,
               observedAt: now, observedBy: String(currentUserId || "unknown"),
               route, exact: false, legId: id + "_" + now, remotePendingUntil: now + 30
             };
@@ -4939,14 +4982,14 @@
           const fStart = fInfo ? Number(fInfo.start || now) : now;
           const landAt = fInfo ? Number(fInfo.landAt || 0) : 0;
           const hasExactLanding = Boolean(landAt && landAt > now);
-          const isWitnessed = Boolean(fInfo && fInfo.exact);
+          const isWitnessed = Boolean(fInfo && (fInfo.witnessed === true || fInfo.exact === true));
           if (hasExactLanding) {
             timerSpan.className = "timer timer-flight-minkey";
             timerSpan.textContent = "L " + formatElapsedFlight(Math.max(0, landAt - now));
             liveFlightNodes.push({ el: timerSpan, start: fStart, exact: false, landAt: landAt, countdown: true });
           } else if (fInfo && !isFlightExpired(fInfo, now)) {
             timerSpan.className = "timer " + (isWitnessed ? "timer-flight-exact" : "timer-flight-approx");
-            timerSpan.textContent = (isWitnessed ? "" : "~") + formatElapsedFlight(Math.max(0, now - fStart));
+            timerSpan.textContent = (isWitnessed ? "+" : "~+") + formatElapsedFlight(Math.max(0, now - fStart));
             liveFlightNodes.push({ el: timerSpan, start: fStart, exact: isWitnessed, landAt: 0, countdown: false });
           } else {
             timerSpan.className = "timer";
