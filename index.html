@@ -2727,6 +2727,7 @@
     let lastTermsJson = "";
     let termsFactionId = 0;
     let termsSaveTimer = null;
+    let termsEditAtMs = 0;
     function blankTerms() {
       return { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     }
@@ -2808,6 +2809,9 @@
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
       if (termsFactionId !== fid) {
+        if (termsSaveTimer) clearTimeout(termsSaveTimer);
+        termsSaveTimer = null;
+        termsEditAtMs = 0;
         termsFactionId = fid;
         lastTermsJson = "";
         warTerms = blankTerms();
@@ -2817,13 +2821,22 @@
         const res = await fetch(base + "/flags/" + termsKey() + ".json");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const remote = await res.json();
+        if (termsFactionNumeric() !== fid) return;
+        const remoteUpdatedAtMs = Number(remote?.updatedAtMs || 0) || (Number(remote?.at || 0) * 1000);
+        const currentLocalUpdatedAtMs = Number(warTerms.updatedAtMs || 0) || (Number(warTerms.at || 0) * 1000);
+        if (remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
+        if (termsEditAtMs && remoteUpdatedAtMs <= termsEditAtMs) return;
+        if (termsSaveTimer) clearTimeout(termsSaveTimer);
+        termsSaveTimer = null;
+        termsEditAtMs = 0;
         const next = remote && typeof remote === "object" ? {
           termed: !!remote.termed,
           terms: String(remote.terms || "").slice(0, 400),
           scoreGoal: Math.max(0, Math.floor(Number(remote.scoreGoal) || 0)),
           locked: remote.locked !== false,
           by: String(remote.by || ""),
-          at: Number(remote.at) || 0
+          at: Number(remote.at) || 0,
+          updatedAtMs: remoteUpdatedAtMs
         } : blankTerms();
         const json = JSON.stringify(next);
         if (json === lastTermsJson) { paintTermsBar(); return; }
@@ -2841,9 +2854,10 @@
         clearTimeout(termsSaveTimer);
         termsSaveTimer = null;
       }
-      const blank = blankTerms();
+      const blank = { ...blankTerms(), updatedAtMs: Date.now() };
       const hadTerms = (warTerms.terms && String(warTerms.terms).trim()) || Number(warTerms.scoreGoal) > 0;
       warTerms = blank;
+      termsEditAtMs = 0;
       lastTermsJson = JSON.stringify(blank);
       if (hadTerms) appendFlagAuditLog("terms_war_end_clear", 1, targetFid, [{ name: "Terms and score goal cleared because the war ended", id: 0, flags: [] }]);
       if (termsFactionNumeric() === targetFid) {
@@ -2859,14 +2873,24 @@
         termed: false,
         terms: "",
         scoreGoal: 0,
-        locked: true
+        locked: true,
+        updatedAtMs: Number(blank.updatedAtMs)
       };
       try {
-        await fetch(base + "/flags/_terms_" + targetFid + ".json", {
+        const url = base + "/flags/_terms_" + targetFid + ".json";
+        const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
+        if (!read.ok) throw new Error("Terms reset read HTTP " + read.status);
+        const etag = read.headers.get("ETag");
+        if (!etag) throw new Error("Firebase did not return a terms reset ETag");
+        const current = await read.json();
+        const currentUpdatedAtMs = Number(current?.updatedAtMs || 0) || (Number(current?.at || 0) * 1000);
+        if (current && currentUpdatedAtMs > Number(body.updatedAtMs)) return;
+        const write = await fetch(url, {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(etag ? { "If-Match": etag } : {}) },
           body: JSON.stringify(body)
         });
+        if (write.status === 412) return;
       } catch (e) {}
     }
     async function logTermsChange(prev, next, fid) {
@@ -2889,41 +2913,53 @@
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
-      const prev = (() => { try { return JSON.parse(lastTermsJson || "null"); } catch (e) { return null; } })();
-      warTerms.by = currentUserName;
-      warTerms.at = nowTctEpochSec();
-      const payload = {
-        termed: !!warTerms.termed,
-        terms: String(warTerms.terms || "").slice(0, 400),
-        scoreGoal: Math.max(0, Math.floor(Number(warTerms.scoreGoal) || 0)),
-        locked: warTerms.locked !== false,
-        by: String(warTerms.by || ""),
-        at: Number(warTerms.at) || 0
-      };
-      warTerms = payload;
-      lastTermsJson = JSON.stringify(payload);
-      logTermsChange(prev, payload, fid);
-      const body = {
-        type: "med",
-        by: payload.by,
-        at: payload.at,
-        byFactionId: fid,
-        termed: payload.termed,
-        terms: payload.terms,
-        scoreGoal: payload.scoreGoal,
-        locked: payload.locked
-      };
-      try {
-        const res = await fetch(base + "/flags/" + termsKey() + ".json", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        statusBarEl.textContent = "Terms synced (" + new Date().toLocaleTimeString() + ")";
-      } catch (err) {
-        statusBarEl.textContent = "Terms sync write error: " + (err && err.message ? err.message : "Network error");
+      const editAtMs = termsEditAtMs || Date.now();
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          const url = base + "/flags/_terms_" + fid + ".json";
+          const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
+          if (!read.ok) throw new Error("HTTP " + read.status);
+          if (termsFactionNumeric() !== fid) return;
+          const etag = read.headers.get("ETag");
+          if (!etag) throw new Error("Firebase did not return a terms ETag");
+          const current = await read.json();
+          const currentUpdatedAtMs = Number(current?.updatedAtMs || 0) || (Number(current?.at || 0) * 1000);
+          if (current && typeof current === "object" && currentUpdatedAtMs > editAtMs) {
+            warTerms = { termed:!!current.termed, terms:String(current.terms || "").slice(0,400),
+              scoreGoal:Math.max(0,Math.floor(Number(current.scoreGoal) || 0)), locked:current.locked !== false,
+              by:String(current.by || ""), at:Number(current.at) || 0, updatedAtMs:currentUpdatedAtMs };
+            lastTermsJson = JSON.stringify(warTerms);
+            termsEditAtMs = 0;
+            renderTermsPanel();
+            return;
+          }
+          const prev = (() => { try { return JSON.parse(lastTermsJson || "null"); } catch (e) { return null; } })();
+          const payload = {
+            termed: !!warTerms.termed, terms: String(warTerms.terms || "").slice(0, 400),
+            scoreGoal: Math.max(0, Math.floor(Number(warTerms.scoreGoal) || 0)),
+            locked: warTerms.locked !== false, by: String(currentUserName || ""), at: nowTctEpochSec(),
+            updatedAtMs: Math.max(editAtMs, currentUpdatedAtMs + 1)
+          };
+          const body = { type:"med", by:payload.by, at:payload.at, byFactionId:fid,
+            termed:payload.termed, terms:payload.terms, scoreGoal:payload.scoreGoal,
+            locked:payload.locked, updatedAtMs:payload.updatedAtMs };
+          const write = await fetch(url, { method:"PUT",
+            headers:{ "Content-Type":"application/json", "If-Match":etag }, body:JSON.stringify(body) });
+          if (write.status === 412) continue;
+          if (!write.ok) throw new Error("HTTP " + write.status);
+          if (termsFactionNumeric() !== fid) return;
+          warTerms = { ...payload };
+          lastTermsJson = JSON.stringify(warTerms);
+          termsEditAtMs = 0;
+          await logTermsChange(prev, payload, fid);
+          statusBarEl.textContent = "Terms synced (" + new Date().toLocaleTimeString() + ")";
+          return;
+        } catch (err) {
+          statusBarEl.textContent = "Terms sync write error: " + (err && err.message ? err.message : "Network error");
+          return;
+        }
       }
+      statusBarEl.textContent = "Terms sync conflicted; retry on next edit.";
     }
     function scheduleTermsSave() {
       if (termsSaveTimer) clearTimeout(termsSaveTimer);
@@ -2932,24 +2968,28 @@
     function toggleTermed() {
       if (!canMasterClear() || warTerms.locked) return;
       warTerms.termed = !warTerms.termed;
+      termsEditAtMs = Date.now();
       renderTermsPanel({ keepText: true, keepGoal: true });
       saveTerms();
     }
     function toggleTermsLock() {
       if (!canMasterClear()) return;
       warTerms.locked = !warTerms.locked;
+      termsEditAtMs = Date.now();
       renderTermsPanel({ keepText: true, keepGoal: true });
       saveTerms();
     }
     function onTermsInput() {
       if (!canMasterClear() || warTerms.locked) return;
       warTerms.terms = document.getElementById("termsText").value;
+      termsEditAtMs = Date.now();
       growTermsBox();
       scheduleTermsSave();
     }
     function onGoalInput() {
       if (!canMasterClear() || warTerms.locked) return;
       warTerms.scoreGoal = Math.max(0, Math.floor(Number(document.getElementById("termsGoal").value) || 0));
+      termsEditAtMs = Date.now();
       paintTermsBar();
       scheduleTermsSave();
     }
