@@ -4393,6 +4393,17 @@
       const m = relativeStr.match(/(\d+)\s*(second|minute|hour|day)/i);
       return m ? m[1] + m[2][0].toLowerCase() : "";
     }
+    function getLastActionColor(relativeStr) {
+      if (!relativeStr) return "";
+      const match = String(relativeStr).match(/(\d+)\s*(second|minute|hour|day)/i);
+      if (!match) return "";
+      const amount = Number(match[1]);
+      const unit = match[2].toLowerCase();
+      const minutes = amount * (unit.startsWith("second") ? 1 / 60 : unit.startsWith("minute") ? 1 : unit.startsWith("hour") ? 60 : 1440);
+      const staleRatio = Math.max(0, Math.min(1, minutes / 1440));
+      const hue = Math.round(120 * (1 - staleRatio));
+      return "hsl(" + hue + ", 85%, 55%)";
+    }
     function extractActiveWar(factionData, ourId) {
       const myId = Number(ourId);
       if (factionData.ranked_wars) {
@@ -4482,7 +4493,7 @@
         if (String(rawState).toLowerCase() === "fallen") continue;
         const parsed = parseMemberStatus(m);
         const rawRevSetting = String(m.revive_setting || m.revives || (typeof m.revivable === "string" ? m.revivable : "") || "").trim().toLowerCase();
-        normalized.members.push({ id: String(m.id), name: m.name, level: m.level, onlineState: (m.last_action && m.last_action.status) ? m.last_action.status : "Offline", lastAct: formatLastAction(m.last_action ? m.last_action.relative : ""), rawState: rawState, until: (m.status && m.status.until) ? Number(m.status.until) : 0, label: parsed.label, tier: parsed.tier, city: parsed.city, sortKey: parsed.sortKey, reviveSetting: rawRevSetting });
+        normalized.members.push({ id: String(m.id), name: m.name, level: m.level, onlineState: (m.last_action && m.last_action.status) ? m.last_action.status : "Offline", lastAct: formatLastAction(m.last_action ? m.last_action.relative : ""), lastActionColor: getLastActionColor(m.last_action ? m.last_action.relative : ""), rawState: rawState, until: (m.status && m.status.until) ? Number(m.status.until) : 0, label: parsed.label, tier: parsed.tier, city: parsed.city, sortKey: parsed.sortKey, reviveSetting: rawRevSetting });
       }
       if (data.wars) {
         if (data.wars.ranked && data.wars.ranked.factions) {
@@ -4792,6 +4803,7 @@
         const actSpan = document.createElement("span");
         actSpan.className = "last-act";
         actSpan.textContent = m.lastAct;
+        if (m.lastActionColor) actSpan.style.color = m.lastActionColor;
         const alarmBtn = document.createElement("button");
         const isAlarmOn = Boolean(activeAlarms[m.id]);
         alarmBtn.className = "alarm-btn" + (isAlarmOn ? " alarm-active" : "");
