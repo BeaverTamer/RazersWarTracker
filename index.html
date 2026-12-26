@@ -499,6 +499,7 @@
       <button type="button" class="collapse-btn" id="rwFilterToggleBtn" onclick="toggleRwFilterCollapse()" title="Toggle filter"><span id="rwFilterArrow">[+]</span></button>
       <span class="rw-filter-title">Ranked War Filter</span>
       <span class="rw-filter-count" id="rwFilterCount">Showing 0 of 0 players</span>
+      <button type="button" class="my-flags-btn" id="rwHideOthersFlagsBtn" onclick="toggleHideOtherFlags()" title="Hide players flagged by other people; keep unflagged players and anyone you flagged">Hide others' flags: Off</button>
     </div>
     <div class="rw-filter-body" id="rwFilterBody">
       <div class="rw-preset-row">
@@ -866,6 +867,7 @@
       ally: localStorage.getItem("razers_ally_my_flags_only") === "true",
       enemy: localStorage.getItem("razers_enemy_my_flags_only") === "true"
     };
+    let hideOtherFlagsEnabled = localStorage.getItem("razers_hide_other_flags") === "true";
     let sortState = {
       ally: { col: "status", dir: "asc" },
       enemy: { col: "status", dir: "asc" }
@@ -1090,6 +1092,18 @@
       if (!calls.length && legacy) calls.push(legacy);
       calls.sort((a, b) => Number(b.at || 0) - Number(a.at || 0));
       return calls;
+    }
+    function shouldHideOtherFlaggedPlayer(uid) {
+      if (!hideOtherFlagsEnabled) return false;
+      const id = String(uid), mine = String(currentUserName || "").trim().toLowerCase();
+      let hasMine = false, hasOther = false;
+      for (const [key, flag] of Object.entries(targetFlags)) {
+        if (!flag || (flag.type !== "med" && flag.type !== "on_it") || !flag.by) continue;
+        if (splitFlagKey(key).uid !== id) continue;
+        if (String(flag.by).trim().toLowerCase() === mine) hasMine = true;
+        else hasOther = true;
+      }
+      return hasOther && !hasMine;
     }
     function getActiveFlaggerFactionId() {
       if (currentUserFactionId) return Number(currentUserFactionId);
@@ -1481,6 +1495,7 @@
       statusBarEl.textContent = "Deleted war filter preset: " + name;
     }
     function matchesRwFilter(m, side, fState) {
+      if (shouldHideOtherFlaggedPlayer(m.id)) return false;
       if (fState.pinnedOnly && !isPlayerPinned(m.id)) return false;
       if (fState.side === "ally" && side !== "ally") return false;
       if (fState.side === "enemy" && side !== "enemy") return false;
@@ -3871,6 +3886,19 @@
       applyMyFlagsFilterState(side);
       renderTables();
     }
+    function applyHideOtherFlagsButtonState() {
+      const btn = document.getElementById("rwHideOthersFlagsBtn");
+      if (!btn) return;
+      btn.classList.toggle("filter-active", hideOtherFlagsEnabled);
+      btn.textContent = hideOtherFlagsEnabled ? "Hide others' flags: On" : "Hide others' flags: Off";
+      btn.setAttribute("aria-pressed", hideOtherFlagsEnabled ? "true" : "false");
+    }
+    function toggleHideOtherFlags() {
+      hideOtherFlagsEnabled = !hideOtherFlagsEnabled;
+      localStorage.setItem("razers_hide_other_flags", String(hideOtherFlagsEnabled));
+      applyHideOtherFlagsButtonState();
+      renderTables();
+    }
     function updateMasterButtonStates() {
       if (cachedData.ally && cachedData.ally.members && cachedData.ally.members.length > 0) {
         const allAllyActive = cachedData.ally.members.every(m => activeAlarms[m.id]);
@@ -5242,6 +5270,7 @@
       applyNegoCollapseState();
       applyTermsCollapseState();
       applyRwFilterCollapseState();
+      applyHideOtherFlagsButtonState();
       renderRwPresetSelect("");
       syncRwChipStyles();
       initFfsLimitedKeyInput();
