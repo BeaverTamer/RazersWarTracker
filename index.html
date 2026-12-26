@@ -4844,6 +4844,11 @@
           return hasMyFlag || hasAlarm;
         });
       }
+      // Keep unflagged players and players with at least one of the current
+      // user's flags; hide players flagged only by someone else.
+      if (hideOtherFlagsEnabled) {
+        list = list.filter(m => !shouldHideOtherFlaggedPlayer(m.id));
+      }
       list = list.filter(m => matchesRwFilter(m, side, fState));
       const activeSort = sortState[side] || { col: "status", dir: "asc" };
       const dirSign = activeSort.dir === "desc" ? -1 : 1;
