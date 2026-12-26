@@ -4076,27 +4076,41 @@
           }
 
           if (routeChanged) {
-            // A changed destination indicates a different observed leg. A mere
-            // refresh gap does not: without seeing a non-traveling state we
-            // cannot claim that the previous flight ended.
+            // A changed destination is a different leg. If the preceding
+            // observed state was Okay or Abroad, this new leg is witnessed.
+            const witnessed = Boolean(
+              (prevState === "Okay" || prevState === "Abroad") && continuousObservation
+            );
             const entry = {
               start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
               observedAt: now, observedBy: String(currentUserId || "unknown"),
-              route, exact: false, legId: id + "_" + now, remotePendingUntil: now + 30
+              route, exact: witnessed, witnessed, source: "status-observation",
+              legId: id + "_" + now, remotePendingUntil: now + 30
             };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
             changed = true;
             expiredThisLeg = false;
-          } else if (newlyObservedTravel && prevState === "Okay" && (!existing || existing.source === "worker-limited")) {
-            // Only a recent observed non-traveling -> Traveling transition is
-            // witnessed. If the prior state is missing/stale, it is approximate.
-            const witnessed = Boolean(prevState === "Okay" && continuousObservation);
+          } else if (
+            newlyObservedTravel &&
+            (prevState === "Okay" || prevState === "Abroad") &&
+            (!existing || existing.source === "worker-limited" ||
+              (existing.route === route && existing.witnessed !== true &&
+                Math.abs(now - Number(existing.start || 0)) <= FLIGHT_WITNESS_BUFFER_SEC))
+          ) {
+            // Both Okay -> Traveling and Abroad -> Traveling are witnessed
+            // when the prior state was observed recently. Preserve the earlier
+            // shared timestamp when promoting an estimate from the other source.
+            const witnessed = Boolean(continuousObservation);
+            const existingStart = Number(existing?.start || 0);
+            const start = existingStart > 0 && existing.route === route
+              ? Math.min(existingStart, now) : now;
             const entry = {
-              start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
-              source: "status-observation", witnessed: false,
+              start, at: start, firstSeenAt: start, firstSeenBy: String(currentUserId || "unknown"),
               observedAt: now, observedBy: String(currentUserId || "unknown"),
-              route, exact: witnessed, witnessed, source: "status-observation", legId: id + "_" + now, remotePendingUntil: now + 30
+              route, exact: witnessed || existing?.exact === true,
+              witnessed: witnessed || existing?.witnessed === true,
+              source: "status-observation", legId: id + "_" + start, remotePendingUntil: now + 30
             };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
