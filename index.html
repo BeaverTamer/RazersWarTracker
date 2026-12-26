@@ -523,7 +523,7 @@
 <div class="rw-filter-group">
         <span class="rw-filter-label">Flag visibility</span>
         <div class="rw-chip-row">
-          <button type="button" class="my-flags-btn" id="rwHideOthersFlagsBtn" onclick="toggleHideOtherFlags()" title="Hide players flagged by other people; keep unflagged players and anyone you flagged">Hide others' flags: Off</button>
+          <button type="button" class="rw-chip" id="rwHideOthersFlagsBtn" onclick="toggleHideOtherFlags()" title="Hide players flagged by other people; keep unflagged players and anyone you flagged">Hide others' flags: Off</button>
         </div>
       </div>
       <div class="rw-filter-group">
@@ -3894,7 +3894,7 @@
     function applyHideOtherFlagsButtonState() {
       const btn = document.getElementById("rwHideOthersFlagsBtn");
       if (!btn) return;
-      btn.classList.toggle("filter-active", hideOtherFlagsEnabled);
+      btn.classList.toggle("checked", hideOtherFlagsEnabled);
       btn.textContent = hideOtherFlagsEnabled ? "Hide others' flags: On" : "Hide others' flags: Off";
       btn.setAttribute("aria-pressed", hideOtherFlagsEnabled ? "true" : "false");
     }
