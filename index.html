@@ -4088,7 +4088,7 @@
             pushFlightToRemote(id, entry);
             changed = true;
             expiredThisLeg = false;
-          } else if (newlyObservedTravel && prevState) {
+          } else if (newlyObservedTravel && prevState === "Okay" && (!existing || existing.source === "worker-limited")) {
             // Only a recent observed non-traveling -> Traveling transition is
             // witnessed. If the prior state is missing/stale, it is approximate.
             const witnessed = Boolean(prevState === "Okay" && continuousObservation);
