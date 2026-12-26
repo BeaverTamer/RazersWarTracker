@@ -2823,6 +2823,8 @@
         const remote = await res.json();
         if (termsFactionNumeric() !== fid) return;
         const remoteUpdatedAtMs = Number(remote?.updatedAtMs || 0) || (Number(remote?.at || 0) * 1000);
+        const currentLocalUpdatedAtMs = Number(warTerms.updatedAtMs || 0) || (Number(warTerms.at || 0) * 1000);
+        if (remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
         if (termsEditAtMs && remoteUpdatedAtMs <= termsEditAtMs) return;
         if (termsSaveTimer) clearTimeout(termsSaveTimer);
         termsSaveTimer = null;
