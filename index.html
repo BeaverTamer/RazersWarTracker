@@ -4052,7 +4052,7 @@
 
       for (const m of factionData.members) {
         const id = String(m.id);
-        const state = String(m.rawState || "");
+        const state = String(m.flightState || m.rawState || "");
         const route = String(m.label || "");
         const prevKey = id + (isAlly ? "_ally" : "_enemy");
         const previous = lastKnownStates[prevKey] || null;
@@ -4076,27 +4076,48 @@
           }
 
           if (routeChanged) {
-            // A changed destination indicates a different observed leg. A mere
-            // refresh gap does not: without seeing a non-traveling state we
-            // cannot claim that the previous flight ended.
+            // A changed destination is a new leg. A recent Okay or Abroad
+            // observation immediately before Traveling witnesses this leg.
+            const witnessed = Boolean(
+              (prevState === "Okay" || prevState === "Abroad") && continuousObservation
+            );
             const entry = {
               start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
+              source: "status-observation", witnessed,
               observedAt: now, observedBy: String(currentUserId || "unknown"),
-              route, exact: false, legId: id + "_" + now, remotePendingUntil: now + 30
+              route, exact: witnessed, legId: id + "_" + now, remotePendingUntil: now + 30
             };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
             changed = true;
             expiredThisLeg = false;
-          } else if (newlyObservedTravel && prevState === "Okay" && (!existing || existing.source === "worker-limited")) {
-            // Only a recent observed non-traveling -> Traveling transition is
-            // witnessed. If the prior state is missing/stale, it is approximate.
-            const witnessed = Boolean(prevState === "Okay" && continuousObservation);
+          } else if (
+            newlyObservedTravel &&
+            (prevState === "Okay" || prevState === "Abroad") &&
+            (
+              !existing ||
+              existing.source === "worker-limited" ||
+              (continuousObservation && existing.source === "status-observation" &&
+                existing.witnessed !== true && String(existing.route || "") === route)
+            )
+          ) {
+            // Both Okay -> Traveling and Abroad -> Traveling are witnessed
+            // when the prior public status was observed recently. Promote an
+            // existing same-route estimate without resetting its start time.
+            const witnessed = Boolean(continuousObservation);
+            const sameRouteEstimate = existing && existing.source === "status-observation" &&
+              String(existing.route || "") === route && Number(existing.start || 0) > 0;
+            const start = sameRouteEstimate ? Number(existing.start) : now;
             const entry = {
-              start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
-              source: "status-observation", witnessed: false,
+              ...(sameRouteEstimate ? existing : {}),
+              start, at: start,
+              firstSeenAt: Number(existing?.firstSeenAt || start),
+              firstSeenBy: String(existing?.firstSeenBy || currentUserId || "unknown"),
+              source: "status-observation", witnessed,
               observedAt: now, observedBy: String(currentUserId || "unknown"),
-              route, exact: witnessed, witnessed, source: "status-observation", legId: id + "_" + now, remotePendingUntil: now + 30
+              route, exact: witnessed,
+              legId: existing?.legId || id + "_" + start,
+              remotePendingUntil: now + 30
             };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
@@ -4536,7 +4557,7 @@
         if (String(rawState).toLowerCase() === "fallen") continue;
         const parsed = parseMemberStatus(m);
         const rawRevSetting = String(m.revive_setting || m.revives || (typeof m.revivable === "string" ? m.revivable : "") || "").trim().toLowerCase();
-        normalized.members.push({ id: String(m.id), name: m.name, level: m.level, onlineState: (m.last_action && m.last_action.status) ? m.last_action.status : "Offline", lastAct: formatLastAction(m.last_action ? m.last_action.relative : ""), lastActionColor: getLastActionColor(m.last_action ? m.last_action.relative : ""), rawState: rawState, until: (m.status && m.status.until) ? Number(m.status.until) : 0, label: parsed.label, tier: parsed.tier, city: parsed.city, sortKey: parsed.sortKey, reviveSetting: rawRevSetting });
+        normalized.members.push({ id: String(m.id), name: m.name, level: m.level, onlineState: (m.last_action && m.last_action.status) ? m.last_action.status : "Offline", lastAct: formatLastAction(m.last_action ? m.last_action.relative : ""), lastActionColor: getLastActionColor(m.last_action ? m.last_action.relative : ""), rawState: rawState, flightState: rawState === "Okay" && parsed.city && parsed.city !== "TC" ? "Abroad" : rawState, until: (m.status && m.status.until) ? Number(m.status.until) : 0, label: parsed.label, tier: parsed.tier, city: parsed.city, sortKey: parsed.sortKey, reviveSetting: rawRevSetting });
       }
       if (data.wars) {
         if (data.wars.ranked && data.wars.ranked.factions) {
