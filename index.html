@@ -4135,7 +4135,9 @@
       if (cachedFlights && typeof cachedFlights === "object" && !Array.isArray(cachedFlights)) {
         const now = nowTctEpochSec();
         for (const [uid, info] of Object.entries(cachedFlights)) {
+          const lastConfirmedAt = Number(info && info.lastConfirmedAt || 0);
           if (info && typeof info === "object" && Number(info.start || 0) > 0 &&
+              lastConfirmedAt > 0 && now - lastConfirmedAt <= 180 &&
               !isFlightExpired(info, now)) flightStarts[String(uid)] = info;
         }
       }
@@ -4150,6 +4152,7 @@
       if (!factionData || !Array.isArray(factionData.members)) return;
       const now = nowTctEpochSec();
       let changed = false;
+      let cacheChanged = false;
       const freshnessWindow = Math.max(60, Math.ceil((Number(currentRefreshInterval) || 15000) / 1000) * 2 + 10);
 
       for (const uid of Object.keys(flightStarts)) {
@@ -4172,6 +4175,14 @@
         const continuousObservation = Boolean(previousAt && now - previousAt <= freshnessWindow);
         let expiredThisLeg = Boolean(previous && previous.flightExpired);
         let existing = flightStarts[id];
+
+        if (state === "Traveling" && existing) {
+          // Refresh the recovery timestamp only after a successful Torn status
+          // response confirms this player is still in flight.
+          existing = { ...existing, lastConfirmedAt: now };
+          flightStarts[id] = existing;
+          cacheChanged = true;
+        }
 
         if (state === "Traveling") {
           const existingExpired = Boolean(existing && isFlightExpired(existing, now));
@@ -4196,7 +4207,8 @@
               start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
               source: "status-observation", witnessed,
               observedAt: now, observedBy: String(currentUserId || "unknown"),
-              route, exact: witnessed, legId: id + "_" + now, remotePendingUntil: now + 30
+              route, exact: witnessed, legId: id + "_" + now,
+              lastConfirmedAt: now, remotePendingUntil: now + 30
             };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
@@ -4228,7 +4240,7 @@
               observedAt: now, observedBy: String(currentUserId || "unknown"),
               route, exact: witnessed,
               legId: existing?.legId || id + "_" + start,
-              remotePendingUntil: now + 30
+              lastConfirmedAt: now, remotePendingUntil: now + 30
             };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
@@ -4240,7 +4252,8 @@
               start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
               source: "status-observation", witnessed: false,
               observedAt: now, observedBy: String(currentUserId || "unknown"),
-              route, exact: false, legId: id + "_" + now, remotePendingUntil: now + 30
+              route, exact: false, legId: id + "_" + now,
+              lastConfirmedAt: now, remotePendingUntil: now + 30
             };
             flightStarts[id] = entry;
             pushFlightToRemote(id, entry);
@@ -4265,7 +4278,7 @@
           lastKnownStates[prevKey] = { state, at: now, flightExpired: false };
         }
       }
-      if (changed) saveFlightStarts();
+      if (changed || cacheChanged) saveFlightStarts();
     }
     function formatElapsedFlight(sec) {
       if (sec < 0) sec = 0;
