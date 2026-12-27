@@ -3264,7 +3264,8 @@
           observedAt: Number(payload.observedAt || payload.at || payload.start),
           observedBy: String(payload.observedBy || currentUserId || "unknown"),
           source: "status-observation",
-          witnessed: Boolean(payload.witnessed === true || payload.exact === true)
+          witnessed: Boolean(payload.witnessed === true),
+          workerVerified: Boolean(payload.workerVerified === true)
         };
         if (Object.prototype.hasOwnProperty.call(payload, "landAt")) {
           candidate.landAt = payload.landAt ? Number(payload.landAt) : null;
@@ -3373,21 +3374,29 @@
       const aAt = Number(a.start || a.firstSeenAt || a.at || 0);
       const bAt = Number(b.start || b.firstSeenAt || b.at || 0);
       const sameRoute = String(a.route || "") === String(b.route || "");
+      const workerSameLeg = sameRoute && aAt > 0 && bAt > 0 &&
+        Math.abs(aAt - bAt) < FLIGHT_MAX_AGE_SEC &&
+        (a.workerVerified === true || b.workerVerified === true ||
+          a.source === "worker-limited" || b.source === "worker-limited");
       const witnessedSameLeg = sameRoute && a.source === "status-observation" && b.source === "status-observation" &&
         aAt > 0 && bAt > 0 && Math.abs(aAt - bAt) < FLIGHT_MAX_AGE_SEC &&
-        (a.witnessed === true || a.exact === true || b.witnessed === true || b.exact === true);
+        (a.witnessed === true || b.witnessed === true);
       if (sameRoute && aAt > 0 && bAt > 0 &&
-          (Math.abs(aAt - bAt) <= FLIGHT_WITNESS_BUFFER_SEC || witnessedSameLeg)) {
+          (Math.abs(aAt - bAt) <= FLIGHT_WITNESS_BUFFER_SEC || witnessedSameLeg || workerSameLeg)) {
         const first = aAt <= bAt ? a : b;
         const other = first === a ? b : a;
-        const witnessed = Boolean(a.witnessed === true || (a.exact === true && a.source !== "worker-limited") || b.witnessed === true || (b.exact === true && b.source !== "worker-limited"));
+        const witnessed = Boolean(a.witnessed === true || b.witnessed === true);
+        const landAt = Math.max(Number(a.landAt || 0), Number(b.landAt || 0));
         return {
           ...other,
           ...first,
           start: Math.min(aAt, bAt),
           at: Math.min(aAt, bAt),
           witnessed,
-          exact: witnessed,
+          exact: Boolean(a.exact === true || b.exact === true),
+          workerVerified: Boolean(a.workerVerified === true || b.workerVerified === true ||
+            a.source === "worker-limited" || b.source === "worker-limited"),
+          ...(landAt > 0 ? { landAt } : {}),
           source: "status-observation",
           witnessedBy: a.witnessedBy || b.witnessedBy || ""
         };
@@ -3432,8 +3441,10 @@
               start: start,
               at: Number(info.at || start),
               route: String(info.route || ""),
-              exact: Boolean(info.witnessed === true || (info.exact === true && info.source !== "worker-limited")),
-              witnessed: Boolean(info.witnessed === true || (info.exact === true && info.source !== "worker-limited")),
+              exact: Boolean(info.exact === true),
+              witnessed: Boolean(info.witnessed === true ||
+                (info.exact === true && info.source !== "worker-limited" && info.workerVerified !== true)),
+              workerVerified: Boolean(info.workerVerified === true || info.source === "worker-limited"),
               source: String(info.source || ""),
               observedAt: Number(info.observedAt || info.at || start),
               observedBy: String(info.observedBy || info.witnessedBy || ""),
