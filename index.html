@@ -3287,7 +3287,10 @@
               current.source === "status-observation" && candidate.source === "status-observation" &&
               currentAt > 0 && candidateAt > 0 && Math.abs(candidateAt - currentAt) < FLIGHT_MAX_AGE_SEC &&
               (current.witnessed === true || candidate.witnessed === true);
-            if (withinBuffer || witnessedSameLeg) {
+            const workerSameLeg = sameRoute && currentAt > 0 && candidateAt >= currentAt &&
+              candidateAt - currentAt < FLIGHT_MAX_AGE_SEC &&
+              (current.workerVerified === true || current.source === "worker-limited");
+            if (withinBuffer || witnessedSameLeg || workerSameLeg) {
               const candidateIsFirst = candidateAt < currentAt;
               next = {
                 ...current,
@@ -3301,8 +3304,11 @@
                 } : {}),
                 // Keep the original record/observer, but accept a witness
                 // discovered inside the reconciliation window.
-                exact: Boolean(current.witnessed === true || current.exact || candidate.witnessed),
-                witnessed: Boolean(current.witnessed === true || current.exact || candidate.witnessed),
+                exact: Boolean(current.exact === true || candidate.exact === true ||
+                  current.witnessed === true || candidate.witnessed === true),
+                witnessed: Boolean(current.witnessed === true || candidate.witnessed === true),
+                workerVerified: Boolean(current.workerVerified === true || candidate.workerVerified === true ||
+                  current.source === "worker-limited"),
                 source: "status-observation",
                 witnessedBy: current.witnessedBy || (candidate.witnessed ? candidate.observedBy : ""),
                 route: current.route || candidate.route,
@@ -4088,7 +4094,7 @@
     function setupFlagsInterval() {
       if (flagsIntervalId) clearInterval(flagsIntervalId);
       flagsIntervalId = setInterval(async () => {
-        if (!keyInput.value.trim()) return;
+        if (document.hidden || !keyInput.value.trim()) return;
         await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
         const currentFlagsJson = JSON.stringify(targetFlags);
         const currentRevivesJson = JSON.stringify(reviveCache);
