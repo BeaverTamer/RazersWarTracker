@@ -3264,7 +3264,8 @@
           observedAt: Number(payload.observedAt || payload.at || payload.start),
           observedBy: String(payload.observedBy || currentUserId || "unknown"),
           source: "status-observation",
-          witnessed: Boolean(payload.witnessed === true || payload.exact === true)
+          witnessed: Boolean(payload.witnessed === true),
+          workerVerified: Boolean(payload.workerVerified === true)
         };
         if (Object.prototype.hasOwnProperty.call(payload, "landAt")) {
           candidate.landAt = payload.landAt ? Number(payload.landAt) : null;
@@ -3286,7 +3287,10 @@
               current.source === "status-observation" && candidate.source === "status-observation" &&
               currentAt > 0 && candidateAt > 0 && Math.abs(candidateAt - currentAt) < FLIGHT_MAX_AGE_SEC &&
               (current.witnessed === true || candidate.witnessed === true);
-            if (withinBuffer || witnessedSameLeg) {
+            const workerSameLeg = sameRoute && currentAt > 0 && candidateAt >= currentAt &&
+              candidateAt - currentAt < FLIGHT_MAX_AGE_SEC &&
+              (current.workerVerified === true || current.source === "worker-limited");
+            if (withinBuffer || witnessedSameLeg || workerSameLeg) {
               const candidateIsFirst = candidateAt < currentAt;
               next = {
                 ...current,
@@ -3300,8 +3304,11 @@
                 } : {}),
                 // Keep the original record/observer, but accept a witness
                 // discovered inside the reconciliation window.
-                exact: Boolean(current.witnessed === true || current.exact || candidate.witnessed),
-                witnessed: Boolean(current.witnessed === true || current.exact || candidate.witnessed),
+                exact: Boolean(current.exact === true || candidate.exact === true ||
+                  current.witnessed === true || candidate.witnessed === true),
+                witnessed: Boolean(current.witnessed === true || candidate.witnessed === true),
+                workerVerified: Boolean(current.workerVerified === true || candidate.workerVerified === true ||
+                  current.source === "worker-limited"),
                 source: "status-observation",
                 witnessedBy: current.witnessedBy || (candidate.witnessed ? candidate.observedBy : ""),
                 route: current.route || candidate.route,
@@ -3373,21 +3380,29 @@
       const aAt = Number(a.start || a.firstSeenAt || a.at || 0);
       const bAt = Number(b.start || b.firstSeenAt || b.at || 0);
       const sameRoute = String(a.route || "") === String(b.route || "");
+      const workerSameLeg = sameRoute && aAt > 0 && bAt > 0 &&
+        Math.abs(aAt - bAt) < FLIGHT_MAX_AGE_SEC &&
+        (a.workerVerified === true || b.workerVerified === true ||
+          a.source === "worker-limited" || b.source === "worker-limited");
       const witnessedSameLeg = sameRoute && a.source === "status-observation" && b.source === "status-observation" &&
         aAt > 0 && bAt > 0 && Math.abs(aAt - bAt) < FLIGHT_MAX_AGE_SEC &&
-        (a.witnessed === true || a.exact === true || b.witnessed === true || b.exact === true);
+        (a.witnessed === true || b.witnessed === true);
       if (sameRoute && aAt > 0 && bAt > 0 &&
-          (Math.abs(aAt - bAt) <= FLIGHT_WITNESS_BUFFER_SEC || witnessedSameLeg)) {
+          (Math.abs(aAt - bAt) <= FLIGHT_WITNESS_BUFFER_SEC || witnessedSameLeg || workerSameLeg)) {
         const first = aAt <= bAt ? a : b;
         const other = first === a ? b : a;
-        const witnessed = Boolean(a.witnessed === true || (a.exact === true && a.source !== "worker-limited") || b.witnessed === true || (b.exact === true && b.source !== "worker-limited"));
+        const witnessed = Boolean(a.witnessed === true || b.witnessed === true);
+        const landAt = Math.max(Number(a.landAt || 0), Number(b.landAt || 0));
         return {
           ...other,
           ...first,
           start: Math.min(aAt, bAt),
           at: Math.min(aAt, bAt),
           witnessed,
-          exact: witnessed,
+          exact: Boolean(a.exact === true || b.exact === true),
+          workerVerified: Boolean(a.workerVerified === true || b.workerVerified === true ||
+            a.source === "worker-limited" || b.source === "worker-limited"),
+          ...(landAt > 0 ? { landAt } : {}),
           source: "status-observation",
           witnessedBy: a.witnessedBy || b.witnessedBy || ""
         };
@@ -3432,8 +3447,10 @@
               start: start,
               at: Number(info.at || start),
               route: String(info.route || ""),
-              exact: Boolean(info.witnessed === true || (info.exact === true && info.source !== "worker-limited")),
-              witnessed: Boolean(info.witnessed === true || (info.exact === true && info.source !== "worker-limited")),
+              exact: Boolean(info.exact === true),
+              witnessed: Boolean(info.witnessed === true ||
+                (info.exact === true && info.source !== "worker-limited" && info.workerVerified !== true)),
+              workerVerified: Boolean(info.workerVerified === true || info.source === "worker-limited"),
               source: String(info.source || ""),
               observedAt: Number(info.observedAt || info.at || start),
               observedBy: String(info.observedBy || info.witnessedBy || ""),
@@ -3457,14 +3474,15 @@
             else delete next[String(uid)];
           }
         }
-        // Firebase is authoritative for every shared flight type. A record
-        // removed by another observer (landing) must not be resurrected from
-        // this browser's local cache. Give a new write 30 seconds to arrive.
+        // A missing row is not proof of landing: it can also mean a refresh
+        // raced a write or another observer briefly published an incomplete
+        // snapshot. Keep a valid local recovery record until the next successful
+        // Torn faction-status poll confirms Traveling or a landed state.
         for (const [uid, local] of Object.entries(next)) {
           if (!local || Object.prototype.hasOwnProperty.call(remoteObject, uid)) continue;
-          if (Number(local.remotePendingUntil || 0) > nowSec) continue;
-          delete next[uid];
-          markFlightExpiredForUid(uid);
+          if (!isFlightExpired(local, nowSec)) {
+            next[uid] = { ...local, remotePendingUntil: nowSec + 30, remoteRecoveryNeeded: true };
+          }
         }
         flightStarts = next;
         saveFlightStarts();
@@ -4050,13 +4068,19 @@
     let currentRefreshInterval = Number(localStorage.getItem("razers_refresh_ms")) || 15000;
     const intervalSelect = document.getElementById("refreshIntervalSelect");
     intervalSelect.value = String(currentRefreshInterval);
+    let fetchAllDataInFlight = false;
     function setupApiInterval() {
       if (apiIntervalId) clearInterval(apiIntervalId);
       apiIntervalId = setInterval(() => {
-        if (document.hidden || !keyInput.value.trim()) return;
+        if (!keyInput.value.trim() || fetchAllDataInFlight) return;
         fetchAllData();
       }, currentRefreshInterval);
     }
+    document.addEventListener("visibilitychange", () => {
+      // Background tabs may be throttled by the browser. Catch up immediately
+      // when visible again, without allowing overlapping Torn API refreshes.
+      if (!document.hidden && keyInput.value.trim() && !fetchAllDataInFlight) fetchAllData();
+    });
     function updateRefreshInterval() {
       currentRefreshInterval = Number(intervalSelect.value);
       localStorage.setItem("razers_refresh_ms", currentRefreshInterval);
@@ -4102,16 +4126,22 @@
       localStorage.setItem("razers_" + type + "_collapsed", collapsedState[type]);
       applyCollapseStates();
     }
+    // Keep a recovery copy so a refresh or transient Firebase omission cannot
+    // erase a live timer. A successful Torn status poll still confirms whether
+    // each cached player is currently Traveling before the record is retained.
     let flightStarts = {};
-    // This state is deliberately kept in memory for the life of this page.
-    // Do not persist it across reloads: after a reload we cannot prove that a
-    // player remained in the same state while the page was closed.
+    try {
+      const cachedFlights = JSON.parse(localStorage.getItem("razers_flight_starts") || "{}");
+      if (cachedFlights && typeof cachedFlights === "object" && !Array.isArray(cachedFlights)) {
+        const now = nowTctEpochSec();
+        for (const [uid, info] of Object.entries(cachedFlights)) {
+          if (info && typeof info === "object" && Number(info.start || 0) > 0 &&
+              !isFlightExpired(info, now)) flightStarts[String(uid)] = info;
+        }
+      }
+    } catch (e) {}
     let lastKnownStates = {};
     let landedTimestamps = {};
-    // Never resurrect a browser-cached timer after a reload. The page cannot
-    // know whether a landing and a same-route departure happened while closed.
-    // Shared witnessed / LIMITED-key records are restored from Firebase below.
-    try { localStorage.removeItem("razers_flight_starts"); } catch (e) {}
     function saveFlightStarts() {
       try { localStorage.setItem("razers_flight_starts", JSON.stringify(flightStarts)); } catch (e) {}
     }
@@ -4657,7 +4687,8 @@
     }
     async function fetchAllData() {
       const key = keyInput.value.trim();
-      if (!key) return;
+      if (!key || fetchAllDataInFlight) return;
+      fetchAllDataInFlight = true;
       statusBarEl.textContent = "Syncing live data...";
       try {
         await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
@@ -4726,6 +4757,8 @@
         }
       } catch (err) {
         statusBarEl.textContent = "Torn API Error: " + err.message;
+      } finally {
+        fetchAllDataInFlight = false;
       }
     }
     function formatMMSS(sec) {
