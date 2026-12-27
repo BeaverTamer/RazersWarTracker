@@ -3281,8 +3281,12 @@
             const currentAt = Number(current.firstSeenAt || current.at || current.start || 0);
             const candidateAt = Number(candidate.firstSeenAt || candidate.at || candidate.start || 0);
             const sameRoute = String(current.route || "") === String(candidate.route || "");
-            const withinBuffer = sameRoute && currentAt > 0 && Math.abs(candidateAt - currentAt) <= FLIGHT_WITNESS_BUFFER_SEC;
-            if (withinBuffer) {
+            const withinBuffer = sameRoute && currentAt > 0 && candidateAt > 0 && Math.abs(candidateAt - currentAt) <= FLIGHT_WITNESS_BUFFER_SEC;
+            const witnessedSameLeg = sameRoute &&
+              current.source === "status-observation" && candidate.source === "status-observation" &&
+              currentAt > 0 && candidateAt > 0 && Math.abs(candidateAt - currentAt) < FLIGHT_MAX_AGE_SEC &&
+              (current.witnessed === true || candidate.witnessed === true);
+            if (withinBuffer || witnessedSameLeg) {
               const candidateIsFirst = candidateAt < currentAt;
               next = {
                 ...current,
@@ -3369,7 +3373,11 @@
       const aAt = Number(a.start || a.firstSeenAt || a.at || 0);
       const bAt = Number(b.start || b.firstSeenAt || b.at || 0);
       const sameRoute = String(a.route || "") === String(b.route || "");
-      if (sameRoute && aAt > 0 && bAt > 0 && Math.abs(aAt - bAt) <= FLIGHT_WITNESS_BUFFER_SEC) {
+      const witnessedSameLeg = sameRoute && a.source === "status-observation" && b.source === "status-observation" &&
+        aAt > 0 && bAt > 0 && Math.abs(aAt - bAt) < FLIGHT_MAX_AGE_SEC &&
+        (a.witnessed === true || a.exact === true || b.witnessed === true || b.exact === true);
+      if (sameRoute && aAt > 0 && bAt > 0 &&
+          (Math.abs(aAt - bAt) <= FLIGHT_WITNESS_BUFFER_SEC || witnessedSameLeg)) {
         const first = aAt <= bAt ? a : b;
         const other = first === a ? b : a;
         const witnessed = Boolean(a.witnessed === true || (a.exact === true && a.source !== "worker-limited") || b.witnessed === true || (b.exact === true && b.source !== "worker-limited"));
@@ -5139,7 +5147,7 @@
           node.el.textContent = "-";
           node.el.className = "timer";
         } else {
-          const prefix = node.exact ? "" : "~";
+          const prefix = node.exact ? "+" : "~+";
           node.el.textContent = prefix + formatElapsedFlight(Math.max(0, now - node.start));
         }
       }
