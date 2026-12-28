@@ -3224,8 +3224,22 @@
     // observer is retained, while any genuine witnessed transition can promote
     // the record from approximate to witnessed without resetting its start.
     const FLIGHT_WITNESS_BUFFER_SEC = 120;
+    function isReverseFlightRoute(previousRoute, nextRoute) {
+      const parts = value => String(value || "").split(">").map(part => part.trim().toUpperCase()).filter(Boolean);
+      const a = parts(previousRoute), b = parts(nextRoute);
+      return a.length >= 2 && b.length >= 2 &&
+        a[0] === b[b.length - 1] && a[a.length - 1] === b[0];
+    }
+    function sameFlightLegRecord(current, expected) {
+      if (!current || !expected) return false;
+      const currentLeg = String(current.legId || "");
+      const expectedLeg = String(expected.legId || "");
+      if (currentLeg && expectedLeg) return currentLeg === expectedLeg;
+      return Number(current.start || 0) === Number(expected.start || 0) &&
+        String(current.route || "") === String(expected.route || "");
+    }
     const flightWriteQueues = Object.create(null);
-    async function pushFlightToRemote(uid, payload) {
+    async function pushFlightToRemote(uid, payload, expectedRecord) {
       const base = getDbBaseUrl();
       if (!base) return;
       const id = String(uid);
@@ -3241,6 +3255,7 @@
             const etag = read.headers.get("ETag");
             if (!etag) throw new Error("Firebase did not return an ETag for flight deletion.");
             const current = await read.json();
+            if (expectedRecord && !sameFlightLegRecord(current, expectedRecord)) return;
             if (!current || (current.source && current.source !== "status-observation" && current.source !== "companion-status")) return;
             const del = await fetch(url, {
               method: "PUT",
@@ -4221,8 +4236,9 @@
           const newlyObservedTravel = prevState !== "Traveling";
 
           if (existingExpired) {
+            const expiredRecord = existing;
             delete flightStarts[id];
-            pushFlightToRemote(id, null);
+            pushFlightToRemote(id, null, expiredRecord);
             existing = null;
             changed = true;
             expiredThisLeg = true;
@@ -4231,9 +4247,13 @@
           if (routeChanged) {
             // A changed destination is a new leg. A recent Okay or Abroad
             // observation immediately before Traveling witnesses this leg.
-            const witnessed = Boolean(
-              (prevState === "Okay" || prevState === "Abroad") && continuousObservation
-            );
+            // A quick overseas turnaround can skip the brief Abroad/Okay
+            // state entirely. A fresh Traveling observation with the exact
+            // reverse route is itself evidence of a new, witnessed leg.
+            const witnessed = Boolean(continuousObservation && (
+              prevState === "Okay" || prevState === "Abroad" ||
+              (prevState === "Traveling" && isReverseFlightRoute(existing.route, route))
+            ));
             const entry = {
               start: now, at: now, firstSeenAt: now, firstSeenBy: String(currentUserId || "unknown"),
               source: "status-observation", witnessed,
@@ -4302,8 +4322,11 @@
             setTimeout(() => { delete landedTimestamps[id]; renderTables(); }, 5000);
           }
           if (flightStarts[id]) {
+            const landedRecord = flightStarts[id];
             delete flightStarts[id];
-            pushFlightToRemote(id, null);
+            // A delayed landing response may clear only the leg it actually
+            // observed; it must never erase a fast return departure.
+            pushFlightToRemote(id, null, landedRecord);
             changed = true;
           }
           lastKnownStates[prevKey] = { state, at: now, flightExpired: false };
