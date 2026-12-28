@@ -4096,7 +4096,19 @@
           (prev && prev.active) || prevOppId || warTerms.termed || Number(warTerms.scoreGoal) > 0 || warTerms.terms
         );
         if (shouldClean) {
-          const endMeta = await saveHitAuditMetaSnapshot(factionId, warInfo, prev);
+          let endMeta = null;
+          if (!warInfo && prev && prev.active) {
+            const recoveredKey = await recoverLatestHitAuditMeta(factionId);
+            if (recoveredKey) {
+              try {
+                const token = hitAuditWarToken(recoveredKey);
+                const base = getDbBaseUrl();
+                const recoveredRes = await fetch(base + "/hitAudit/" + Number(factionId) + "/" + token + "/meta.json");
+                if (recoveredRes.ok) endMeta = await recoveredRes.json();
+              } catch (_) {}
+            }
+          }
+          if (!endMeta) endMeta = await saveHitAuditMetaSnapshot(factionId, warInfo, prev);
           const allWarMemberIds = Array.from(new Set([...allyMemberIds, ...enemyMemberIds]));
           await autoClearPostWarState(allWarMemberIds, factionId, prevOppId, effectiveWarKey);
           await resetWarTermsForWarEnd(factionId);
