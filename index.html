@@ -3663,6 +3663,11 @@
           body: JSON.stringify(meta)
         });
         if (!res.ok) throw new Error("Firebase HTTP " + res.status);
+        const pointerRes = await fetch(base + "/hitAudit/" + fid + "/latest.json", {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ warKey, token: hitAuditWarToken(warKey), updatedAt: nowTctEpochSec() })
+        });
+        if (!pointerRes.ok) throw new Error("Latest audit pointer HTTP " + pointerRes.status);
         localStorage.setItem(cacheKey, signature);
       } catch (e) {
         console.warn("[RWT] Hit Audit metadata save failed:", e && e.message || e);
@@ -3673,7 +3678,7 @@
       const fid = getActiveRosterFactionId();
       const history = warStateHistory[String(fid)] || {};
       const last = history.lastEnded || history;
-      const warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || last.warKey || history.warKey || "");
+      let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || last.warKey || history.warKey || "");
       const heading = document.getElementById("hitAuditHeading");
       const metaStatus = document.getElementById("hitAuditMetaStatus");
       const status = document.getElementById("hitAuditStatus");
@@ -3689,6 +3694,18 @@
       if (metaStatus) metaStatus.textContent = "Loading saved war terms and audit…";
       const base = getDbBaseUrl();
       if (!base) return;
+      if (!warKey) {
+        try {
+          const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
+          const latest = latestRes.ok ? await latestRes.json() : null;
+          if (latest && latest.warKey) warKey = String(latest.warKey);
+        } catch (_) {}
+      }
+      if (!warKey) {
+        if (metaStatus) metaStatus.textContent = "No shared ranked-war audit record has been saved for this faction yet.";
+        if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No war audit record found.</td></tr>';
+        return;
+      }
       const token = hitAuditWarToken(warKey);
       try {
         const [metaRes, resultRes] = await Promise.all([
@@ -3825,8 +3842,16 @@
       const base = getDbBaseUrl();
       const history = warStateHistory[String(fid)] || {};
       const last = history.lastEnded || history;
-      const warKey = String((activeWarInfo && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || last.warKey || "");
-      if (!base || !warKey) { alert("No saved ranked-war record is available."); return; }
+      let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || last.warKey || "");
+      if (!base) { alert("Shared audit storage is not available."); return; }
+      if (!warKey) {
+        try {
+          const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
+          const latest = latestRes.ok ? await latestRes.json() : null;
+          if (latest && latest.warKey) warKey = String(latest.warKey);
+        } catch (_) {}
+      }
+      if (!warKey) { alert("No saved ranked-war record is available."); return; }
       const token = hitAuditWarToken(warKey);
       const status = document.getElementById("hitAuditStatus");
       if (status) status.textContent = "Loading saved war terms…";
