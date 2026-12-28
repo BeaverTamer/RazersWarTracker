@@ -3019,6 +3019,13 @@
           lastTermsJson = JSON.stringify(warTerms);
           termsEditAtMs = 0;
           await logTermsChange(prev, payload, fid);
+          const auditHistory = warStateHistory[String(fid)];
+          if (auditHistory && auditHistory.active && activeWarInfo && activeWarInfo.type === "Ranked War") {
+            auditHistory.scoreGoal = payload.scoreGoal;
+            auditHistory.terms = payload.terms;
+            saveWarStateHistory();
+            await saveHitAuditMetaSnapshot(fid, activeWarInfo, auditHistory);
+          }
           statusBarEl.textContent = "Terms synced (" + new Date().toLocaleTimeString() + ")";
           return;
         } catch (err) {
@@ -3666,7 +3673,7 @@
       const fid = getActiveRosterFactionId();
       const history = warStateHistory[String(fid)] || {};
       const last = history.lastEnded || history;
-      const warKey = String((activeWarInfo && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || last.warKey || history.warKey || "");
+      const warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || last.warKey || history.warKey || "");
       const heading = document.getElementById("hitAuditHeading");
       const metaStatus = document.getElementById("hitAuditMetaStatus");
       const status = document.getElementById("hitAuditStatus");
