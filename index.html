@@ -5087,7 +5087,8 @@
         playerStack.appendChild(pCell);
 
         const bspVal = getMemberStatEstimate(m.id);
-        const ffVal = getMemberFfEstimate(m.id);        if (bspVal > 0 || ffVal > 0) {
+        const ffVal = getMemberFfEstimate(m.id);
+        if (bspVal > 0 || ffVal > 0) {
           const statSub = document.createElement("div");
           statSub.className = "stat-subline";
           const activeSort = sortState[side] || { col: "status", dir: "asc" };
