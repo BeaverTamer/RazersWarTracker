@@ -3697,7 +3697,7 @@
         return activeKey;
       }
       try {
-        const data = await fetchTornApi("/v2/faction/" + Number(fid) + "/rankedwars?limit=20&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
+        const data = await fetchTornApi("/v2/faction/" + Number(fid) + "/rankedwars?limit=20&timestamp=" + nowTctEpochSec() + "&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
         let rows = data.ranked_wars || data.rankedWars || data.wars || data.rankedwars || [];
         if (rows && !Array.isArray(rows) && typeof rows === "object") {
           if (Array.isArray(rows.ranked)) rows = rows.ranked;
@@ -3804,8 +3804,13 @@
         if (metaStatus) {
           metaStatus.textContent = meta.opponentName + " • " +
             (meta.start ? new Date(meta.start * 1000).toLocaleString() : "Start unknown") + " • " +
-            (meta.endKnown ? ("Ended " + new Date(meta.end * 1000).toLocaleString()) : "End time not confirmed") +
+            (meta.endKnown && Number(meta.end) <= nowTctEpochSec() ? ("Ended " + new Date(meta.end * 1000).toLocaleString()) : "End time not confirmed") +
             " • Score goal: " + (Number(meta.scoreGoal) > 0 ? Number(meta.scoreGoal).toLocaleString() : "Not set");
+        }
+        if (!(Number(meta.scoreGoal) > 0)) {
+          if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No score goal was set in this war\'s terms. Hit Audit is not applicable.</td></tr>';
+          if (summary) summary.innerHTML = "";
+          return;
         }
         if (result && Array.isArray(result.hits)) renderHitAuditResult(result);
         else {
@@ -3899,7 +3904,7 @@
     async function resolveHitAuditWarEnd(meta) {
       const key = String(keyInput.value || "").trim();
       if (!key || !meta || !Number(meta.factionId) || !Number(meta.start)) return 0;
-      const data = await fetchTornApi("/v2/faction/" + Number(meta.factionId) + "/rankedwars?limit=100&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
+      const data = await fetchTornApi("/v2/faction/" + Number(meta.factionId) + "/rankedwars?limit=100&timestamp=" + nowTctEpochSec() + "&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
       let rows = data.ranked_wars || data.rankedWars || data.wars || data.rankedwars || [];
       if (rows && !Array.isArray(rows) && typeof rows === "object") {
         if (Array.isArray(rows.ranked)) rows = rows.ranked;
