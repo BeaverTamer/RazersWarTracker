@@ -4054,8 +4054,6 @@
         const metaSave = await fetch(base + "/hitAudit/" + fid + "/" + token + "/meta.json", {
           method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(meta)});
         if(!metaSave.ok) throw new Error("Could not save recovered legacy war metadata (HTTP " + metaSave.status + ").");
-        await fetch(base + "/hitAudit/" + fid + "/latest.json", {method:"PUT",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({warKey:war.warKey,token,updatedAt:nowTctEpochSec()})});
         if(status) status.textContent = "Retrieving historical outgoing ranked-war attacks…";
         const res = await fetch(TORN_PROXY_URL + "/audit", {method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({action:"audit-fetch",player_id:String(currentUserId),faction_id:fid,from:Math.max(1,war.start-120),to:war.end+120})});
