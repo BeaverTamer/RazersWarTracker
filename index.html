@@ -5807,7 +5807,9 @@
       lockScreenEl.hidden = true;
       appEl.style.display = "";
       updateActiveTab();
-      fetchAllData();
+      fetchAllData().then(() => {
+        if (activeFactionSubView === "audit") loadSharedHitAudit();
+      });
       setupApiInterval();
       setupFlagsInterval();
     }
