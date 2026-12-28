@@ -909,6 +909,7 @@
     let currentUserPosition = sessionStorage.getItem("razers_user_position") || "";
     let cachedData = { ally: null, enemy: null };
     let activeWarInfo = null;
+    let activeWarFactionId = 0;
     let apiIntervalId = null;
     let reviveScanBusySide = null;
     let playerQuery = "";
@@ -3020,7 +3021,7 @@
           termsEditAtMs = 0;
           await logTermsChange(prev, payload, fid);
           const auditHistory = warStateHistory[String(fid)];
-          if (auditHistory && auditHistory.active && activeWarInfo && activeWarInfo.type === "Ranked War") {
+          if (auditHistory && auditHistory.active && activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War") {
             auditHistory.scoreGoal = payload.scoreGoal;
             auditHistory.terms = payload.terms;
             saveWarStateHistory();
@@ -3677,7 +3678,7 @@
     async function recoverLatestHitAuditMeta(fid) {
       const key = String(keyInput.value || "").trim();
       if (!key || !OUR_FACTIONS.some(f => f.id === Number(fid))) return "";
-      if (activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) && Number(activeWarInfo.start) > 0) {
+      if (activeWarFactionId === Number(fid) && activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) && Number(activeWarInfo.start) > 0) {
         const activeKey = "Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start);
         const activeHistory = warStateHistory[String(fid)] || {
           warKey: activeKey, type: "Ranked War", oppId: Number(activeWarInfo.oppId),
@@ -3760,7 +3761,7 @@
       const fid = getActiveRosterFactionId();
       const history = warStateHistory[String(fid)] || {};
       const last = history.lastEnded || history;
-      let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
+      let warKey = String((activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
       const heading = document.getElementById("hitAuditHeading");
       const metaStatus = document.getElementById("hitAuditMetaStatus");
       const status = document.getElementById("hitAuditStatus");
@@ -5143,6 +5144,7 @@
       return null;
     }
     function updateWarBanner(warInfo, enemyFactionData) {
+      activeWarFactionId = getActiveRosterFactionId();
       if (!warInfo) { warBannerEl.style.display = "none"; activeWarInfo = null; paintTermsBar(); syncNegotiationCardVisibility(); return; }
       activeWarInfo = warInfo;
       const enemyName = (enemyFactionData && enemyFactionData.name) ? enemyFactionData.name : warInfo.enemyName;
