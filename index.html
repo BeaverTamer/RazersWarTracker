@@ -349,10 +349,12 @@
     .pin-btn.pinned { opacity: 1; color: #fbbf24; filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.55)); }
     .admin-unflag-btn { background: rgba(229, 57, 53, 0.18); border: 1px solid rgba(229, 57, 53, 0.45); color: #ffcdd2; cursor: pointer; padding: 0 4px; font-size: 0.72rem; font-weight: 800; line-height: 15px; height: 16px; border-radius: 3px; flex-shrink: 0; }
     .admin-unflag-btn:hover { background: #c62828; color: #fff; }
-    .stat-subline { padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #80cbc4; font-family: monospace; white-space: nowrap; }
+    .stat-subline { padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #ddd; font-family: monospace; white-space: normal; }
     .stat-subline .sub-sort { cursor: pointer; padding: 0 2px; border-radius: 3px; }
+    .stat-subline .sub-sort.stat-bsp { color: #5c8fc9; font-weight: 800; }
+    .stat-subline .sub-sort.stat-ff { color: #ffd54f; font-weight: 800; }
     .stat-subline .sub-sort:hover { background: rgba(144, 202, 249, 0.18); color: #fff; }
-    .stat-subline .sub-sort.sort-active { color: #90caf9; font-weight: 700; }
+    .stat-subline .sub-sort.sort-active { text-decoration: underline; font-weight: 800; }
     .flag-subline { display: flex; align-items: center; gap: 3px; padding-left: 14px; font-size: 0.69rem; line-height: 1.15; padding-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 245px; }
     .flag-subline.flag-med { color: #ffcdd2; }
     .flag-subline.flag-on_it { color: #cfd8dc; }
@@ -5085,15 +5087,14 @@
         playerStack.appendChild(pCell);
 
         const bspVal = getMemberStatEstimate(m.id);
-        const ffVal = getMemberFfEstimate(m.id);
-        if (bspVal > 0 || ffVal > 0) {
+        const ffVal = getMemberFfEstimate(m.id);        if (bspVal > 0 || ffVal > 0) {
           const statSub = document.createElement("div");
           statSub.className = "stat-subline";
           const activeSort = sortState[side] || { col: "status", dir: "asc" };
           if (bspVal > 0) {
             const bspSpan = document.createElement("span");
             const isBspActive = activeSort.col === "bsp";
-            bspSpan.className = "sub-sort" + (isBspActive ? " sort-active" : "");
+            bspSpan.className = "sub-sort stat-bsp" + (isBspActive ? " sort-active" : "");
             const bspInd = isBspActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
             bspSpan.textContent = "BSP: " + formatStatEstimateShort(bspVal) + bspInd;
             bspSpan.title = "Sort by BSP — click to toggle low to high / high to low";
@@ -5106,9 +5107,9 @@
             statSub.appendChild(sep);
           }
           if (ffVal > 0) {
-            const ffSpan = document.createElement("span");
             const isFfActive = activeSort.col === "ff";
-            ffSpan.className = "sub-sort" + (isFfActive ? " sort-active" : "");
+            const ffSpan = document.createElement("span");
+            ffSpan.className = "sub-sort stat-ff" + (isFfActive ? " sort-active" : "");
             const ffInd = isFfActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
             ffSpan.textContent = "FF: " + ffVal.toFixed(2) + ffInd;
             ffSpan.title = "Sort by FF — click to toggle low to high / high to low";
