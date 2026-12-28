@@ -3652,6 +3652,9 @@
         warKey, type, start, end, endKnown: end > 0,
         scoreGoal: goal, terms,
         target: Number(source.target || (history && history.target) || 0),
+        finalScore: end > 0 && end <= nowTctEpochSec()
+          ? Number(source.allyScore || (history && history.allyScore) || 0)
+          : Number((history && history.finalScore) || 0),
         capturedAt: nowTctEpochSec()
       };
       const signature = JSON.stringify({ ...meta, capturedAt: 0 });
@@ -3687,14 +3690,15 @@
           warKey: activeKey, type: "Ranked War", oppId: Number(activeWarInfo.oppId),
           start: Number(activeWarInfo.start), end: Number(activeWarInfo.end || 0),
           target: Number(activeWarInfo.target || 0), oppName: String(activeWarInfo.enemyName || "Opponent"),
-          allyName: String(activeWarInfo.allyName || ""), scoreGoal: Number(warTerms.scoreGoal || 0),
-          terms: String(warTerms.terms || "")
+          allyName: String(activeWarInfo.allyName || ""), allyScore: Number(activeWarInfo.allyScore || 0),
+          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || "")
         };
         activeHistory.warKey = activeKey;
         activeHistory.type = "Ranked War";
         activeHistory.oppId = Number(activeWarInfo.oppId);
         activeHistory.start = Number(activeWarInfo.start);
         activeHistory.end = Number(activeWarInfo.end || activeHistory.end || 0);
+        activeHistory.allyScore = Number(activeWarInfo.allyScore || 0);
         activeHistory.scoreGoal = Number(warTerms.scoreGoal || 0);
         activeHistory.terms = String(warTerms.terms || "");
         await saveHitAuditMetaSnapshot(fid, activeWarInfo, activeHistory);
@@ -3718,7 +3722,8 @@
             allyName: String(ours && ours.name || (OUR_FACTIONS.find(f => f.id === Number(fid)) || {}).name || "Faction"),
             start: Number(w && (w.start || (w.war && w.war.start)) || 0),
             end: Number(w && (w.end || (w.war && w.war.end)) || 0),
-            target: Number(w && w.target || 0)
+            target: Number(w && w.target || 0),
+            allyScore: Number(ours && ours.score || 0)
           };
         }).filter(w => w.oppId && w.start > 0 && w.end > w.start);
         candidates.sort((a, b) => b.end - a.end);
@@ -3734,9 +3739,12 @@
           const oldMeta = oldRes.ok ? await oldRes.json() : null;
           if (oldMeta && Number(oldMeta.start) > latest.start) return String(pointer.warKey);
           if (oldMeta && Number(oldMeta.start) === latest.start && Number(oldMeta.opponentId) === latest.oppId) {
-            if (Number(oldMeta.end || 0) < latest.end) {
+            const endChanged = Number(oldMeta.end || 0) !== latest.end;
+            const scoreChanged = Number(oldMeta.finalScore || 0) !== latest.allyScore;
+            if (endChanged || scoreChanged) {
               oldMeta.end = latest.end;
               oldMeta.endKnown = true;
+              oldMeta.finalScore = latest.allyScore;
               await fetch(base + "/hitAudit/" + Number(fid) + "/" + oldToken + "/meta.json", {
                 method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(oldMeta)
               });
@@ -3751,7 +3759,8 @@
         const history = {
           warKey, type: latest.type, oppId: latest.oppId, start: latest.start, end: latest.end,
           target: latest.target, oppName: latest.enemyName, allyName: latest.allyName,
-          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || "")
+          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || ""),
+          allyScore: Number(latest.allyScore || 0)
         };
         await saveHitAuditMetaSnapshot(fid, { ...latest, warKey }, history);
         return warKey;
@@ -4002,13 +4011,21 @@
             before, after: score, crossing, afterGoal, counts: !afterGoal
           };
         });
-        const result = { factionId: fid, warKey, scoreGoal: Number(meta.scoreGoal), start: Number(meta.start), end: Number(meta.end), hits, totalRespect: score, completedAt: nowTctEpochSec(), keySource: data.keySource || "unknown" };
+        const expectedFinalScore = Number(meta.finalScore || 0);
+        const scoreMatches = expectedFinalScore > 0 ? Math.abs(score - expectedFinalScore) < 0.001 : null;
+        const result = {
+          factionId: fid, warKey, scoreGoal: Number(meta.scoreGoal), start: Number(meta.start), end: Number(meta.end),
+          hits, totalRespect: score, expectedFinalScore, scoreMatches,
+          completedAt: nowTctEpochSec(), keySource: data.keySource || "unknown"
+        };
         const saveRes = await fetch(base + "/hitAudit/" + fid + "/" + token + "/result.json", {
           method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(result)
         });
         if (!saveRes.ok) throw new Error("Audit retrieved, but shared Firebase save failed (HTTP " + saveRes.status + ").");
         renderHitAuditResult(result);
-        if (status) status.textContent = "Audit complete • " + hits.length + " ranked-war hits • saved for the faction • key source: " + result.keySource;
+        if (status) status.textContent = "Audit complete • " + hits.length + " ranked-war hits • saved for the faction • " +
+          (scoreMatches === null ? "final score not available for verification" : scoreMatches ? "respect total matches Torn's final score" : "WARNING: respect total " + score.toLocaleString() + " does not match Torn's final score " + expectedFinalScore.toLocaleString()) +
+          " • key source: " + result.keySource;
       } catch (e) {
         if (status) status.textContent = "Audit not completed: " + (e && e.message || "Unknown error");
       }
@@ -4055,8 +4072,8 @@
           oppId: Number(warInfo.oppId), oppMembers: enemyMemberIds,
           start: Number(warInfo.start || 0), end: Number(warInfo.end || 0),
           target: Number(warInfo.target || 0), oppName: String(warInfo.enemyName || "Opponent"),
-          allyName: String(warInfo.allyName || ""), scoreGoal: Number(warTerms.scoreGoal || 0),
-          terms: String(warTerms.terms || "")
+          allyName: String(warInfo.allyName || ""), allyScore: Number(warInfo.allyScore || 0),
+          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || "")
         };
         saveWarStateHistory();
         await saveHitAuditMetaSnapshot(factionId, warInfo, warStateHistory[fKey]);
