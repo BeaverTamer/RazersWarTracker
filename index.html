@@ -887,6 +887,7 @@
     let bspRecordsByFaction = {};
     let spyReportsByUid = {};
     let spyReportsLoaded = false;
+    let spyReportsLoadedAt = 0;
     let spyReportsLoadPromise = null;
     let latestBspRecord = null;
     let userFfMap = {};
@@ -1389,11 +1390,12 @@
       if (age < 86400) return Math.floor(age / 3600) + "h ago";
       return Math.floor(age / 86400) + "d ago";
     }
-    async function loadSharedSpyReports() {
-      if (spyReportsLoaded || spyReportsLoadPromise) return spyReportsLoadPromise;
+    async function loadSharedSpyReports(force = false) {
+      if (spyReportsLoadPromise) return spyReportsLoadPromise;
+      if (spyReportsLoaded && !force && Date.now() - spyReportsLoadedAt < 60000) return;
       spyReportsLoadPromise = (async () => {
         try {
-          const response = await fetch(FLAGS_DB_URL + "/spyReports.json");
+          const response = await fetch(FLAGS_DB_URL + "/spyReports.json", { cache: "no-store" });
           if (!response.ok) throw new Error("HTTP " + response.status);
           const data = await response.json();
           if (data && typeof data === "object" && !Array.isArray(data)) spyReportsByUid = data;
@@ -1401,6 +1403,7 @@
           console.warn("[RWT] Shared spy report cache could not be loaded:", e);
         } finally {
           spyReportsLoaded = true;
+          spyReportsLoadedAt = Date.now();
           spyReportsLoadPromise = null;
           if (typeof renderTables === "function") renderTables();
         }
@@ -5295,6 +5298,11 @@
       updateRwFilterCount(allyCounts.shown, allyCounts.total, enemyCounts.shown, enemyCounts.total);
       updateRwSideLabels();
     }
+    // Pick up spy reports shared by the Companion while this page remains open.
+    // One Firebase read per minute; no additional Torn API calls.
+    setInterval(() => {
+      if (!document.hidden) loadSharedSpyReports(true);
+    }, 60000);
     setInterval(() => {
       updateClocks();
       const now = nowTctEpochSec();
