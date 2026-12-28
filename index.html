@@ -4057,7 +4057,20 @@
       }
       const hitRows = hits.map((h, originalIndex) => ({h, originalIndex}));
       const hitSort = hitAuditSortState.hits;
-      const hitValue = ({h, originalIndex}) => ({sequence:originalIndex, attacker:String(h.attackerName || ("ID " + h.attackerId)), target:String(h.defenderName || ("ID " + h.defenderId)), ff:Number(h.ff || 0), respect:Number(h.after || 0), result:String(h.result || (h.afterGoal ? "After goal" : ""))})[hitSort.key];
+      const hitValue = ({h, originalIndex}) => ({
+        sequence:originalIndex,
+        attacker:String(h.attackerName || ("ID " + h.attackerId)),
+        target:String(h.defenderName || ("ID " + h.defenderId)),
+        ff:Number(h.ff || 0),
+        respect:Number(h.after || 0),
+        // Sort by the result label actually shown in the table, not the raw Torn
+        // result enum. This keeps exclusions grouped with their displayed status.
+        result:isUnsuccessful(h) ? "Unsuccessful — " + String(h.result || "") :
+          isUnknownResult(h) ? "Result unavailable — refresh audit" :
+          h.afterGoal ? "After goal — excluded" :
+          Number(h.ff) < minimumFf ? "FF below " + minimumFf.toFixed(2) + " — excluded" :
+          h.crossing ? "Goal hit — countable" : "Countable"
+      })[hitSort.key];
       hitRows.sort((a,b) => {
         const av=hitValue(a), bv=hitValue(b);
         const cmp=typeof av === "string" ? av.localeCompare(bv,undefined,{numeric:true,sensitivity:"base"}) : av-bv;
