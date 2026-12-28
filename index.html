@@ -3702,6 +3702,29 @@
         const latest = candidates[0];
         if (!latest) return "";
         const warKey = "Ranked War_" + latest.oppId + "_" + latest.start;
+        const base = getDbBaseUrl();
+        const pointerRes = base ? await fetch(base + "/hitAudit/" + Number(fid) + "/latest.json") : null;
+        const pointer = pointerRes && pointerRes.ok ? await pointerRes.json() : null;
+        if (pointer && pointer.warKey) {
+          const oldToken = hitAuditWarToken(pointer.warKey);
+          const oldRes = await fetch(base + "/hitAudit/" + Number(fid) + "/" + oldToken + "/meta.json");
+          const oldMeta = oldRes.ok ? await oldRes.json() : null;
+          if (oldMeta && Number(oldMeta.start) > latest.start) return String(pointer.warKey);
+          if (oldMeta && Number(oldMeta.start) === latest.start && Number(oldMeta.opponentId) === latest.oppId) {
+            if (Number(oldMeta.end || 0) < latest.end) {
+              oldMeta.end = latest.end;
+              oldMeta.endKnown = true;
+              await fetch(base + "/hitAudit/" + Number(fid) + "/" + oldToken + "/meta.json", {
+                method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(oldMeta)
+              });
+              await fetch(base + "/hitAudit/" + Number(fid) + "/latest.json", {
+                method: "PUT", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ warKey: String(pointer.warKey), token: oldToken, updatedAt: nowTctEpochSec() })
+              });
+            }
+            return String(pointer.warKey);
+          }
+        }
         const history = {
           warKey, type: latest.type, oppId: latest.oppId, start: latest.start, end: latest.end,
           target: latest.target, oppName: latest.enemyName, allyName: latest.allyName,
@@ -3733,6 +3756,8 @@
         const latest = latestRes.ok ? await latestRes.json() : null;
         if (latest && latest.warKey) warKey = String(latest.warKey);
       } catch (_) {}
+      const recoveredWarKey = await recoverLatestHitAuditMeta(fid);
+      if (recoveredWarKey) warKey = recoveredWarKey;
       if (!warKey) {
         if (metaStatus) metaStatus.textContent = "Checking Torn's ranked-war history for a recoverable war…";
         warKey = await recoverLatestHitAuditMeta(fid);
@@ -3886,6 +3911,8 @@
         const latest = latestRes.ok ? await latestRes.json() : null;
         if (latest && latest.warKey) warKey = String(latest.warKey);
       } catch (_) {}
+      const recoveredWarKey = await recoverLatestHitAuditMeta(fid);
+      if (recoveredWarKey) warKey = recoveredWarKey;
       if (!warKey) {
         if (status) status.textContent = "Recovering the latest ranked war from Torn history…";
         warKey = await recoverLatestHitAuditMeta(fid);
