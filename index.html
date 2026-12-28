@@ -392,7 +392,14 @@
     .hit-audit-toolbar input { min-width:190px; max-width:320px; flex:1 1 220px; }
     .hit-audit-toolbar input#hitAuditMinFf { width:82px; min-width:82px; max-width:82px; flex:0 0 82px; text-align:center; font-family:monospace; }
     .hit-audit-status { color:#aaa; font-size:.82rem; margin:8px 0; }
-    .hit-audit-summary { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .hit-audit-layout { display:flex; flex-direction:column; gap:12px; min-width:0; }
+    .hit-audit-layout.results-right { display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,max-content); align-items:start; gap:12px; }
+    .hit-audit-results { min-width:0; background:#141414; border:1px solid #292929; border-radius:5px; padding:8px; }
+    .hit-audit-layout.results-above .hit-audit-results { order:0; }
+    .hit-audit-layout.results-above .hit-audit-hit-list { order:1; }
+    .hit-audit-layout.results-below .hit-audit-hit-list { order:0; }
+    .hit-audit-layout.results-below .hit-audit-results { order:1; }
+    .hit-audit-summary { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 10px; }
     .hit-audit-stat { background:#222; border:1px solid #383838; border-radius:6px; padding:8px 11px; min-width:110px; }
     .hit-audit-stat b { display:block; font-size:1.1rem; color:#fff; }
     .hit-audit-stat span { color:#aaa; font-size:.76rem; }
@@ -416,6 +423,9 @@
     .audit-after { color:#ffb74d; font-weight:700; }
     .audit-low-ff { color:#ef9a9a; font-weight:700; }
     .hit-audit-members { margin-top:14px; }
+    .hit-audit-results .hit-audit-members { margin-top:12px; }
+    .hit-audit-position-label { color:#bbb; font-size:.76rem; font-weight:700; display:inline-flex; align-items:center; gap:6px; }
+    @media (max-width:850px) { .hit-audit-layout.results-right { display:flex; flex-direction:column; } .hit-audit-layout.results-right .hit-audit-results { order:0; width:100%; } .hit-audit-layout.results-right .hit-audit-hit-list { order:1; width:100%; } }
     .hit-audit-members h3 { margin:0 0 7px; color:#ddd; font-size:.88rem; }
 
     @media (max-width:600px) {
@@ -793,22 +803,29 @@
       <button type="button" onclick="saveWarAuditKey()">Save Audit Key</button>
       <button type="button" onclick="revokeWarAuditKey()">Revoke Audit Key</button>
       <button type="button" class="load-btn" id="runHitAuditBtn" onclick="runWarHitAudit()">Run / Refresh Audit</button>
+      <label class="hit-audit-position-label" for="hitAuditResultsPosition">Results position</label>
+      <select id="hitAuditResultsPosition" onchange="setHitAuditResultsPosition(this.value)"><option value="right">Right</option><option value="above">Above</option><option value="below">Below</option></select>
     </div>
     <div class="hit-audit-status" id="hitAuditStatus">Retrieving attacks requires a valid Torn API key with Faction → Attacks permission for the faction being audited. A faction member can save that key once; after an audit is pulled and saved, everyone can view the shared results without an audit key.</div>
-    <div class="hit-audit-summary" id="hitAuditSummary"></div>
-    <div class="hit-audit-table-wrap">
-      <table class="hit-audit-table">
+    <div class="hit-audit-layout results-below" id="hitAuditLayout">
+      <div class="hit-audit-hit-list" id="hitAuditHitList">
+        <div class="hit-audit-table-wrap">
+          <table class="hit-audit-table">
         <thead><tr><th>#</th><th>Player</th><th>Target</th><th>FF</th><th>Respect before → after</th><th>Audit result</th></tr></thead>
-        <tbody id="hitAuditBody"><tr><td colspan="6" style="color:#777;">No audit loaded.</td></tr></tbody>
-      </table>
-    </div>
-    <div class="hit-audit-members" id="hitAuditMembers">
+            <tbody id="hitAuditBody"><tr><td colspan="6" style="color:#777;">No audit loaded.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="hit-audit-results" id="hitAuditResults">
+        <div class="hit-audit-summary" id="hitAuditSummary"></div>
+        <div class="hit-audit-members" id="hitAuditMembers">
       <h3>Participating faction members — countable hits</h3>
       <div class="hit-audit-table-wrap">
         <table class="hit-audit-member-table">
           <thead><tr><th>Member</th><th>Total hits</th><th>Countable hits</th><th>Countable respect</th></tr></thead>
           <tbody id="hitAuditMembersBody"><tr><td colspan="4" style="color:#777;">No audit loaded.</td></tr></tbody>
         </table>
+      </div>
       </div>
     </div>
   </div>
@@ -3969,6 +3986,21 @@
       }
     }
     let currentHitAuditResult = null;
+    const HIT_AUDIT_LAYOUT_KEY = "razers_hit_audit_results_position";
+    function setHitAuditResultsPosition(position, persist) {
+      const allowed = ["right", "above", "below"];
+      const mode = allowed.includes(String(position)) ? String(position) : "below";
+      const layout = document.getElementById("hitAuditLayout");
+      const select = document.getElementById("hitAuditResultsPosition");
+      if (layout) layout.className = "hit-audit-layout results-" + mode;
+      if (select && select.value !== mode) select.value = mode;
+      if (persist !== false) { try { localStorage.setItem(HIT_AUDIT_LAYOUT_KEY, mode); } catch (e) {} }
+    }
+    function initHitAuditResultsPosition() {
+      let saved = "below";
+      try { saved = localStorage.getItem(HIT_AUDIT_LAYOUT_KEY) || "below"; } catch (e) {}
+      setHitAuditResultsPosition(saved, false);
+    }
     function getHitAuditMinFf() {
       const input = document.getElementById("hitAuditMinFf");
       const value = Number(input && input.value !== "" ? input.value : 3);
@@ -6036,6 +6068,7 @@
       applyNegoCollapseState();
       applyTermsCollapseState();
       applyRwFilterCollapseState();
+      initHitAuditResultsPosition();
       applyHideOtherFlagsButtonState();
       renderRwPresetSelect("");
       syncRwChipStyles();
