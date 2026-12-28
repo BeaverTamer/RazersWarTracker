@@ -5157,12 +5157,12 @@
             }
             const spySpan = document.createElement("span");
             spySpan.className = "spy-report-sub";
-            spySpan.textContent = "Spy: S " + formatStatEstimateShort(spyReport.strength) +
+            spySpan.textContent = (spyReport.reportType === "faction-share" ? "Shared: S " : "Spy: S ") + formatStatEstimateShort(spyReport.strength) +
               " · D " + formatStatEstimateShort(spyReport.defense) +
               " · Sp " + formatStatEstimateShort(spyReport.speed) +
               " · Dx " + formatStatEstimateShort(spyReport.dexterity) +
               " · " + formatSpyReportAge(spyReport.timestamp);
-            spySpan.title = "Actual spy report via " + String(spyReport.source || "TornStats") +
+            spySpan.title = String(spyReport.reportKind || "Spy report") + " via " + String(spyReport.source || "TornStats") +
               " (" + String(spyReport.reportType || "spy report") + "). Strength: " +
               formatStatEstimateShort(spyReport.strength) + "; Defense: " +
               formatStatEstimateShort(spyReport.defense) + "; Speed: " +
