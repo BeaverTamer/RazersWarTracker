@@ -3677,6 +3677,25 @@
     async function recoverLatestHitAuditMeta(fid) {
       const key = String(keyInput.value || "").trim();
       if (!key || !OUR_FACTIONS.some(f => f.id === Number(fid))) return "";
+      if (activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) && Number(activeWarInfo.start) > 0) {
+        const activeKey = "Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start);
+        const activeHistory = warStateHistory[String(fid)] || {
+          warKey: activeKey, type: "Ranked War", oppId: Number(activeWarInfo.oppId),
+          start: Number(activeWarInfo.start), end: Number(activeWarInfo.end || 0),
+          target: Number(activeWarInfo.target || 0), oppName: String(activeWarInfo.enemyName || "Opponent"),
+          allyName: String(activeWarInfo.allyName || ""), scoreGoal: Number(warTerms.scoreGoal || 0),
+          terms: String(warTerms.terms || "")
+        };
+        activeHistory.warKey = activeKey;
+        activeHistory.type = "Ranked War";
+        activeHistory.oppId = Number(activeWarInfo.oppId);
+        activeHistory.start = Number(activeWarInfo.start);
+        activeHistory.end = Number(activeWarInfo.end || activeHistory.end || 0);
+        activeHistory.scoreGoal = Number(warTerms.scoreGoal || 0);
+        activeHistory.terms = String(warTerms.terms || "");
+        await saveHitAuditMetaSnapshot(fid, activeWarInfo, activeHistory);
+        return activeKey;
+      }
       try {
         const data = await fetchTornApi("/v2/faction/" + Number(fid) + "/rankedwars?limit=20&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
         let rows = data.ranked_wars || data.rankedWars || data.wars || data.rankedwars || [];
