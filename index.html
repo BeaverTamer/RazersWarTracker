@@ -349,6 +349,8 @@
     .pin-btn.pinned { opacity: 1; color: #fbbf24; filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.55)); }
     .admin-unflag-btn { background: rgba(229, 57, 53, 0.18); border: 1px solid rgba(229, 57, 53, 0.45); color: #ffcdd2; cursor: pointer; padding: 0 4px; font-size: 0.72rem; font-weight: 800; line-height: 15px; height: 16px; border-radius: 3px; flex-shrink: 0; }
     .admin-unflag-btn:hover { background: #c62828; color: #fff; }
+    .spy-report-sub { color: #80cbc4; font-family: monospace; font-weight: 700; }
+
     .stat-subline { padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #80cbc4; font-family: monospace; white-space: nowrap; }
     .stat-subline .sub-sort { cursor: pointer; padding: 0 2px; border-radius: 3px; }
     .stat-subline .sub-sort:hover { background: rgba(144, 202, 249, 0.18); color: #fff; }
@@ -881,6 +883,9 @@
     let liveFlightNodes = [];
     let flagAuditEntries = [];
     let bspRecordsByFaction = {};
+    let spyReportsByUid = {};
+    let spyReportsLoaded = false;
+    let spyReportsLoadPromise = null;
     let latestBspRecord = null;
     let userFfMap = {};
     try { userFfMap = JSON.parse(localStorage.getItem("razers_user_ff_cache") || "{}"); } catch (e) { userFfMap = {}; }
@@ -1371,6 +1376,34 @@
       if (bspVal > 0) parts.push("BSP: " + formatStatEstimateShort(bspVal));
       if (ffVal > 0) parts.push("FF: " + ffVal.toFixed(2));
       return parts.join(" · ");
+    }
+    function getMemberSpyReport(uid) {
+      const rec = spyReportsByUid[String(uid)];
+      return rec && rec.found === true && Number(rec.timestamp) > 0 ? rec : null;
+    }
+    function formatSpyReportAge(timestamp) {
+      const age = Math.max(0, Math.floor(Date.now() / 1000) - Number(timestamp || 0));
+      if (age < 3600) return Math.floor(age / 60) + "m ago";
+      if (age < 86400) return Math.floor(age / 3600) + "h ago";
+      return Math.floor(age / 86400) + "d ago";
+    }
+    async function loadSharedSpyReports() {
+      if (spyReportsLoaded || spyReportsLoadPromise) return spyReportsLoadPromise;
+      spyReportsLoadPromise = (async () => {
+        try {
+          const response = await fetch(FLAGS_DB_URL + "/spyReports.json");
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          const data = await response.json();
+          if (data && typeof data === "object" && !Array.isArray(data)) spyReportsByUid = data;
+        } catch (e) {
+          console.warn("[RWT] Shared spy report cache could not be loaded:", e);
+        } finally {
+          spyReportsLoaded = true;
+          spyReportsLoadPromise = null;
+          if (typeof renderTables === "function") renderTables();
+        }
+      })();
+      return spyReportsLoadPromise;
     }
     function matchesBspBracket(statVal, bracket) {
       if (bracket === "na") return !statVal || statVal <= 0;
@@ -5086,7 +5119,8 @@
 
         const bspVal = getMemberStatEstimate(m.id);
         const ffVal = getMemberFfEstimate(m.id);
-        if (bspVal > 0 || ffVal > 0) {
+        const spyReport = getMemberSpyReport(m.id);
+        if (bspVal > 0 || ffVal > 0 || spyReport) {
           const statSub = document.createElement("div");
           statSub.className = "stat-subline";
           const activeSort = sortState[side] || { col: "status", dir: "asc" };
@@ -5106,14 +5140,37 @@
             statSub.appendChild(sep);
           }
           if (ffVal > 0) {
-            const ffSpan = document.createElement("span");
             const isFfActive = activeSort.col === "ff";
+            const ffSpan = document.createElement("span");
             ffSpan.className = "sub-sort" + (isFfActive ? " sort-active" : "");
             const ffInd = isFfActive ? (activeSort.dir === "asc" ? " ▾" : " ▴") : "";
             ffSpan.textContent = "FF: " + ffVal.toFixed(2) + ffInd;
             ffSpan.title = "Sort by FF — click to toggle low to high / high to low";
             ffSpan.onclick = (s => () => cycleColumnSort(s, "ff"))(side);
             statSub.appendChild(ffSpan);
+          }
+          if (spyReport) {
+            if (bspVal > 0 || ffVal > 0) {
+              const sep = document.createElement("span");
+              sep.textContent = " · ";
+              statSub.appendChild(sep);
+            }
+            const spySpan = document.createElement("span");
+            spySpan.className = "spy-report-sub";
+            spySpan.textContent = "Spy: S " + formatStatEstimateShort(spyReport.strength) +
+              " · D " + formatStatEstimateShort(spyReport.defense) +
+              " · Sp " + formatStatEstimateShort(spyReport.speed) +
+              " · Dx " + formatStatEstimateShort(spyReport.dexterity) +
+              " · " + formatSpyReportAge(spyReport.timestamp);
+            spySpan.title = "Actual spy report via " + String(spyReport.source || "TornStats") +
+              " (" + String(spyReport.reportType || "spy report") + "). Strength: " +
+              formatStatEstimateShort(spyReport.strength) + "; Defense: " +
+              formatStatEstimateShort(spyReport.defense) + "; Speed: " +
+              formatStatEstimateShort(spyReport.speed) + "; Dexterity: " +
+              formatStatEstimateShort(spyReport.dexterity) + "; Total: " +
+              formatStatEstimateShort(spyReport.total) + "; Reported " +
+              formatSpyReportAge(spyReport.timestamp) + ".";
+            statSub.appendChild(spySpan);
           }
           playerStack.appendChild(statSub);
         }
@@ -5229,6 +5286,7 @@
       return { shown: list.length, total: totalCount };
     }
     function renderTables() {
+      if (!spyReportsLoaded) loadSharedSpyReports();
       liveCountdownNodes = [];
       liveFlightNodes = [];
       const fState = getCurrentRwFilterState();
