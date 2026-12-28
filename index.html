@@ -3977,12 +3977,17 @@
           status.textContent = currentUserFactionId === fid
             ? "Your saved flight key will be checked first; if it lacks Faction → Attacks, save a separate audit key."
             : "You can view shared results. Only a member of this faction with Faction → Attacks permission can run or refresh the audit.";
-          if (result && result.scoreMatches === false) {
+          const scoreDifference = result
+            ? Math.abs(Number(result.totalRespect || 0) - Number(result.expectedFinalScore || 0))
+            : Infinity;
+          const withinScoreRoundingTolerance = result && Number(result.expectedFinalScore) > 0 &&
+            Number.isFinite(scoreDifference) && scoreDifference < 1;
+          if (result && result.scoreMatches === false && !withinScoreRoundingTolerance) {
             status.textContent = "WARNING: reconstructed respect " + Number(result.totalRespect || 0).toLocaleString() +
               " does not match Torn's final faction score " + Number(result.expectedFinalScore || 0).toLocaleString() +
               ". Check attack-history completeness before relying on per-hit totals.";
-          } else if (result && result.scoreMatches === true) {
-            status.textContent += " Reconstructed respect matches Torn's final faction score.";
+          } else if (result && (result.scoreMatches === true || withinScoreRoundingTolerance)) {
+            status.textContent += " Reconstructed respect matches Torn's final faction score (within rounding tolerance).";
           } else if (result && result.scoreMatches === null) {
             status.textContent += " Torn's final score was unavailable for a completeness check.";
           }
@@ -4238,7 +4243,7 @@
             ff:Number(a.fair_fight||0),result:String(a.result||""),successful:success,respect:gain,before,after:score,crossing,afterGoal,counts:success&&!afterGoal&&Number(a.fair_fight||0)>=minimumFf};});
         const expectedFinalScore=Number(war.finalScore||0);
         const result={factionId:fid,warKey:war.warKey,scoreGoal,start:war.start,end:war.end,hits,totalRespect:score,expectedFinalScore,
-          scoreMatches:expectedFinalScore>0?Math.abs(score-expectedFinalScore)<0.001:null,completedAt:nowTctEpochSec(),keySource:data.keySource||"unknown"};
+          scoreMatches:expectedFinalScore>0?Math.abs(score-expectedFinalScore)<1:null,completedAt:nowTctEpochSec(),keySource:data.keySource||"unknown"};
         const saveRes=await fetch(base+"/hitAudit/"+fid+"/"+token+"/result.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(result)});
         if(!saveRes.ok)throw new Error("Audit retrieved, but shared Firebase save failed (HTTP "+saveRes.status+").");
         renderHitAuditResult(result);
