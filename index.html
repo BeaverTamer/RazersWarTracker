@@ -3632,8 +3632,8 @@
       const end = Number(source.end || (history && history.end) || 0);
       const warKey = String(source.warKey || (warInfo && warInfo.oppId ? ("Ranked War_" + oppId + "_" + start) : "") || (history && history.warKey) || "");
       if (!oppId || !start || !warKey) return null;
-      const goal = Number(warTerms.scoreGoal || (history && history.scoreGoal) || 0);
-      const terms = String((warTerms.terms || (history && history.terms) || "")).trim();
+      const goal = Number(history && Object.prototype.hasOwnProperty.call(history, "scoreGoal") ? history.scoreGoal : warTerms.scoreGoal || 0);
+      const terms = String(history && Object.prototype.hasOwnProperty.call(history, "terms") ? history.terms : warTerms.terms || "").trim();
       const meta = {
         factionId: fid, opponentId: oppId,
         opponentName: String(source.oppName || source.enemyName || (history && history.oppName) || "Opponent"),
@@ -4815,6 +4815,7 @@
       const wasBsp = selectedFactionId === BSP_TAB_ID;
       selectedFactionId = (id === LOG_TAB_ID || id === BSP_TAB_ID) ? id : Number(id);
       if (typeof id === "number" || (typeof id === "string" && id !== LOG_TAB_ID && id !== BSP_TAB_ID)) activeFactionSubView = "roster";
+      sessionStorage.setItem("razers_faction_subview", activeFactionSubView);
       if (typeof selectedFactionId === "number" && OUR_FACTIONS.some(f => f.id === selectedFactionId)) {
         activeRosterFactionId = selectedFactionId;
         sessionStorage.setItem("razers_active_roster", String(activeRosterFactionId));
