@@ -3515,7 +3515,10 @@
         Math.abs(aAt - bAt) < FLIGHT_MAX_AGE_SEC &&
         (a.workerVerified === true || b.workerVerified === true ||
           a.source === "worker-limited" || b.source === "worker-limited");
-      const witnessedSameLeg = sameRoute && a.source === "status-observation" && b.source === "status-observation" &&
+      const isPublicObservation = source =>
+        source === "status-observation" || source === "companion-status";
+      const witnessedSameLeg = sameRoute &&
+        isPublicObservation(a.source) && isPublicObservation(b.source) &&
         aAt > 0 && bAt > 0 && Math.abs(aAt - bAt) < FLIGHT_MAX_AGE_SEC &&
         (a.witnessed === true || b.witnessed === true);
       if (sameRoute && aAt > 0 && bAt > 0 &&
@@ -3530,7 +3533,7 @@
           start: Math.min(aAt, bAt),
           at: Math.min(aAt, bAt),
           witnessed,
-          exact: Boolean(a.exact === true || b.exact === true),
+          exact: Boolean(a.exact === true || b.exact === true || witnessed),
           workerVerified: Boolean(a.workerVerified === true || b.workerVerified === true ||
             a.source === "worker-limited" || b.source === "worker-limited"),
           ...(landAt > 0 ? { landAt } : {}),
