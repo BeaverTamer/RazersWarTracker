@@ -3674,6 +3674,46 @@
       }
       return meta;
     }
+    async function recoverLatestHitAuditMeta(fid) {
+      const key = String(keyInput.value || "").trim();
+      if (!key || !OUR_FACTIONS.some(f => f.id === Number(fid))) return "";
+      try {
+        const data = await fetchTornApi("/v2/faction/" + Number(fid) + "/rankedwars?limit=20&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
+        let rows = data.ranked_wars || data.rankedWars || data.wars || data.rankedwars || [];
+        if (rows && !Array.isArray(rows) && typeof rows === "object") {
+          if (Array.isArray(rows.ranked)) rows = rows.ranked;
+          else rows = Object.values(rows);
+        }
+        if (!Array.isArray(rows)) return "";
+        const candidates = rows.map(w => {
+          const factions = Array.isArray(w && w.factions) ? w.factions : Object.entries((w && w.factions) || {}).map(([id, f]) => ({ id: Number(id), ...(f || {}) }));
+          const ours = factions.find(f => Number(f && (f.id || f.faction_id) || 0) === Number(fid));
+          const opp = factions.find(f => Number(f && (f.id || f.faction_id) || 0) !== Number(fid));
+          return {
+            type: "Ranked War", oppId: Number(opp && (opp.id || opp.faction_id) || 0),
+            enemyName: String(opp && opp.name || "Opponent"),
+            allyName: String(ours && ours.name || (OUR_FACTIONS.find(f => f.id === Number(fid)) || {}).name || "Faction"),
+            start: Number(w && (w.start || (w.war && w.war.start)) || 0),
+            end: Number(w && (w.end || (w.war && w.war.end)) || 0),
+            target: Number(w && w.target || 0)
+          };
+        }).filter(w => w.oppId && w.start > 0 && w.end > w.start);
+        candidates.sort((a, b) => b.end - a.end);
+        const latest = candidates[0];
+        if (!latest) return "";
+        const warKey = "Ranked War_" + latest.oppId + "_" + latest.start;
+        const history = {
+          warKey, type: latest.type, oppId: latest.oppId, start: latest.start, end: latest.end,
+          target: latest.target, oppName: latest.enemyName, allyName: latest.allyName,
+          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || "")
+        };
+        await saveHitAuditMetaSnapshot(fid, { ...latest, warKey }, history);
+        return warKey;
+      } catch (e) {
+        console.warn("[RWT] Historical ranked-war metadata recovery failed:", e && e.message || e);
+        return "";
+      }
+    }
     async function loadSharedHitAudit() {
       const fid = getActiveRosterFactionId();
       const history = warStateHistory[String(fid)] || {};
@@ -3694,8 +3734,13 @@
         if (latest && latest.warKey) warKey = String(latest.warKey);
       } catch (_) {}
       if (!warKey) {
-        if (metaStatus) metaStatus.textContent = "No shared ranked-war audit record has been saved for this faction yet.";
+        if (metaStatus) metaStatus.textContent = "Checking Torn's ranked-war history for a recoverable war…";
+        warKey = await recoverLatestHitAuditMeta(fid);
+      }
+      if (!warKey) {
+        if (metaStatus) metaStatus.textContent = "No shared ranked-war audit record or recoverable score-goal snapshot was found.";
         if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No war audit record found.</td></tr>';
+        if (summary) summary.innerHTML = "";
         return;
       }
       const token = hitAuditWarToken(warKey);
@@ -3841,7 +3886,11 @@
         const latest = latestRes.ok ? await latestRes.json() : null;
         if (latest && latest.warKey) warKey = String(latest.warKey);
       } catch (_) {}
-      if (!warKey) { alert("No saved ranked-war record is available."); return; }
+      if (!warKey) {
+        if (status) status.textContent = "Recovering the latest ranked war from Torn history…";
+        warKey = await recoverLatestHitAuditMeta(fid);
+      }
+      if (!warKey) { alert("No saved ranked-war record or recoverable score-goal snapshot is available."); return; }
       const token = hitAuditWarToken(warKey);
       const status = document.getElementById("hitAuditStatus");
       if (status) status.textContent = "Loading saved war terms…";
