@@ -3688,13 +3688,11 @@
       if (metaStatus) metaStatus.textContent = "Loading saved war terms and audit…";
       const base = getDbBaseUrl();
       if (!base) return;
-      if (!warKey) {
-        try {
-          const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
-          const latest = latestRes.ok ? await latestRes.json() : null;
-          if (latest && latest.warKey) warKey = String(latest.warKey);
-        } catch (_) {}
-      }
+      try {
+        const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
+        const latest = latestRes.ok ? await latestRes.json() : null;
+        if (latest && latest.warKey) warKey = String(latest.warKey);
+      } catch (_) {}
       if (!warKey) {
         if (metaStatus) metaStatus.textContent = "No shared ranked-war audit record has been saved for this faction yet.";
         if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No war audit record found.</td></tr>';
@@ -3838,13 +3836,11 @@
       const last = history.lastEnded || history;
       let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
       if (!base) { alert("Shared audit storage is not available."); return; }
-      if (!warKey) {
-        try {
-          const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
-          const latest = latestRes.ok ? await latestRes.json() : null;
-          if (latest && latest.warKey) warKey = String(latest.warKey);
-        } catch (_) {}
-      }
+      try {
+        const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
+        const latest = latestRes.ok ? await latestRes.json() : null;
+        if (latest && latest.warKey) warKey = String(latest.warKey);
+      } catch (_) {}
       if (!warKey) { alert("No saved ranked-war record is available."); return; }
       const token = hitAuditWarToken(warKey);
       const status = document.getElementById("hitAuditStatus");
