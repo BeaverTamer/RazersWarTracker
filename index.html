@@ -798,7 +798,7 @@
       <button type="button" onclick="revokeWarAuditKey()">Revoke Audit Key</button>
       <button type="button" class="load-btn" id="runHitAuditBtn" onclick="runWarHitAudit()">Run / Refresh Audit</button>
     </div>
-    <div class="hit-audit-status" id="hitAuditStatus">BeaverTamer and TRex can run audits for all four alliance factions. Each faction needs one member to save a valid Faction → Attacks audit key once; after an audit is pulled and saved, everyone can view it without an audit key.</div>
+    <div class="hit-audit-status" id="hitAuditStatus">Retrieving attacks requires a valid Torn API key with Faction → Attacks permission for the faction being audited. A faction member can save that key once; after an audit is pulled and saved, everyone can view the shared results without an audit key.</div>
     <div class="hit-audit-summary" id="hitAuditSummary"></div>
     <div class="hit-audit-table-wrap">
       <table class="hit-audit-table">
@@ -4118,7 +4118,7 @@
       const base = getDbBaseUrl();
       const isAuditAdmin = RAZER_HIT_AUDIT_ADMINS.has(Number(currentUserId));
       if (!currentUserId || (currentUserFactionId !== fid && !isAuditAdmin)) {
-        alert("To retrieve attacks, unlock the tracker with a key belonging to a member of this faction, or use BeaverTamer / TRex administrator access. Other members can still view shared audits.");
+        alert("Attack retrieval requires a valid Torn API key with Faction → Attacks permission for this faction. A faction member must save an authorized key before the audit can be pulled. Other members can still view shared audits.");
         return;
       }
       if (!base) { alert("Shared audit storage is not available."); return; }
