@@ -3860,6 +3860,7 @@
       const body = document.getElementById("hitAuditBody");
       const summary = document.getElementById("hitAuditSummary");
       if (heading) heading.textContent = (OUR_FACTIONS.find(f => f.id === fid) || {}).name + " — War Hit Audit";
+      await loadLegacyHitAuditWars();
       if (metaStatus) metaStatus.textContent = "Loading saved war terms and audit…";
       if (termsLoadedFactionId !== fid) await syncTermsFromRemote();
       const base = getDbBaseUrl();
