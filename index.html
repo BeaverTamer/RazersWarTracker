@@ -384,6 +384,24 @@
     a.atk-btn:hover { background: linear-gradient(180deg, #c62828, #8e1b1b); color: #fff; }
     a.atk-btn.atk-ready { background: linear-gradient(180deg, #2e7d32, #1b5e20); border-color: #66bb6a; }
     a.atk-btn.atk-ready:hover { background: linear-gradient(180deg, #43a047, #2e7d32); }
+    .faction-subtabs { display:flex; gap:6px; margin:8px 0; }
+    .faction-subtabs button { background:#242424; border:1px solid #3a3a3a; color:#ddd; }
+    .faction-subtabs button.active { background:#303f52; border-color:#5b8fc7; color:#fff; }
+    .hit-audit-panel { display:none; background:#181818; border:1px solid #2a2a2a; border-radius:6px; padding:12px; }
+    .hit-audit-toolbar { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin:10px 0; }
+    .hit-audit-toolbar input { min-width:190px; max-width:320px; flex:1 1 220px; }
+    .hit-audit-status { color:#aaa; font-size:.82rem; margin:8px 0; }
+    .hit-audit-summary { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .hit-audit-stat { background:#222; border:1px solid #383838; border-radius:6px; padding:8px 11px; min-width:110px; }
+    .hit-audit-stat b { display:block; font-size:1.1rem; color:#fff; }
+    .hit-audit-stat span { color:#aaa; font-size:.76rem; }
+    .hit-audit-table-wrap { overflow-x:auto; }
+    .hit-audit-table { width:100%; border-collapse:collapse; font-size:.82rem; min-width:680px; }
+    .hit-audit-table th,.hit-audit-table td { padding:7px 8px; border-bottom:1px solid #333; text-align:left; white-space:nowrap; }
+    .hit-audit-table th { color:#bbb; background:#202020; }
+    .hit-audit-table tr.audit-after-goal td { color:#999; }
+    .audit-counted { color:#81c784; font-weight:700; }
+    .audit-after { color:#ffb74d; font-weight:700; }
     .log-view { display: none; background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 12px; }
     .log-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .log-header h2 { margin: 0; font-size: 1rem; }
@@ -673,6 +691,10 @@
       <div class="war-bar-enemy" id="warBarEnemy" style="width: 50%;"></div>
     </div>
   </div>
+  <div class="faction-subtabs" id="factionSubtabs">
+    <button type="button" class="active" id="factionRosterSubtab" onclick="switchFactionSubView('roster')">Roster</button>
+    <button type="button" id="factionAuditSubtab" onclick="switchFactionSubView('audit')">Hit Audit</button>
+  </div>
   <div class="board" id="swipeBoard">
     <div class="panel" id="allyPanel">
       <div class="panel-header">
@@ -728,6 +750,28 @@
           <tbody id="enemyBody"></tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <div class="hit-audit-panel" id="hitAuditView">
+    <div class="log-header">
+      <h2 id="hitAuditHeading">War Hit Audit</h2>
+      <button type="button" onclick="switchFactionSubView('roster')">Back to Roster</button>
+    </div>
+    <div class="hit-audit-status" id="hitAuditMetaStatus">Loading saved war audit information…</div>
+    <div class="hit-audit-toolbar">
+      <input type="password" id="hitAuditKeyInput" autocomplete="off" placeholder="Optional Limited Access audit key" title="Faction → Attacks permission required. Your saved flight key will be tried first." />
+      <button type="button" onclick="saveWarAuditKey()">Save Audit Key</button>
+      <button type="button" onclick="revokeWarAuditKey()">Revoke Audit Key</button>
+      <button type="button" class="load-btn" id="runHitAuditBtn" onclick="runWarHitAudit()">Run / Refresh Audit</button>
+    </div>
+    <div class="hit-audit-status" id="hitAuditStatus">If your encrypted flight key includes Faction → Attacks, the tracker can reuse it. Otherwise save a separate audit key here.</div>
+    <div class="hit-audit-summary" id="hitAuditSummary"></div>
+    <div class="hit-audit-table-wrap">
+      <table class="hit-audit-table">
+        <thead><tr><th>#</th><th>Player</th><th>Target</th><th>FF</th><th>Respect before → after</th><th>Audit result</th></tr></thead>
+        <tbody id="hitAuditBody"><tr><td colspan="6" style="color:#777;">No audit loaded.</td></tr></tbody>
+      </table>
     </div>
   </div>
 
@@ -836,6 +880,7 @@
       { keys: ["uae", "emirates", "emirati"], code: "UAE" },
       { keys: ["south africa", "south african"], code: "SA" }
     ];
+    let activeFactionSubView = sessionStorage.getItem("razers_faction_subview") === "audit" ? "audit" : "roster";
     let selectedFactionId = sessionStorage.getItem("razers_tab") === LOG_TAB_ID
       ? LOG_TAB_ID
       : (sessionStorage.getItem("razers_tab") === BSP_TAB_ID ? BSP_TAB_ID : (Number(sessionStorage.getItem("razers_tab")) || 40449));
@@ -4500,6 +4545,12 @@
         switchTab(parsedId);
       }
     });
+    function switchFactionSubView(view) {
+      activeFactionSubView = view === "audit" ? "audit" : "roster";
+      sessionStorage.setItem("razers_faction_subview", activeFactionSubView);
+      updateActiveTab();
+      if (activeFactionSubView === "audit") loadSharedHitAudit();
+    }
     async function switchTab(id) {
       if (id === LOG_TAB_ID && !canViewFlagLog()) {
         id = activeRosterFactionId;
@@ -4509,6 +4560,7 @@
       }
       const wasBsp = selectedFactionId === BSP_TAB_ID;
       selectedFactionId = (id === LOG_TAB_ID || id === BSP_TAB_ID) ? id : Number(id);
+      if (typeof id === "number" || (typeof id === "string" && id !== LOG_TAB_ID && id !== BSP_TAB_ID)) activeFactionSubView = "roster";
       if (typeof selectedFactionId === "number" && OUR_FACTIONS.some(f => f.id === selectedFactionId)) {
         activeRosterFactionId = selectedFactionId;
         sessionStorage.setItem("razers_active_roster", String(activeRosterFactionId));
@@ -4546,11 +4598,16 @@
     function updateActiveTab() {
       const isLog = selectedFactionId === LOG_TAB_ID;
       const isBsp = selectedFactionId === BSP_TAB_ID;
+      const isAudit = !isLog && !isBsp && activeFactionSubView === "audit";
       const filterPanel = document.getElementById("rwFilterPanel");
-      if (filterPanel) filterPanel.style.display = (isLog || isBsp) ? "none" : "";
-      swipeBoard.style.display = (isLog || isBsp) ? "none" : "";
+      if (filterPanel) filterPanel.style.display = (isLog || isBsp || isAudit) ? "none" : "";
+      swipeBoard.style.display = (isLog || isBsp || isAudit) ? "none" : "";
       document.getElementById("flagLogView").style.display = isLog ? "block" : "none";
       document.getElementById("bspTabView").style.display = isBsp ? "block" : "none";
+      document.getElementById("hitAuditView").style.display = isAudit ? "block" : "none";
+      document.getElementById("factionSubtabs").style.display = (isLog || isBsp) ? "none" : "flex";
+      document.getElementById("factionRosterSubtab").classList.toggle("active", !isAudit);
+      document.getElementById("factionAuditSubtab").classList.toggle("active", isAudit);
       tabContainer.querySelectorAll("button[data-id]").forEach(b => {
         const raw = b.dataset.id;
         const bId = (raw === LOG_TAB_ID || raw === BSP_TAB_ID) ? raw : Number(raw);
