@@ -390,6 +390,7 @@
     .hit-audit-panel { display:none; background:#181818; border:1px solid #2a2a2a; border-radius:6px; padding:12px; }
     .hit-audit-toolbar { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin:10px 0; }
     .hit-audit-toolbar input { min-width:190px; max-width:320px; flex:1 1 220px; }
+    .hit-audit-toolbar input#hitAuditMinFf { width:82px; min-width:82px; max-width:82px; flex:0 0 82px; text-align:center; font-family:monospace; }
     .hit-audit-status { color:#aaa; font-size:.82rem; margin:8px 0; }
     .hit-audit-summary { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
     .hit-audit-stat { background:#222; border:1px solid #383838; border-radius:6px; padding:8px 11px; min-width:110px; }
@@ -789,6 +790,8 @@
         <option value="">Load legacy ranked wars…</option>
       </select>
       <button type="button" onclick="loadLegacyHitAuditWars(true)">Load More Wars</button>
+      <label for="hitAuditMinFf" style="font-size:.76rem;color:#bbb;font-weight:700;">Minimum FF</label>
+      <input type="number" id="hitAuditMinFf" min="0" max="100" step="0.1" value="3.0" title="Successful hits at or above this FF are countable. Changing this recalculates the displayed audit without fetching again." oninput="updateHitAuditFfThreshold()" />
       <input type="number" id="hitAuditScoreGoal" min="1" step="1" placeholder="Score goal (only if not recovered)" title="Used only when no historical War Tracker terms can be recovered." />
       <input type="password" id="hitAuditKeyInput" autocomplete="off" placeholder="Optional Limited Access audit key" title="Faction → Attacks permission required. Your saved flight key will be tried first." />
       <button type="button" onclick="saveWarAuditKey()">Save Audit Key</button>
@@ -3969,7 +3972,18 @@
         if (metaStatus) metaStatus.textContent = "Could not load shared audit: " + (e && e.message || "Firebase error");
       }
     }
+    let currentHitAuditResult = null;
+    function getHitAuditMinFf() {
+      const input = document.getElementById("hitAuditMinFf");
+      const value = Number(input && input.value !== "" ? input.value : 3);
+      return Number.isFinite(value) && value >= 0 ? value : 3;
+    }
+    function updateHitAuditFfThreshold() {
+      if (currentHitAuditResult) renderHitAuditResult(currentHitAuditResult);
+    }
     function renderHitAuditResult(result) {
+      currentHitAuditResult = result;
+      const minimumFf = getHitAuditMinFf();
       const hits = Array.isArray(result.hits) ? result.hits : [];
       const summary = document.getElementById("hitAuditSummary");
       const body = document.getElementById("hitAuditBody");
@@ -3980,12 +3994,12 @@
       const isSuccessful = h => ["Attacked","Hospitalized","Mugged","Arrested","Looted","Assist","Special"].includes(String(h.result || ""));
       const isUnsuccessful = h => ["Escape","Interrupted","Lost","Stalemate","Timeout"].includes(String(h.result || ""));
       const isUnknownResult = h => !isSuccessful(h) && !isUnsuccessful(h);
-      const isCountable = h => isSuccessful(h) && !h.afterGoal && Number(h.ff) >= 3;
+      const isCountable = h => isSuccessful(h) && !h.afterGoal && Number(h.ff) >= minimumFf;
       const successful = hits.filter(isSuccessful);
       const unsuccessful = hits.filter(isUnsuccessful).length;
       const unknownResults = hits.filter(isUnknownResult).length;
-      const high = successful.filter(h => Number(h.ff) >= 3).length;
-      const low = successful.filter(h => Number(h.ff) < 3).length;
+      const high = successful.filter(h => Number(h.ff) >= minimumFf).length;
+      const low = successful.filter(h => Number(h.ff) < minimumFf).length;
       const after = successful.filter(h => h.afterGoal).length;
       const counted = successful.filter(isCountable).length;
       summary.innerHTML =
@@ -3993,8 +4007,8 @@
         '<div class="hit-audit-stat"><b>' + successful.length.toLocaleString() + '</b><span>Successful attacks</span></div>' +
         '<div class="hit-audit-stat"><b>' + unsuccessful.toLocaleString() + '</b><span>Unsuccessful attempts</span></div>' +
         '<div class="hit-audit-stat"><b>' + unknownResults.toLocaleString() + '</b><span>Result unavailable</span></div>' +
-        '<div class="hit-audit-stat"><b>' + high.toLocaleString() + '</b><span>Successful FF ≥ 3.0</span></div>' +
-        '<div class="hit-audit-stat"><b>' + low.toLocaleString() + '</b><span>Successful FF &lt; 3.0</span></div>' +
+        '<div class="hit-audit-stat"><b>' + high.toLocaleString() + '</b><span>Successful FF ≥ ' + minimumFf.toFixed(2) + '</span></div>' +
+        '<div class="hit-audit-stat"><b>' + low.toLocaleString() + '</b><span>Successful FF &lt; ' + minimumFf.toFixed(2) + '</span></div>' +
         '<div class="hit-audit-stat"><b>' + after.toLocaleString() + '</b><span>Successful hits after goal</span></div>' +
         '<div class="hit-audit-stat"><b>' + counted.toLocaleString() + '</b><span>Countable hits</span></div>';
       if (!hits.length) {
@@ -4008,7 +4022,7 @@
         if (isUnsuccessful(h)) resultText = '<span class="audit-after">Unsuccessful — ' + escHtml(h.result) + '</span>';
         else if (isUnknownResult(h)) resultText = '<span class="audit-low-ff">Result unavailable — refresh audit</span>';
         else if (h.afterGoal) resultText = '<span class="audit-after">After goal — excluded</span>';
-        else if (Number(h.ff) < 3) resultText = '<span class="audit-low-ff">FF below 3.0 — excluded</span>';
+        else if (Number(h.ff) < minimumFf) resultText = '<span class="audit-low-ff">FF below ' + minimumFf.toFixed(2) + ' — excluded</span>';
         else resultText = '<span class="audit-counted">' + (h.crossing ? "Goal hit — countable" : "Countable") + '</span>';
         return '<tr class="' + (isUnsuccessful(h) || isUnknownResult(h) || h.afterGoal ? "audit-after-goal" : "") + '">' +
           '<td>' + (i + 1) + '</td>' +
@@ -4143,6 +4157,7 @@
           body:JSON.stringify(auditRequest)});
         const data = await res.json().catch(()=>({}));
         if(!res.ok || data.error) throw new Error(data.error || ("Worker HTTP " + res.status));
+        const minimumFf = getHitAuditMinFf();
         const attacks=(Array.isArray(data.attacks)?data.attacks:[]).filter(a=>Number(a.started)>=war.start&&Number(a.started)<=war.end)
           .sort((a,b)=>Number(a.ended)-Number(b.ended)||Number(a.started)-Number(b.started)||Number(a.id)-Number(b.id));
         let score=0,goalReached=false;
@@ -4152,7 +4167,7 @@
           return {id:Number(a.id||0),started:Number(a.started||0),ended:Number(a.ended||0),
             attackerId:Number(a.attacker&&a.attacker.id||0),attackerName:String(a.attacker&&a.attacker.name||""),
             defenderId:Number(a.defender&&a.defender.id||0),defenderName:String(a.defender&&a.defender.name||""),
-            ff:Number(a.fair_fight||0),result:String(a.result||""),successful:success,respect:gain,before,after:score,crossing,afterGoal,counts:success&&!afterGoal&&Number(a.fair_fight||0)>=3};});
+            ff:Number(a.fair_fight||0),result:String(a.result||""),successful:success,respect:gain,before,after:score,crossing,afterGoal,counts:success&&!afterGoal&&Number(a.fair_fight||0)>=minimumFf};});
         const expectedFinalScore=Number(war.finalScore||0);
         const result={factionId:fid,warKey:war.warKey,scoreGoal,start:war.start,end:war.end,hits,totalRespect:score,expectedFinalScore,
           scoreMatches:expectedFinalScore>0?Math.abs(score-expectedFinalScore)<0.001:null,completedAt:nowTctEpochSec(),keySource:data.keySource||"unknown"};
