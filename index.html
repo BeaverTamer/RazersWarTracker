@@ -3678,19 +3678,13 @@
       const fid = getActiveRosterFactionId();
       const history = warStateHistory[String(fid)] || {};
       const last = history.lastEnded || history;
-      let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || last.warKey || history.warKey || "");
+      let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
       const heading = document.getElementById("hitAuditHeading");
       const metaStatus = document.getElementById("hitAuditMetaStatus");
       const status = document.getElementById("hitAuditStatus");
       const body = document.getElementById("hitAuditBody");
       const summary = document.getElementById("hitAuditSummary");
       if (heading) heading.textContent = (OUR_FACTIONS.find(f => f.id === fid) || {}).name + " — War Hit Audit";
-      if (!warKey) {
-        if (metaStatus) metaStatus.textContent = "No saved ranked-war record is available for this faction yet.";
-        if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No war selected.</td></tr>';
-        if (summary) summary.innerHTML = "";
-        return;
-      }
       if (metaStatus) metaStatus.textContent = "Loading saved war terms and audit…";
       const base = getDbBaseUrl();
       if (!base) return;
@@ -3842,7 +3836,7 @@
       const base = getDbBaseUrl();
       const history = warStateHistory[String(fid)] || {};
       const last = history.lastEnded || history;
-      let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || last.warKey || "");
+      let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
       if (!base) { alert("Shared audit storage is not available."); return; }
       if (!warKey) {
         try {
