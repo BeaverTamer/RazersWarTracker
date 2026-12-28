@@ -3875,7 +3875,7 @@
         if (!res.ok || data.error) throw new Error(data.error || ("Worker HTTP " + res.status));
         const attacks = (Array.isArray(data.attacks) ? data.attacks : [])
           .filter(a => Number(a.started) >= Number(meta.start) && Number(a.started) <= Number(meta.end))
-          .sort((a, b) => Number(a.started) - Number(b.started) || Number(a.ended) - Number(b.ended) || Number(a.id) - Number(b.id));
+          .sort((a, b) => Number(a.ended) - Number(b.ended) || Number(a.started) - Number(b.started) || Number(a.id) - Number(b.id));
         let score = 0, goalReached = false;
         const hits = attacks.map(a => {
           const before = score;
