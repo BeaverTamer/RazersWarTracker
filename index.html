@@ -763,6 +763,7 @@
       <select id="hitAuditWarSelect" onchange="selectHitAuditWar()" style="min-width:260px;max-width:100%;">
         <option value="">Load legacy ranked wars…</option>
       </select>
+      <button type="button" onclick="loadLegacyHitAuditWars(true)">Load More Wars</button>
       <input type="number" id="hitAuditScoreGoal" min="1" step="1" placeholder="Score goal (only if not recovered)" title="Used only when no historical War Tracker terms can be recovered." />
       <input type="password" id="hitAuditKeyInput" autocomplete="off" placeholder="Optional Limited Access audit key" title="Faction → Attacks permission required. Your saved flight key will be tried first." />
       <button type="button" onclick="saveWarAuditKey()">Save Audit Key</button>
@@ -3775,6 +3776,8 @@
     }
     let hitAuditWarChoices = [];
     let selectedHitAuditWar = null;
+    let hitAuditWarOffset = 0;
+    let hitAuditWarListBusy = false;
     function normalizeRankedWarRows(data) {
       let rows = data && (data.ranked_wars || data.rankedWars || data.wars || data.rankedwars) || [];
       if (rows && !Array.isArray(rows) && typeof rows === "object") {
@@ -3783,19 +3786,21 @@
       }
       return Array.isArray(rows) ? rows : [];
     }
-    async function loadLegacyHitAuditWars() {
+    async function loadLegacyHitAuditWars(loadMore) {
+      if (hitAuditWarListBusy) return;
       const fid = getActiveRosterFactionId();
       const key = String(keyInput.value || "").trim();
       const select = document.getElementById("hitAuditWarSelect");
       const metaStatus = document.getElementById("hitAuditMetaStatus");
       if (!select) return;
       if (!key) { if(metaStatus) metaStatus.textContent = "Unlock the tracker with your Torn key to load the faction's historical ranked wars."; return; }
-      select.innerHTML = '<option value="">Loading historical ranked wars…</option>';
+      if (!loadMore) { hitAuditWarChoices = []; hitAuditWarOffset = 0; select.innerHTML = '<option value="">Loading historical ranked wars…</option>'; }
+      hitAuditWarListBusy = true;
       if (metaStatus) metaStatus.textContent = "Loading historical ranked wars directly from Torn…";
       try {
-        const data = await fetchTornApi("/v2/faction/" + fid + "/rankedwars?limit=100&timestamp=" + nowTctEpochSec() + "&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerLegacyHitAudit");
+        const data = await fetchTornApi("/v2/faction/" + fid + "/rankedwars?limit=100&offset=" + hitAuditWarOffset + "&timestamp=" + nowTctEpochSec() + "&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerLegacyHitAudit");
         const rows = normalizeRankedWarRows(data);
-        hitAuditWarChoices = rows.map(w => {
+        const pageChoices = rows.map(w => {
           const factions = Array.isArray(w && w.factions) ? w.factions : Object.entries((w && w.factions) || {}).map(([id, f]) => ({id:Number(id),...(f||{})}));
           const ours = factions.find(x => Number(x && (x.id || x.faction_id) || 0) === fid);
           const opp = factions.find(x => Number(x && (x.id || x.faction_id) || 0) !== fid);
@@ -3806,17 +3811,21 @@
           return { factionId:fid, opponentId, opponentName:String(opp.name || "Opponent"),
             factionName:String(ours.name || ""), start, end, finalScore:Number(ours.score || 0), target:Number(w.target || 0),
             warKey:"Ranked War_" + opponentId + "_" + start };
-        }).filter(Boolean).sort((a,b)=>b.start-a.start);
+        }).filter(Boolean);
+        for (const war of pageChoices) if (!hitAuditWarChoices.some(x => x.warKey === war.warKey)) hitAuditWarChoices.push(war);
+        hitAuditWarChoices.sort((a,b)=>b.start-a.start);
+        hitAuditWarOffset += rows.length;
         select.innerHTML = '<option value="">Select a completed ranked war…</option>' + hitAuditWarChoices.map((w,i) =>
           '<option value="' + i + '">' + escHtml(w.opponentName) + ' • ' + new Date(w.start*1000).toLocaleDateString() +
           ' • ' + Number(w.finalScore||0).toLocaleString() + ' respect</option>').join("");
+        const more = document.querySelector('#hitAuditView button[onclick="loadLegacyHitAuditWars(true)"]');
+        if (more) more.disabled = rows.length < 100;
         if (metaStatus) metaStatus.textContent = hitAuditWarChoices.length
-          ? "Loaded " + hitAuditWarChoices.length + " completed ranked wars. Select any war, including legacy wars."
+          ? "Loaded " + hitAuditWarChoices.length + " completed ranked wars. Use Load More Wars to go further back."
           : "Torn returned no completed ranked wars for this faction.";
       } catch(e) {
-        select.innerHTML = '<option value="">Could not load ranked wars</option>';
         if(metaStatus) metaStatus.textContent = "Legacy war list failed: " + (e && e.message || "Torn API error");
-      }
+      } finally { hitAuditWarListBusy = false; }
     }
     async function selectHitAuditWar() {
       const select = document.getElementById("hitAuditWarSelect");
