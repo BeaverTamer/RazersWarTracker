@@ -2794,6 +2794,7 @@
     let warTerms = { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     let lastTermsJson = "";
     let termsFactionId = 0;
+    let termsLoadedFactionId = 0;
     let termsSaveTimer = null;
     let termsEditAtMs = 0;
     function blankTerms() {
@@ -2881,6 +2882,7 @@
         termsSaveTimer = null;
         termsEditAtMs = 0;
         termsFactionId = fid;
+        termsLoadedFactionId = 0;
         lastTermsJson = "";
         warTerms = blankTerms();
         renderTermsPanel();
@@ -2890,6 +2892,7 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const remote = await res.json();
         if (termsFactionNumeric() !== fid) return;
+        termsLoadedFactionId = fid;
         const remoteUpdatedAtMs = Number(remote?.updatedAtMs || 0) || (Number(remote?.at || 0) * 1000);
         const currentLocalUpdatedAtMs = Number(warTerms.updatedAtMs || 0) || (Number(warTerms.at || 0) * 1000);
         if (remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
@@ -3677,7 +3680,7 @@
     }
     async function recoverLatestHitAuditMeta(fid) {
       const key = String(keyInput.value || "").trim();
-      if (!key || !OUR_FACTIONS.some(f => f.id === Number(fid))) return "";
+      if (!key || !OUR_FACTIONS.some(f => f.id === Number(fid)) || termsLoadedFactionId !== Number(fid)) return "";
       if (activeWarFactionId === Number(fid) && activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) && Number(activeWarInfo.start) > 0) {
         const activeKey = "Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start);
         const activeHistory = warStateHistory[String(fid)] || {
@@ -3769,6 +3772,7 @@
       const summary = document.getElementById("hitAuditSummary");
       if (heading) heading.textContent = (OUR_FACTIONS.find(f => f.id === fid) || {}).name + " — War Hit Audit";
       if (metaStatus) metaStatus.textContent = "Loading saved war terms and audit…";
+      if (termsLoadedFactionId !== fid) await syncTermsFromRemote();
       const base = getDbBaseUrl();
       if (!base) return;
       try {
@@ -3926,10 +3930,11 @@
         alert("To retrieve attacks, unlock the tracker with a key belonging to a member of this faction. Other members can still view the shared audit.");
         return;
       }
+      if (termsLoadedFactionId !== fid) await syncTermsFromRemote();
       const base = getDbBaseUrl();
       const history = warStateHistory[String(fid)] || {};
       const last = history.lastEnded || history;
-      let warKey = String((activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
+      let warKey = String((activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
       if (!base) { alert("Shared audit storage is not available."); return; }
       try {
         const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
