@@ -3975,36 +3975,41 @@
       const body = document.getElementById("hitAuditBody");
       const membersBody = document.getElementById("hitAuditMembersBody");
       if (!summary || !body) return;
-      const high = hits.filter(h => Number(h.ff) >= 3).length;
-      const low = hits.length - high;
-      const after = hits.filter(h => h.afterGoal).length;
-      // A hit is countable only when FF is at least 3.0 and it is at/before the score-goal crossing hit.
-      // Recompute this for old saved audits too; older records may have stored counts without the FF rule.
-      const isCountable = h => !h.afterGoal && Number(h.ff) >= 3;
-      const counted = hits.filter(isCountable).length;
+      // Torn attack results that represent a completed successful attack. Losses, stalemates,
+      // timeouts, interruptions and escapes are retained in the log but never enter score/FF counts.
+      const isSuccessful = h => ["Attacked","Hospitalized","Mugged","Arrested","Looted","Assist","Special"].includes(String(h.result || ""));
+      const isCountable = h => isSuccessful(h) && !h.afterGoal && Number(h.ff) >= 3;
+      const successful = hits.filter(isSuccessful);
+      const unsuccessful = hits.length - successful.length;
+      const high = successful.filter(h => Number(h.ff) >= 3).length;
+      const low = successful.filter(h => Number(h.ff) < 3).length;
+      const after = successful.filter(h => h.afterGoal).length;
+      const counted = successful.filter(isCountable).length;
       summary.innerHTML =
-        '<div class="hit-audit-stat"><b>' + hits.length.toLocaleString() + '</b><span>Total ranked-war hits</span></div>' +
-        '<div class="hit-audit-stat"><b>' + high.toLocaleString() + '</b><span>FF ≥ 3.0</span></div>' +
-        '<div class="hit-audit-stat"><b>' + low.toLocaleString() + '</b><span>FF &lt; 3.0</span></div>' +
-        '<div class="hit-audit-stat"><b>' + after.toLocaleString() + '</b><span>After score goal</span></div>' +
-        '<div class="hit-audit-stat"><b>' + counted.toLocaleString() + '</b><span>Countable hits (FF ≥ 3, through goal)</span></div>';
+        '<div class="hit-audit-stat"><b>' + hits.length.toLocaleString() + '</b><span>Total attack attempts</span></div>' +
+        '<div class="hit-audit-stat"><b>' + successful.length.toLocaleString() + '</b><span>Successful attacks</span></div>' +
+        '<div class="hit-audit-stat"><b>' + unsuccessful.toLocaleString() + '</b><span>Losses / unsuccessful</span></div>' +
+        '<div class="hit-audit-stat"><b>' + high.toLocaleString() + '</b><span>Successful FF ≥ 3.0</span></div>' +
+        '<div class="hit-audit-stat"><b>' + low.toLocaleString() + '</b><span>Successful FF &lt; 3.0</span></div>' +
+        '<div class="hit-audit-stat"><b>' + after.toLocaleString() + '</b><span>Successful hits after goal</span></div>' +
+        '<div class="hit-audit-stat"><b>' + counted.toLocaleString() + '</b><span>Countable hits</span></div>';
       if (!hits.length) {
-        body.innerHTML = '<tr><td colspan="6" style="color:#777;">No outgoing ranked-war hits were found in this war window.</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" style="color:#777;">No outgoing ranked-war attacks were found in this war window.</td></tr>';
         if (membersBody) membersBody.innerHTML = '<tr><td colspan="4" style="color:#777;">No participating members found.</td></tr>';
         return;
       }
       body.innerHTML = hits.map((h, i) => {
-        const countable = isCountable(h);
-        const rowClass = h.afterGoal ? "audit-after-goal" : "";
+        const success = isSuccessful(h);
         let resultText;
-        if (h.afterGoal) resultText = '<span class="audit-after">After goal — excluded</span>';
+        if (!success) resultText = '<span class="audit-after">Unsuccessful — ' + escHtml(h.result || "unknown result") + '</span>';
+        else if (h.afterGoal) resultText = '<span class="audit-after">After goal — excluded</span>';
         else if (Number(h.ff) < 3) resultText = '<span class="audit-low-ff">FF below 3.0 — excluded</span>';
         else resultText = '<span class="audit-counted">' + (h.crossing ? "Goal hit — countable" : "Countable") + '</span>';
-        return '<tr class="' + rowClass + '">' +
+        return '<tr class="' + (!success || h.afterGoal ? "audit-after-goal" : "") + '">' +
           '<td>' + (i + 1) + '</td>' +
           '<td>' + escHtml(h.attackerName || ("ID " + h.attackerId)) + '</td>' +
           '<td>' + escHtml(h.defenderName || ("ID " + h.defenderId)) + '</td>' +
-          '<td>' + Number(h.ff || 0).toFixed(2) + '</td>' +
+          '<td>' + (success ? Number(h.ff || 0).toFixed(2) : "—") + '</td>' +
           '<td>' + Number(h.before || 0).toLocaleString() + ' → ' + Number(h.after || 0).toLocaleString() + '</td>' +
           '<td>' + resultText + '</td></tr>';
       }).join("");
@@ -4129,12 +4134,13 @@
         const attacks=(Array.isArray(data.attacks)?data.attacks:[]).filter(a=>Number(a.started)>=war.start&&Number(a.started)<=war.end)
           .sort((a,b)=>Number(a.ended)-Number(b.ended)||Number(a.started)-Number(b.started)||Number(a.id)-Number(b.id));
         let score=0,goalReached=false;
-        const hits=attacks.map(a=>{const before=score,gain=Number(a.respect_gain||0);score+=gain;
-          const crossing=!goalReached&&before<scoreGoal&&score>=scoreGoal,afterGoal=goalReached;if(crossing)goalReached=true;
+        const hits=attacks.map(a=>{const success=["Attacked","Hospitalized","Mugged","Arrested","Looted","Assist","Special"].includes(String(a.result||""));
+          const before=score,gain=success?Number(a.respect_gain||0):0;if(success)score+=gain;
+          const crossing=success&&!goalReached&&before<scoreGoal&&score>=scoreGoal,afterGoal=success&&goalReached;if(crossing)goalReached=true;
           return {id:Number(a.id||0),started:Number(a.started||0),ended:Number(a.ended||0),
             attackerId:Number(a.attacker&&a.attacker.id||0),attackerName:String(a.attacker&&a.attacker.name||""),
             defenderId:Number(a.defender&&a.defender.id||0),defenderName:String(a.defender&&a.defender.name||""),
-            ff:Number(a.fair_fight||0),respect:gain,before,after:score,crossing,afterGoal,counts:!afterGoal&&Number(a.fair_fight||0)>=3};});
+            ff:Number(a.fair_fight||0),result:String(a.result||""),successful:success,respect:gain,before,after:score,crossing,afterGoal,counts:success&&!afterGoal&&Number(a.fair_fight||0)>=3};});
         const expectedFinalScore=Number(war.finalScore||0);
         const result={factionId:fid,warKey:war.warKey,scoreGoal,start:war.start,end:war.end,hits,totalRespect:score,expectedFinalScore,
           scoreMatches:expectedFinalScore>0?Math.abs(score-expectedFinalScore)<0.001:null,completedAt:nowTctEpochSec(),keySource:data.keySource||"unknown"};
