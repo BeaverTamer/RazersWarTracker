@@ -384,6 +384,24 @@
     a.atk-btn:hover { background: linear-gradient(180deg, #c62828, #8e1b1b); color: #fff; }
     a.atk-btn.atk-ready { background: linear-gradient(180deg, #2e7d32, #1b5e20); border-color: #66bb6a; }
     a.atk-btn.atk-ready:hover { background: linear-gradient(180deg, #43a047, #2e7d32); }
+    .faction-subtabs { display:flex; gap:6px; margin:8px 0; }
+    .faction-subtabs button { background:#242424; border:1px solid #3a3a3a; color:#ddd; }
+    .faction-subtabs button.active { background:#303f52; border-color:#5b8fc7; color:#fff; }
+    .hit-audit-panel { display:none; background:#181818; border:1px solid #2a2a2a; border-radius:6px; padding:12px; }
+    .hit-audit-toolbar { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin:10px 0; }
+    .hit-audit-toolbar input { min-width:190px; max-width:320px; flex:1 1 220px; }
+    .hit-audit-status { color:#aaa; font-size:.82rem; margin:8px 0; }
+    .hit-audit-summary { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .hit-audit-stat { background:#222; border:1px solid #383838; border-radius:6px; padding:8px 11px; min-width:110px; }
+    .hit-audit-stat b { display:block; font-size:1.1rem; color:#fff; }
+    .hit-audit-stat span { color:#aaa; font-size:.76rem; }
+    .hit-audit-table-wrap { overflow-x:auto; }
+    .hit-audit-table { width:100%; border-collapse:collapse; font-size:.82rem; min-width:680px; }
+    .hit-audit-table th,.hit-audit-table td { padding:7px 8px; border-bottom:1px solid #333; text-align:left; white-space:nowrap; }
+    .hit-audit-table th { color:#bbb; background:#202020; }
+    .hit-audit-table tr.audit-after-goal td { color:#999; }
+    .audit-counted { color:#81c784; font-weight:700; }
+    .audit-after { color:#ffb74d; font-weight:700; }
     .log-view { display: none; background: #181818; border: 1px solid #2a2a2a; border-radius: 6px; padding: 12px; }
     .log-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .log-header h2 { margin: 0; font-size: 1rem; }
@@ -673,6 +691,10 @@
       <div class="war-bar-enemy" id="warBarEnemy" style="width: 50%;"></div>
     </div>
   </div>
+  <div class="faction-subtabs" id="factionSubtabs">
+    <button type="button" class="active" id="factionRosterSubtab" onclick="switchFactionSubView('roster')">Roster</button>
+    <button type="button" id="factionAuditSubtab" onclick="switchFactionSubView('audit')">Hit Audit</button>
+  </div>
   <div class="board" id="swipeBoard">
     <div class="panel" id="allyPanel">
       <div class="panel-header">
@@ -728,6 +750,28 @@
           <tbody id="enemyBody"></tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <div class="hit-audit-panel" id="hitAuditView">
+    <div class="log-header">
+      <h2 id="hitAuditHeading">War Hit Audit</h2>
+      <button type="button" onclick="switchFactionSubView('roster')">Back to Roster</button>
+    </div>
+    <div class="hit-audit-status" id="hitAuditMetaStatus">Loading saved war audit information…</div>
+    <div class="hit-audit-toolbar">
+      <input type="password" id="hitAuditKeyInput" autocomplete="off" placeholder="Optional Limited Access audit key" title="Faction → Attacks permission required. Your saved flight key will be tried first." />
+      <button type="button" onclick="saveWarAuditKey()">Save Audit Key</button>
+      <button type="button" onclick="revokeWarAuditKey()">Revoke Audit Key</button>
+      <button type="button" class="load-btn" id="runHitAuditBtn" onclick="runWarHitAudit()">Run / Refresh Audit</button>
+    </div>
+    <div class="hit-audit-status" id="hitAuditStatus">If your encrypted flight key includes Faction → Attacks, the tracker can reuse it. Otherwise save a separate audit key here.</div>
+    <div class="hit-audit-summary" id="hitAuditSummary"></div>
+    <div class="hit-audit-table-wrap">
+      <table class="hit-audit-table">
+        <thead><tr><th>#</th><th>Player</th><th>Target</th><th>FF</th><th>Respect before → after</th><th>Audit result</th></tr></thead>
+        <tbody id="hitAuditBody"><tr><td colspan="6" style="color:#777;">No audit loaded.</td></tr></tbody>
+      </table>
     </div>
   </div>
 
@@ -836,6 +880,7 @@
       { keys: ["uae", "emirates", "emirati"], code: "UAE" },
       { keys: ["south africa", "south african"], code: "SA" }
     ];
+    let activeFactionSubView = sessionStorage.getItem("razers_faction_subview") === "audit" ? "audit" : "roster";
     let selectedFactionId = sessionStorage.getItem("razers_tab") === LOG_TAB_ID
       ? LOG_TAB_ID
       : (sessionStorage.getItem("razers_tab") === BSP_TAB_ID ? BSP_TAB_ID : (Number(sessionStorage.getItem("razers_tab")) || 40449));
@@ -864,6 +909,7 @@
     let currentUserPosition = sessionStorage.getItem("razers_user_position") || "";
     let cachedData = { ally: null, enemy: null };
     let activeWarInfo = null;
+    let activeWarFactionId = 0;
     let apiIntervalId = null;
     let reviveScanBusySide = null;
     let playerQuery = "";
@@ -2748,6 +2794,7 @@
     let warTerms = { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     let lastTermsJson = "";
     let termsFactionId = 0;
+    let termsLoadedFactionId = 0;
     let termsSaveTimer = null;
     let termsEditAtMs = 0;
     function blankTerms() {
@@ -2835,6 +2882,7 @@
         termsSaveTimer = null;
         termsEditAtMs = 0;
         termsFactionId = fid;
+        termsLoadedFactionId = 0;
         lastTermsJson = "";
         warTerms = blankTerms();
         renderTermsPanel();
@@ -2844,6 +2892,7 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         const remote = await res.json();
         if (termsFactionNumeric() !== fid) return;
+        termsLoadedFactionId = fid;
         const remoteUpdatedAtMs = Number(remote?.updatedAtMs || 0) || (Number(remote?.at || 0) * 1000);
         const currentLocalUpdatedAtMs = Number(warTerms.updatedAtMs || 0) || (Number(warTerms.at || 0) * 1000);
         if (remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
@@ -2974,6 +3023,13 @@
           lastTermsJson = JSON.stringify(warTerms);
           termsEditAtMs = 0;
           await logTermsChange(prev, payload, fid);
+          const auditHistory = warStateHistory[String(fid)];
+          if (auditHistory && auditHistory.active && activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War") {
+            auditHistory.scoreGoal = payload.scoreGoal;
+            auditHistory.terms = payload.terms;
+            saveWarStateHistory();
+            await saveHitAuditMetaSnapshot(fid, activeWarInfo, auditHistory);
+          }
           statusBarEl.textContent = "Terms synced (" + new Date().toLocaleTimeString() + ")";
           return;
         } catch (err) {
@@ -3574,6 +3630,418 @@
       }
     }
 
+    function hitAuditWarToken(warKey) {
+      return String(warKey || "").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 120);
+    }
+    async function saveHitAuditMetaSnapshot(factionId, warInfo, history) {
+      const fid = Number(factionId || 0);
+      const source = warInfo || history || {};
+      const type = String(source.type || (history && history.type) || "");
+      if (!fid || type !== "Ranked War") return null;
+      const oppId = Number(source.oppId || (history && history.oppId) || 0);
+      const start = Number(source.start || (history && history.start) || 0);
+      const end = Number(source.end || (history && history.end) || 0);
+      const warKey = String(source.warKey || (warInfo && warInfo.oppId ? ("Ranked War_" + oppId + "_" + start) : "") || (history && history.warKey) || "");
+      if (!oppId || !start || !warKey) return null;
+      const goal = Number(history && Object.prototype.hasOwnProperty.call(history, "scoreGoal") ? history.scoreGoal : warTerms.scoreGoal || 0);
+      const terms = String(history && Object.prototype.hasOwnProperty.call(history, "terms") ? history.terms : warTerms.terms || "").trim();
+      const meta = {
+        factionId: fid, opponentId: oppId,
+        opponentName: String(source.oppName || source.enemyName || (history && history.oppName) || "Opponent"),
+        factionName: String(source.allyName || (history && history.allyName) || (OUR_FACTIONS.find(f => f.id === fid) || {}).name || "Faction"),
+        warKey, type, start, end, endKnown: end > 0,
+        scoreGoal: goal, terms,
+        target: Number(source.target || (history && history.target) || 0),
+        finalScore: end > 0 && end <= nowTctEpochSec()
+          ? Number(source.allyScore || (history && history.allyScore) || 0)
+          : Number((history && history.finalScore) || 0),
+        capturedAt: nowTctEpochSec()
+      };
+      const signature = JSON.stringify({ ...meta, capturedAt: 0 });
+      const cacheKey = "razers_hit_audit_meta_" + fid + "_" + hitAuditWarToken(warKey);
+      if (localStorage.getItem(cacheKey) === signature) return meta;
+      const base = getDbBaseUrl();
+      if (!base) return meta;
+      try {
+        const url = base + "/hitAudit/" + fid + "/" + hitAuditWarToken(warKey) + "/meta.json";
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(meta)
+        });
+        if (!res.ok) throw new Error("Firebase HTTP " + res.status);
+        const pointerRes = await fetch(base + "/hitAudit/" + fid + "/latest.json", {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ warKey, token: hitAuditWarToken(warKey), updatedAt: nowTctEpochSec() })
+        });
+        if (!pointerRes.ok) throw new Error("Latest audit pointer HTTP " + pointerRes.status);
+        localStorage.setItem(cacheKey, signature);
+      } catch (e) {
+        console.warn("[RWT] Hit Audit metadata save failed:", e && e.message || e);
+      }
+      return meta;
+    }
+    async function recoverLatestHitAuditMeta(fid) {
+      const key = String(keyInput.value || "").trim();
+      if (!key || !OUR_FACTIONS.some(f => f.id === Number(fid)) || termsLoadedFactionId !== Number(fid)) return "";
+      if (activeWarFactionId === Number(fid) && activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) && Number(activeWarInfo.start) > 0) {
+        const activeKey = "Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start);
+        const activeHistory = warStateHistory[String(fid)] || {
+          warKey: activeKey, type: "Ranked War", oppId: Number(activeWarInfo.oppId),
+          start: Number(activeWarInfo.start), end: Number(activeWarInfo.end || 0),
+          target: Number(activeWarInfo.target || 0), oppName: String(activeWarInfo.enemyName || "Opponent"),
+          allyName: String(activeWarInfo.allyName || ""), allyScore: Number(activeWarInfo.allyScore || 0),
+          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || "")
+        };
+        activeHistory.warKey = activeKey;
+        activeHistory.type = "Ranked War";
+        activeHistory.oppId = Number(activeWarInfo.oppId);
+        activeHistory.start = Number(activeWarInfo.start);
+        activeHistory.end = Number(activeWarInfo.end || activeHistory.end || 0);
+        activeHistory.allyScore = Number(activeWarInfo.allyScore || 0);
+        activeHistory.scoreGoal = Number(warTerms.scoreGoal || 0);
+        activeHistory.terms = String(warTerms.terms || "");
+        await saveHitAuditMetaSnapshot(fid, activeWarInfo, activeHistory);
+        return activeKey;
+      }
+      try {
+        const data = await fetchTornApi("/v2/faction/" + Number(fid) + "/rankedwars?limit=20&timestamp=" + nowTctEpochSec() + "&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
+        let rows = data.ranked_wars || data.rankedWars || data.wars || data.rankedwars || [];
+        if (rows && !Array.isArray(rows) && typeof rows === "object") {
+          if (Array.isArray(rows.ranked)) rows = rows.ranked;
+          else rows = Object.values(rows);
+        }
+        if (!Array.isArray(rows)) return "";
+        const candidates = rows.map(w => {
+          const factions = Array.isArray(w && w.factions) ? w.factions : Object.entries((w && w.factions) || {}).map(([id, f]) => ({ id: Number(id), ...(f || {}) }));
+          const ours = factions.find(f => Number(f && (f.id || f.faction_id) || 0) === Number(fid));
+          const opp = factions.find(f => Number(f && (f.id || f.faction_id) || 0) !== Number(fid));
+          return {
+            type: "Ranked War", oppId: Number(opp && (opp.id || opp.faction_id) || 0),
+            enemyName: String(opp && opp.name || "Opponent"),
+            allyName: String(ours && ours.name || (OUR_FACTIONS.find(f => f.id === Number(fid)) || {}).name || "Faction"),
+            start: Number(w && (w.start || (w.war && w.war.start)) || 0),
+            end: Number(w && (w.end || (w.war && w.war.end)) || 0),
+            target: Number(w && w.target || 0),
+            allyScore: Number(ours && ours.score || 0)
+          };
+        }).filter(w => w.oppId && w.start > 0 && w.end > w.start);
+        candidates.sort((a, b) => b.end - a.end);
+        const latest = candidates[0];
+        if (!latest) return "";
+        const warKey = "Ranked War_" + latest.oppId + "_" + latest.start;
+        const base = getDbBaseUrl();
+        const pointerRes = base ? await fetch(base + "/hitAudit/" + Number(fid) + "/latest.json") : null;
+        const pointer = pointerRes && pointerRes.ok ? await pointerRes.json() : null;
+        if (pointer && pointer.warKey) {
+          const oldToken = hitAuditWarToken(pointer.warKey);
+          const oldRes = await fetch(base + "/hitAudit/" + Number(fid) + "/" + oldToken + "/meta.json");
+          const oldMeta = oldRes.ok ? await oldRes.json() : null;
+          if (oldMeta && Number(oldMeta.start) > latest.start) return String(pointer.warKey);
+          if (oldMeta && Number(oldMeta.start) === latest.start && Number(oldMeta.opponentId) === latest.oppId) {
+            const endChanged = Number(oldMeta.end || 0) !== latest.end;
+            const scoreChanged = Number(oldMeta.finalScore || 0) !== latest.allyScore;
+            if (endChanged || scoreChanged) {
+              oldMeta.end = latest.end;
+              oldMeta.endKnown = true;
+              oldMeta.finalScore = latest.allyScore;
+              await fetch(base + "/hitAudit/" + Number(fid) + "/" + oldToken + "/meta.json", {
+                method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(oldMeta)
+              });
+              await fetch(base + "/hitAudit/" + Number(fid) + "/latest.json", {
+                method: "PUT", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ warKey: String(pointer.warKey), token: oldToken, updatedAt: nowTctEpochSec() })
+              });
+            }
+            return String(pointer.warKey);
+          }
+        }
+        const history = {
+          warKey, type: latest.type, oppId: latest.oppId, start: latest.start, end: latest.end,
+          target: latest.target, oppName: latest.enemyName, allyName: latest.allyName,
+          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || ""),
+          allyScore: Number(latest.allyScore || 0)
+        };
+        await saveHitAuditMetaSnapshot(fid, { ...latest, warKey }, history);
+        return warKey;
+      } catch (e) {
+        console.warn("[RWT] Historical ranked-war metadata recovery failed:", e && e.message || e);
+        return "";
+      }
+    }
+    async function loadSharedHitAudit() {
+      const fid = getActiveRosterFactionId();
+      const history = warStateHistory[String(fid)] || {};
+      const last = history.lastEnded || history;
+      let warKey = String((activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
+      const heading = document.getElementById("hitAuditHeading");
+      const metaStatus = document.getElementById("hitAuditMetaStatus");
+      const status = document.getElementById("hitAuditStatus");
+      const body = document.getElementById("hitAuditBody");
+      const summary = document.getElementById("hitAuditSummary");
+      if (heading) heading.textContent = (OUR_FACTIONS.find(f => f.id === fid) || {}).name + " — War Hit Audit";
+      if (metaStatus) metaStatus.textContent = "Loading saved war terms and audit…";
+      if (termsLoadedFactionId !== fid) await syncTermsFromRemote();
+      const base = getDbBaseUrl();
+      if (!base) return;
+      try {
+        const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
+        const latest = latestRes.ok ? await latestRes.json() : null;
+        if (latest && latest.warKey) warKey = String(latest.warKey);
+      } catch (_) {}
+      const recoveredWarKey = await recoverLatestHitAuditMeta(fid);
+      if (recoveredWarKey) warKey = recoveredWarKey;
+      if (!warKey) {
+        if (metaStatus) metaStatus.textContent = "Checking Torn's ranked-war history for a recoverable war…";
+        warKey = await recoverLatestHitAuditMeta(fid);
+      }
+      if (!warKey) {
+        if (metaStatus) metaStatus.textContent = "No shared ranked-war audit record or recoverable score-goal snapshot was found.";
+        if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No war audit record found.</td></tr>';
+        if (summary) summary.innerHTML = "";
+        return;
+      }
+      const token = hitAuditWarToken(warKey);
+      try {
+        const [metaRes, resultRes] = await Promise.all([
+          fetch(base + "/hitAudit/" + fid + "/" + token + "/meta.json"),
+          fetch(base + "/hitAudit/" + fid + "/" + token + "/result.json")
+        ]);
+        const meta = metaRes.ok ? await metaRes.json() : null;
+        const result = resultRes.ok ? await resultRes.json() : null;
+        if (!meta) {
+          if (metaStatus) metaStatus.textContent = "No saved war snapshot found. The tracker needs to capture the war terms before cleanup.";
+          if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No saved audit metadata.</td></tr>';
+          if (summary) summary.innerHTML = "";
+          return;
+        }
+        if (metaStatus) {
+          metaStatus.textContent = meta.opponentName + " • " +
+            (meta.start ? new Date(meta.start * 1000).toLocaleString() : "Start unknown") + " • " +
+            (meta.endKnown && Number(meta.end) <= nowTctEpochSec() ? ("Ended " + new Date(meta.end * 1000).toLocaleString()) : "End time not confirmed") +
+            " • Score goal: " + (Number(meta.scoreGoal) > 0 ? Number(meta.scoreGoal).toLocaleString() : "Not set");
+        }
+        if (!(Number(meta.scoreGoal) > 0)) {
+          if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No score goal was set in this war\'s terms. Hit Audit is not applicable.</td></tr>';
+          if (summary) summary.innerHTML = "";
+          return;
+        }
+        if (result && Array.isArray(result.hits)) renderHitAuditResult(result);
+        else {
+          if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No completed audit yet. Use Run / Refresh Audit when the war end and score goal are confirmed.</td></tr>';
+          if (summary) summary.innerHTML = "";
+        }
+        if (status) {
+          status.textContent = currentUserFactionId === fid
+            ? "Your saved flight key will be checked first; if it lacks Faction → Attacks, save a separate audit key."
+            : "You can view shared results. Only a member of this faction with Faction → Attacks permission can run or refresh the audit.";
+          if (result && result.scoreMatches === false) {
+            status.textContent = "WARNING: reconstructed respect " + Number(result.totalRespect || 0).toLocaleString() +
+              " does not match Torn's final faction score " + Number(result.expectedFinalScore || 0).toLocaleString() +
+              ". Check attack-history completeness before relying on per-hit totals.";
+          } else if (result && result.scoreMatches === true) {
+            status.textContent += " Reconstructed respect matches Torn's final faction score.";
+          } else if (result && result.scoreMatches === null) {
+            status.textContent += " Torn's final score was unavailable for a completeness check.";
+          }
+        }
+      } catch (e) {
+        if (metaStatus) metaStatus.textContent = "Could not load shared audit: " + (e && e.message || "Firebase error");
+      }
+    }
+    function renderHitAuditResult(result) {
+      const hits = Array.isArray(result.hits) ? result.hits : [];
+      const summary = document.getElementById("hitAuditSummary");
+      const body = document.getElementById("hitAuditBody");
+      if (!summary || !body) return;
+      const high = hits.filter(h => Number(h.ff) >= 3).length;
+      const low = hits.length - high;
+      const after = hits.filter(h => h.afterGoal).length;
+      const counted = hits.filter(h => h.counts).length;
+      summary.innerHTML =
+        '<div class="hit-audit-stat"><b>' + hits.length.toLocaleString() + '</b><span>Total ranked-war hits</span></div>' +
+        '<div class="hit-audit-stat"><b>' + high.toLocaleString() + '</b><span>FF ≥ 3.0</span></div>' +
+        '<div class="hit-audit-stat"><b>' + low.toLocaleString() + '</b><span>FF &lt; 3.0</span></div>' +
+        '<div class="hit-audit-stat"><b>' + after.toLocaleString() + '</b><span>After score goal</span></div>' +
+        '<div class="hit-audit-stat"><b>' + counted.toLocaleString() + '</b><span>Counted through goal hit</span></div>';
+      if (!hits.length) {
+        body.innerHTML = '<tr><td colspan="6" style="color:#777;">No outgoing ranked-war hits were found in this war window.</td></tr>';
+        return;
+      }
+      body.innerHTML = hits.map((h, i) => {
+        const rowClass = h.afterGoal ? "audit-after-goal" : "";
+        const resultText = h.afterGoal ? '<span class="audit-after">After goal — excluded</span>' : '<span class="audit-counted">' + (h.crossing ? "Goal hit — counted" : "Counted") + '</span>';
+        return '<tr class="' + rowClass + '">' +
+          '<td>' + (i + 1) + '</td>' +
+          '<td>' + escHtml(h.attackerName || ("ID " + h.attackerId)) + '</td>' +
+          '<td>' + escHtml(h.defenderName || ("ID " + h.defenderId)) + '</td>' +
+          '<td>' + Number(h.ff || 0).toFixed(2) + '</td>' +
+          '<td>' + Number(h.before || 0).toLocaleString() + ' → ' + Number(h.after || 0).toLocaleString() + '</td>' +
+          '<td>' + resultText + '</td></tr>';
+      }).join("");
+    }
+    async function saveWarAuditKey() {
+      if (!currentUserId || currentUserFactionId !== getActiveRosterFactionId()) {
+        alert("You must be unlocked as a member of the faction whose audit key you are saving.");
+        return;
+      }
+      const input = document.getElementById("hitAuditKeyInput");
+      const apiKey = String(input && input.value || "").trim();
+      if (!/^[A-Za-z0-9]{16}$/.test(apiKey)) { alert("Enter a valid 16-character Torn API key."); return; }
+      const notice = "This optional key will be encrypted in Cloudflare KV and used only to retrieve this faction's historical ranked-war attacks. It requires Faction → Attacks permission. It is stored separately from your flight key, is never written to Firebase, and can be revoked here.";
+      if (!confirm(notice)) return;
+      const status = document.getElementById("hitAuditStatus");
+      if (status) status.textContent = "Saving encrypted audit key…";
+      try {
+        const res = await fetch(TORN_PROXY_URL + "/audit", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "audit-save", player_id: String(currentUserId), faction_id: getActiveRosterFactionId(), apiKey })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) throw new Error(data.error || ("Worker HTTP " + res.status));
+        localStorage.setItem("razers_audit_key_saved", "1");
+        if (input) input.value = "";
+        if (status) status.textContent = "Audit key saved encrypted. The flight key remains unchanged.";
+      } catch (e) {
+        if (status) status.textContent = "Audit key save failed: " + (e && e.message || "Worker error");
+      }
+    }
+    async function revokeWarAuditKey() {
+      if (!currentUserId) { alert("Unlock the tracker first."); return; }
+      const proofKey = String(keyInput.value || "").trim();
+      if (!/^[A-Za-z0-9]{16}$/.test(proofKey)) { alert("Your Public Torn API key must be entered in the tracker to prove account ownership."); return; }
+      if (!confirm("Permanently delete your separately stored audit key? Your flight key will not be changed.")) return;
+      const status = document.getElementById("hitAuditStatus");
+      if (status) status.textContent = "Revoking audit key…";
+      try {
+        const res = await fetch(TORN_PROXY_URL + "/audit", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "audit-revoke", player_id: String(currentUserId), proofKey })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) throw new Error(data.error || ("Worker HTTP " + res.status));
+        localStorage.removeItem("razers_audit_key_saved");
+        if (status) status.textContent = "Separate audit key revoked. Your flight key is untouched.";
+      } catch (e) {
+        if (status) status.textContent = "Revoke failed: " + (e && e.message || "Worker error");
+      }
+    }
+    async function resolveHitAuditWarEnd(meta) {
+      const key = String(keyInput.value || "").trim();
+      if (!key || !meta || !Number(meta.factionId) || !Number(meta.start)) return 0;
+      const data = await fetchTornApi("/v2/faction/" + Number(meta.factionId) + "/rankedwars?limit=100&timestamp=" + nowTctEpochSec() + "&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
+      let rows = data.ranked_wars || data.rankedWars || data.wars || data.rankedwars || [];
+      if (rows && !Array.isArray(rows) && typeof rows === "object") {
+        if (Array.isArray(rows.ranked)) rows = rows.ranked;
+        else rows = Object.values(rows);
+      }
+      if (!Array.isArray(rows)) return 0;
+      const match = rows.find(w => {
+        const start = Number(w && (w.start || (w.war && w.war.start)) || 0);
+        const factions = Array.isArray(w && w.factions) ? w.factions : Object.entries((w && w.factions) || {}).map(([id, f]) => ({ id: Number(id), ...(f || {}) }));
+        const ids = factions.map(f => Number(f && (f.id || f.faction_id) || 0));
+        return start === Number(meta.start) && ids.includes(Number(meta.factionId)) && ids.includes(Number(meta.opponentId));
+      });
+      return Number(match && (match.end || (match.war && match.war.end)) || 0);
+    }
+    async function runWarHitAudit() {
+      const fid = getActiveRosterFactionId();
+      if (!currentUserId || currentUserFactionId !== fid) {
+        alert("To retrieve attacks, unlock the tracker with a key belonging to a member of this faction. Other members can still view the shared audit.");
+        return;
+      }
+      if (termsLoadedFactionId !== fid) await syncTermsFromRemote();
+      const base = getDbBaseUrl();
+      const history = warStateHistory[String(fid)] || {};
+      const last = history.lastEnded || history;
+      let warKey = String((activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War" && Number(activeWarInfo.oppId) ? ("Ranked War_" + Number(activeWarInfo.oppId) + "_" + Number(activeWarInfo.start || 0)) : "") || (last.type === "Ranked War" ? last.warKey : "") || "");
+      if (!base) { alert("Shared audit storage is not available."); return; }
+      try {
+        const latestRes = await fetch(base + "/hitAudit/" + fid + "/latest.json");
+        const latest = latestRes.ok ? await latestRes.json() : null;
+        if (latest && latest.warKey) warKey = String(latest.warKey);
+      } catch (_) {}
+      const recoveredWarKey = await recoverLatestHitAuditMeta(fid);
+      if (recoveredWarKey) warKey = recoveredWarKey;
+      if (!warKey) {
+        if (status) status.textContent = "Recovering the latest ranked war from Torn history…";
+        warKey = await recoverLatestHitAuditMeta(fid);
+      }
+      if (!warKey) { alert("No saved ranked-war record or recoverable score-goal snapshot is available."); return; }
+      const token = hitAuditWarToken(warKey);
+      const status = document.getElementById("hitAuditStatus");
+      if (status) status.textContent = "Loading saved war terms…";
+      try {
+        const metaRes = await fetch(base + "/hitAudit/" + fid + "/" + token + "/meta.json");
+        const meta = metaRes.ok ? await metaRes.json() : null;
+        if (!meta) throw new Error("No saved war metadata. The war terms must be captured before audit.");
+        if (!(Number(meta.scoreGoal) > 0)) throw new Error("No score goal was set in this war's terms. Hit Audit is not applicable.");
+        if (!(Number(meta.start) > 0)) throw new Error("The exact war start timestamp is missing.");
+        if (!(Number(meta.end) > 0) || Number(meta.end) > nowTctEpochSec()) {
+          if (status) status.textContent = "Confirming the actual ranked-war end time from Torn's history…";
+          const resolvedEnd = await resolveHitAuditWarEnd(meta);
+          if (!(resolvedEnd > Number(meta.start)) || resolvedEnd > nowTctEpochSec()) {
+            throw new Error("Torn's ranked-war history has not returned a confirmed past end time for this war yet. Try again shortly.");
+          }
+          meta.end = resolvedEnd;
+          meta.endKnown = true;
+          const updateMeta = await fetch(base + "/hitAudit/" + fid + "/" + token + "/meta.json", {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta)
+          });
+          if (!updateMeta.ok) throw new Error("End time confirmed, but the shared war metadata could not be updated.");
+        }
+        if (Number(meta.end) <= Number(meta.start) || Number(meta.end) > nowTctEpochSec()) throw new Error("The saved war end timestamp is invalid or still in the future.");
+        if (status) status.textContent = "Retrieving historical outgoing ranked-war attacks…";
+        const res = await fetch(TORN_PROXY_URL + "/audit", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "audit-fetch", player_id: String(currentUserId), faction_id: fid,
+            from: Math.max(1, Number(meta.start) - 120), to: Number(meta.end) + 120
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) throw new Error(data.error || ("Worker HTTP " + res.status));
+        const attacks = (Array.isArray(data.attacks) ? data.attacks : [])
+          .filter(a => Number(a.started) >= Number(meta.start) && Number(a.started) <= Number(meta.end))
+          .sort((a, b) => Number(a.ended) - Number(b.ended) || Number(a.started) - Number(b.started) || Number(a.id) - Number(b.id));
+        let score = 0, goalReached = false;
+        const hits = attacks.map(a => {
+          const before = score;
+          const gain = Number(a.respect_gain || 0);
+          score += gain;
+          const crossing = !goalReached && before < Number(meta.scoreGoal) && score >= Number(meta.scoreGoal);
+          const afterGoal = goalReached;
+          if (crossing) goalReached = true;
+          return {
+            id: Number(a.id || 0), started: Number(a.started || 0), ended: Number(a.ended || 0),
+            attackerId: Number(a.attacker && a.attacker.id || 0),
+            attackerName: String(a.attacker && a.attacker.name || ""),
+            defenderId: Number(a.defender && a.defender.id || 0),
+            defenderName: String(a.defender && a.defender.name || ""),
+            ff: Number(a.fair_fight || 0), respect: gain,
+            before, after: score, crossing, afterGoal, counts: !afterGoal
+          };
+        });
+        const expectedFinalScore = Number(meta.finalScore || 0);
+        const scoreMatches = expectedFinalScore > 0 ? Math.abs(score - expectedFinalScore) < 0.001 : null;
+        const result = {
+          factionId: fid, warKey, scoreGoal: Number(meta.scoreGoal), start: Number(meta.start), end: Number(meta.end),
+          hits, totalRespect: score, expectedFinalScore, scoreMatches,
+          completedAt: nowTctEpochSec(), keySource: data.keySource || "unknown"
+        };
+        const saveRes = await fetch(base + "/hitAudit/" + fid + "/" + token + "/result.json", {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(result)
+        });
+        if (!saveRes.ok) throw new Error("Audit retrieved, but shared Firebase save failed (HTTP " + saveRes.status + ").");
+        renderHitAuditResult(result);
+        if (status) status.textContent = "Audit complete • " + hits.length + " ranked-war hits • saved for the faction • " +
+          (scoreMatches === null ? "final score not available for verification" : scoreMatches ? "respect total matches Torn's final score" : "WARNING: respect total " + score.toLocaleString() + " does not match Torn's final score " + expectedFinalScore.toLocaleString()) +
+          " • key source: " + result.keySource;
+      } catch (e) {
+        if (status) status.textContent = "Audit not completed: " + (e && e.message || "Unknown error");
+      }
+    }
+
     async function checkAndHandleWarEnd(factionId, allyData, warInfo, enemyData) {
       const fKey = String(factionId);
       const prev = warStateHistory[fKey] || null;
@@ -3600,16 +4068,26 @@
       }
 
       if (isOngoingWar) {
+        // Save the previous war's terms before the existing cleanup clears them.
+        const oppChanged = Boolean(prev && prev.active && prev.oppId && Number(prev.oppId) !== Number(warInfo.oppId));
+        if (oppChanged) await saveHitAuditMetaSnapshot(factionId, null, prev);
         // Only clear the previous war's caches if the opponent actually changed.
         // A warKey string change (start time filling in, etc.) is the same war — do not wipe BSP.
-        const oppChanged = Boolean(prev && prev.active && prev.oppId && Number(prev.oppId) !== Number(warInfo.oppId));
         if (oppChanged) {
           const oldIds = Array.from(new Set([...allyMemberIds, ...(prev.oppMembers || [])]));
           await autoClearPostWarState(oldIds, factionId, prev.oppId || 0, prev.warKey || "");
           await resetWarTermsForWarEnd(factionId);
         }
-        warStateHistory[fKey] = { active: true, warKey, oppId: Number(warInfo.oppId), oppMembers: enemyMemberIds };
+        warStateHistory[fKey] = {
+          active: true, warKey, type: String(warInfo.type || ""),
+          oppId: Number(warInfo.oppId), oppMembers: enemyMemberIds,
+          start: Number(warInfo.start || 0), end: Number(warInfo.end || 0),
+          target: Number(warInfo.target || 0), oppName: String(warInfo.enemyName || "Opponent"),
+          allyName: String(warInfo.allyName || ""), allyScore: Number(warInfo.allyScore || 0),
+          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || "")
+        };
         saveWarStateHistory();
+        await saveHitAuditMetaSnapshot(factionId, warInfo, warStateHistory[fKey]);
       } else if (warEndedNow) {
         const prevOppId = Number((prev && prev.oppId) || (warInfo && warInfo.oppId) || 0);
         const effectiveWarKey = warKey || (prev && prev.warKey) || "ended";
@@ -3618,15 +4096,35 @@
           (prev && prev.active) || prevOppId || warTerms.termed || Number(warTerms.scoreGoal) > 0 || warTerms.terms
         );
         if (shouldClean) {
+          let endMeta = null;
+          if (!warInfo && prev && prev.active) {
+            const recoveredKey = await recoverLatestHitAuditMeta(factionId);
+            if (recoveredKey) {
+              try {
+                const token = hitAuditWarToken(recoveredKey);
+                const base = getDbBaseUrl();
+                const recoveredRes = await fetch(base + "/hitAudit/" + Number(factionId) + "/" + token + "/meta.json");
+                if (recoveredRes.ok) endMeta = await recoveredRes.json();
+              } catch (_) {}
+            }
+          }
+          if (!endMeta) endMeta = await saveHitAuditMetaSnapshot(factionId, warInfo, prev);
           const allWarMemberIds = Array.from(new Set([...allyMemberIds, ...enemyMemberIds]));
           await autoClearPostWarState(allWarMemberIds, factionId, prevOppId, effectiveWarKey);
           await resetWarTermsForWarEnd(factionId);
           warStateHistory[fKey] = {
             active: false,
-            warKey: warKey || (prev && prev.warKey) || "",
+            warKey: effectiveWarKey,
             cleanedForWarKey: effectiveWarKey,
             oppId: 0,
-            oppMembers: []
+            oppMembers: [],
+            lastEnded: endMeta || {
+              warKey: effectiveWarKey, type: String((warInfo && warInfo.type) || (prev && prev.type) || ""),
+              oppId: prevOppId, start: Number((warInfo && warInfo.start) || (prev && prev.start) || 0),
+              end: Number((warInfo && warInfo.end) || (prev && prev.end) || 0),
+              scoreGoal: Number(warTerms.scoreGoal || (prev && prev.scoreGoal) || 0),
+              terms: String(warTerms.terms || (prev && prev.terms) || "")
+            }
           };
           saveWarStateHistory();
           statusBarEl.textContent = "War ended • Auto-cleared Terms, Med/On-It, Flight, Revive, History & BSP/FF cache";
@@ -4500,6 +4998,12 @@
         switchTab(parsedId);
       }
     });
+    function switchFactionSubView(view) {
+      activeFactionSubView = view === "audit" ? "audit" : "roster";
+      sessionStorage.setItem("razers_faction_subview", activeFactionSubView);
+      updateActiveTab();
+      if (activeFactionSubView === "audit") loadSharedHitAudit();
+    }
     async function switchTab(id) {
       if (id === LOG_TAB_ID && !canViewFlagLog()) {
         id = activeRosterFactionId;
@@ -4509,6 +5013,8 @@
       }
       const wasBsp = selectedFactionId === BSP_TAB_ID;
       selectedFactionId = (id === LOG_TAB_ID || id === BSP_TAB_ID) ? id : Number(id);
+      if (typeof id === "number" || (typeof id === "string" && id !== LOG_TAB_ID && id !== BSP_TAB_ID)) activeFactionSubView = "roster";
+      sessionStorage.setItem("razers_faction_subview", activeFactionSubView);
       if (typeof selectedFactionId === "number" && OUR_FACTIONS.some(f => f.id === selectedFactionId)) {
         activeRosterFactionId = selectedFactionId;
         sessionStorage.setItem("razers_active_roster", String(activeRosterFactionId));
@@ -4546,11 +5052,16 @@
     function updateActiveTab() {
       const isLog = selectedFactionId === LOG_TAB_ID;
       const isBsp = selectedFactionId === BSP_TAB_ID;
+      const isAudit = !isLog && !isBsp && activeFactionSubView === "audit";
       const filterPanel = document.getElementById("rwFilterPanel");
-      if (filterPanel) filterPanel.style.display = (isLog || isBsp) ? "none" : "";
-      swipeBoard.style.display = (isLog || isBsp) ? "none" : "";
+      if (filterPanel) filterPanel.style.display = (isLog || isBsp || isAudit) ? "none" : "";
+      swipeBoard.style.display = (isLog || isBsp || isAudit) ? "none" : "";
       document.getElementById("flagLogView").style.display = isLog ? "block" : "none";
       document.getElementById("bspTabView").style.display = isBsp ? "block" : "none";
+      document.getElementById("hitAuditView").style.display = isAudit ? "block" : "none";
+      document.getElementById("factionSubtabs").style.display = (isLog || isBsp) ? "none" : "flex";
+      document.getElementById("factionRosterSubtab").classList.toggle("active", !isAudit);
+      document.getElementById("factionAuditSubtab").classList.toggle("active", isAudit);
       tabContainer.querySelectorAll("button[data-id]").forEach(b => {
         const raw = b.dataset.id;
         const bId = (raw === LOG_TAB_ID || raw === BSP_TAB_ID) ? raw : Number(raw);
@@ -4678,6 +5189,7 @@
       return null;
     }
     function updateWarBanner(warInfo, enemyFactionData) {
+      activeWarFactionId = getActiveRosterFactionId();
       if (!warInfo) { warBannerEl.style.display = "none"; activeWarInfo = null; paintTermsBar(); syncNegotiationCardVisibility(); return; }
       activeWarInfo = warInfo;
       const enemyName = (enemyFactionData && enemyFactionData.name) ? enemyFactionData.name : warInfo.enemyName;
@@ -5342,7 +5854,9 @@
       lockScreenEl.hidden = true;
       appEl.style.display = "";
       updateActiveTab();
-      fetchAllData();
+      fetchAllData().then(() => {
+        if (activeFactionSubView === "audit") loadSharedHitAudit();
+      });
       setupApiInterval();
       setupFlagsInterval();
     }
