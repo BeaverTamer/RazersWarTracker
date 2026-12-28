@@ -4142,7 +4142,35 @@
         }
       }
     } catch (e) {}
+    const FLIGHT_STATUS_HISTORY_KEY = "razers_flight_status_history_v1";
+    const FLIGHT_STATUS_FRESHNESS_SEC = 180;
     let lastKnownStates = {};
+    try {
+      const savedStates = JSON.parse(localStorage.getItem(FLIGHT_STATUS_HISTORY_KEY) || "{}");
+      const now = nowTctEpochSec();
+      if (savedStates && typeof savedStates === "object" && !Array.isArray(savedStates)) {
+        for (const [key, record] of Object.entries(savedStates)) {
+          const at = Number(record && record.at || 0);
+          const age = now - at;
+          if (record && typeof record === "object" && typeof record.state === "string" &&
+              at > 0 && age >= 0 && age <= 600) lastKnownStates[key] = record;
+        }
+      }
+    } catch (e) {}
+    function saveLastKnownStates() {
+      try {
+        const now = nowTctEpochSec();
+        const freshStates = {};
+        for (const [key, record] of Object.entries(lastKnownStates)) {
+          const at = Number(record && record.at || 0);
+          const age = now - at;
+          if (record && typeof record === "object" && at > 0 && age >= 0 && age <= 600) {
+            freshStates[key] = record;
+          }
+        }
+        localStorage.setItem(FLIGHT_STATUS_HISTORY_KEY, JSON.stringify(freshStates));
+      } catch (e) {}
+    }
     let landedTimestamps = {};
     function saveFlightStarts() {
       try { localStorage.setItem("razers_flight_starts", JSON.stringify(flightStarts)); } catch (e) {}
@@ -4153,7 +4181,7 @@
       const now = nowTctEpochSec();
       let changed = false;
       let cacheChanged = false;
-      const freshnessWindow = Math.max(60, Math.ceil((Number(currentRefreshInterval) || 15000) / 1000) * 2 + 10);
+      const freshnessWindow = FLIGHT_STATUS_FRESHNESS_SEC;
 
       for (const uid of Object.keys(flightStarts)) {
         if (isFlightExpired(flightStarts[uid], now)) {
@@ -4168,11 +4196,14 @@
         const id = String(m.id);
         const state = String(m.flightState || m.rawState || "");
         const route = String(m.label || "");
-        const prevKey = id + (isAlly ? "_ally" : "_enemy");
+        const factionKey = String(factionData.ID || (isAlly ? "ally" : "enemy"));
+        const prevKey = id + "_" + factionKey;
         const previous = lastKnownStates[prevKey] || null;
         const prevState = previous ? previous.state : "";
         const previousAt = previous ? Number(previous.at || 0) : 0;
-        const continuousObservation = Boolean(previousAt && now - previousAt <= freshnessWindow);
+        const continuousObservation = Boolean(
+          previousAt && now - previousAt >= 0 && now - previousAt <= freshnessWindow
+        );
         let expiredThisLeg = Boolean(previous && previous.flightExpired);
         let existing = flightStarts[id];
 
@@ -4278,6 +4309,7 @@
           lastKnownStates[prevKey] = { state, at: now, flightExpired: false };
         }
       }
+      saveLastKnownStates();
       if (changed || cacheChanged) saveFlightStarts();
     }
     function formatElapsedFlight(sec) {
