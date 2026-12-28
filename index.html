@@ -3791,6 +3791,24 @@
         if (status) status.textContent = "Revoke failed: " + (e && e.message || "Worker error");
       }
     }
+    async function resolveHitAuditWarEnd(meta) {
+      const key = String(keyInput.value || "").trim();
+      if (!key || !meta || !Number(meta.factionId) || !Number(meta.start)) return 0;
+      const data = await fetchTornApi("/v2/faction/" + Number(meta.factionId) + "/rankedwars?limit=100&key=" + encodeURIComponent(key) + "&comment=RazersWarTrackerHitAudit");
+      let rows = data.ranked_wars || data.rankedWars || data.wars || data.rankedwars || [];
+      if (rows && !Array.isArray(rows) && typeof rows === "object") {
+        if (Array.isArray(rows.ranked)) rows = rows.ranked;
+        else rows = Object.values(rows);
+      }
+      if (!Array.isArray(rows)) return 0;
+      const match = rows.find(w => {
+        const start = Number(w && (w.start || (w.war && w.war.start)) || 0);
+        const factions = Array.isArray(w && w.factions) ? w.factions : Object.entries((w && w.factions) || {}).map(([id, f]) => ({ id: Number(id), ...(f || {}) }));
+        const ids = factions.map(f => Number(f && (f.id || f.faction_id) || 0));
+        return start === Number(meta.start) && ids.includes(Number(meta.factionId)) && ids.includes(Number(meta.opponentId));
+      });
+      return Number(match && (match.end || (match.war && match.war.end)) || 0);
+    }
     async function runWarHitAudit() {
       const fid = getActiveRosterFactionId();
       if (!currentUserId || currentUserFactionId !== fid) {
@@ -3810,7 +3828,18 @@
         const meta = metaRes.ok ? await metaRes.json() : null;
         if (!meta) throw new Error("No saved war metadata. The war terms must be captured before audit.");
         if (!(Number(meta.scoreGoal) > 0)) throw new Error("No score goal was set in this war's terms. Hit Audit is not applicable.");
-        if (!(Number(meta.start) > 0) || !(Number(meta.end) > 0)) throw new Error("The exact war start/end timestamps are not both confirmed yet.");
+        if (!(Number(meta.start) > 0)) throw new Error("The exact war start timestamp is missing.");
+        if (!(Number(meta.end) > 0)) {
+          if (status) status.textContent = "Confirming the actual ranked-war end time from Torn's war history…";
+          const resolvedEnd = await resolveHitAuditWarEnd(meta);
+          if (!(resolvedEnd > Number(meta.start))) throw new Error("Torn's ranked-war history has not returned a confirmed end time for this war yet. Try again shortly.");
+          meta.end = resolvedEnd;
+          meta.endKnown = true;
+          const updateMeta = await fetch(base + "/hitAudit/" + fid + "/" + token + "/meta.json", {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(meta)
+          });
+          if (!updateMeta.ok) throw new Error("End time confirmed, but the shared war metadata could not be updated.");
+        }
         if (Number(meta.end) <= Number(meta.start)) throw new Error("The saved war end timestamp is invalid.");
         if (status) status.textContent = "Retrieving historical outgoing ranked-war attacks…";
         const res = await fetch(TORN_PROXY_URL + "/audit", {
