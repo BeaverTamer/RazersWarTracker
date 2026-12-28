@@ -3946,10 +3946,12 @@
         if (!meta) throw new Error("No saved war metadata. The war terms must be captured before audit.");
         if (!(Number(meta.scoreGoal) > 0)) throw new Error("No score goal was set in this war's terms. Hit Audit is not applicable.");
         if (!(Number(meta.start) > 0)) throw new Error("The exact war start timestamp is missing.");
-        if (!(Number(meta.end) > 0)) {
-          if (status) status.textContent = "Confirming the actual ranked-war end time from Torn's war history…";
+        if (!(Number(meta.end) > 0) || Number(meta.end) > nowTctEpochSec()) {
+          if (status) status.textContent = "Confirming the actual ranked-war end time from Torn's history…";
           const resolvedEnd = await resolveHitAuditWarEnd(meta);
-          if (!(resolvedEnd > Number(meta.start))) throw new Error("Torn's ranked-war history has not returned a confirmed end time for this war yet. Try again shortly.");
+          if (!(resolvedEnd > Number(meta.start)) || resolvedEnd > nowTctEpochSec()) {
+            throw new Error("Torn's ranked-war history has not returned a confirmed past end time for this war yet. Try again shortly.");
+          }
           meta.end = resolvedEnd;
           meta.endKnown = true;
           const updateMeta = await fetch(base + "/hitAudit/" + fid + "/" + token + "/meta.json", {
@@ -3957,7 +3959,7 @@
           });
           if (!updateMeta.ok) throw new Error("End time confirmed, but the shared war metadata could not be updated.");
         }
-        if (Number(meta.end) <= Number(meta.start)) throw new Error("The saved war end timestamp is invalid.");
+        if (Number(meta.end) <= Number(meta.start) || Number(meta.end) > nowTctEpochSec()) throw new Error("The saved war end timestamp is invalid or still in the future.");
         if (status) status.textContent = "Retrieving historical outgoing ranked-war attacks…";
         const res = await fetch(TORN_PROXY_URL + "/audit", {
           method: "POST", headers: { "Content-Type": "application/json" },
