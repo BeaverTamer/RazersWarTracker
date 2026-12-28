@@ -3831,9 +3831,20 @@
           if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No completed audit yet. Use Run / Refresh Audit when the war end and score goal are confirmed.</td></tr>';
           if (summary) summary.innerHTML = "";
         }
-        if (status) status.textContent = currentUserFactionId === fid
-          ? "Your saved flight key will be checked first; if it lacks Faction → Attacks, save a separate audit key."
-          : "You can view shared results. Only a member of this faction with Faction → Attacks permission can run or refresh the audit.";
+        if (status) {
+          status.textContent = currentUserFactionId === fid
+            ? "Your saved flight key will be checked first; if it lacks Faction → Attacks, save a separate audit key."
+            : "You can view shared results. Only a member of this faction with Faction → Attacks permission can run or refresh the audit.";
+          if (result && result.scoreMatches === false) {
+            status.textContent = "WARNING: reconstructed respect " + Number(result.totalRespect || 0).toLocaleString() +
+              " does not match Torn's final faction score " + Number(result.expectedFinalScore || 0).toLocaleString() +
+              ". Check attack-history completeness before relying on per-hit totals.";
+          } else if (result && result.scoreMatches === true) {
+            status.textContent += " Reconstructed respect matches Torn's final faction score.";
+          } else if (result && result.scoreMatches === null) {
+            status.textContent += " Torn's final score was unavailable for a completeness check.";
+          }
+        }
       } catch (e) {
         if (metaStatus) metaStatus.textContent = "Could not load shared audit: " + (e && e.message || "Firebase error");
       }
