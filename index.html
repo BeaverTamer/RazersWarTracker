@@ -1352,7 +1352,20 @@
       return canAccessLeadershipTools();
     }
     function canViewNegotiationCard() {
-      return canAccessLeadershipTools();
+      // Negotiation is an alliance-wide leadership tool, not a selected-roster tool.
+      // A verified leader/co-leader of any Razer alliance faction keeps access
+      // while viewing another faction's roster.
+      if (!currentUserIdentityVerified || !Number.isSafeInteger(Number(currentUserId)) || Number(currentUserId) <= 0) return false;
+      if (isSuperAdmin()) return true;
+      const userFactionId = Number(currentUserFactionId || 0);
+      if (!OUR_FACTIONS.some(f => Number(f.id) === userFactionId)) return false;
+      const position = String(currentUserPosition || "").toLowerCase().trim();
+      if (position === "leader" || position === "co-leader" || position === "co leader" || position === "coleader") return true;
+      // Fallback to the verified user's own faction leadership IDs when available.
+      const fac = cachedData.ally;
+      if (!fac || Number(fac.ID) !== userFactionId) return false;
+      const uid = Number(currentUserId);
+      return (Number(fac.leaderId || 0) === uid) || (Number(fac.coLeaderId || 0) === uid);
     }
     function getActiveRosterFactionId() {
       const n = Number(selectedFactionId);
