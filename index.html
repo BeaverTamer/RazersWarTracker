@@ -5588,7 +5588,8 @@
       updateMasterClearVisibility();
       statusBarEl.textContent = "Syncing live data...";
       try {
-        await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
+        // Verify the Torn account before optional Firebase/background syncs. A failure in
+        // those unrelated syncs must never revoke an otherwise valid leadership identity.
         const userData = await fetchTornApi("/v2/user?selections=basic,faction&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
         const detectedName = (userData.profile && userData.profile.name) || userData.name;
         const detectedId = (userData.profile && (userData.profile.id || userData.profile.player_id)) || userData.id || userData.player_id || 0;
@@ -5597,6 +5598,7 @@
         const detectedPos = String(userFactionObj.position || (userData.profile && userData.profile.position) || "");
         rememberUser(detectedName, detectedId, detectedFactionId, detectedPos);
         const status = (userData.profile && userData.profile.status) || userData.status || {};
+        await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
         if (status && status.state) {
           if (status.state === "Traveling") { myCityCode = "TRAVEL"; myLocBadgeEl.textContent = "Your Location: Flying"; }
           else { myCityCode = detectCityCode((status.description || "") + " " + (status.details || "")); myLocBadgeEl.textContent = "Your Location: " + myCityCode; }
@@ -5653,8 +5655,8 @@
         refreshAllBspOpponentNames();
         }
       } catch (err) {
-        currentUserIdentityVerified = false;
-        updateMasterClearVisibility();
+        // Only the Torn identity verification above controls the verified-identity flag.
+        // Later faction/Firebase/cache failures are reported but do not revoke permissions.
         statusBarEl.textContent = "Torn API Error: " + err.message;
       } finally {
         fetchAllDataInFlight = false;
