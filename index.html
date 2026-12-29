@@ -479,6 +479,8 @@
     .lock-banner { display: block; width: 100%; height: auto; border-radius: 6px; margin-bottom: 14px; }
     .lock-card p { margin: 0; color: #aaa; font-size: 0.9rem; line-height: 1.45; }
     .lock-card input { width: 100%; margin: 14px 0; }
+    .lock-card .lock-remember { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: #aaa; font-size: 0.82rem; }
+    .lock-card .lock-remember input { width: auto; margin: 0; }
     .lock-actions { display: flex; gap: 8px; }
     .lock-error { color: #ef9a9a; min-height: 1.2em; margin-top: 12px; }
   </style>
@@ -490,6 +492,7 @@
       <img class="lock-banner" src="razers.png" alt="Razers" />
       <h1>Razer membership verified — enter your Torn Public API key.</h1>
       <input id="lockKey" type="password" autocomplete="off" placeholder="Public Torn API key for the same account" />
+      <label class="lock-remember"><input id="lockRemember" type="checkbox" /> Remember this device (stores the key only in this browser)</label>
       <div class="lock-actions">
         <button type="submit" class="load-btn">Unlock</button>
         <button type="button" class="toggle-btn" id="lockShow">Show</button>
@@ -6055,6 +6058,7 @@
     const appEl = document.getElementById("app");
     const lockFormEl = document.getElementById("lockForm");
     const lockKeyEl = document.getElementById("lockKey");
+    const lockRememberEl = document.getElementById("lockRemember");
     const lockShowEl = document.getElementById("lockShow");
     const lockErrorEl = document.getElementById("lockError");
     const RAZERS_FACTION_ID = 40449;
@@ -6137,6 +6141,12 @@
       lockErrorEl.textContent = "Checking account...";
       try {
         const authInfo = await verifyKey(key);
+        // Keep the War Tracker's choice aligned with the Hub's shared device
+        // preference. The key remains local to this browser and is never sent
+        // to Firebase or stored in Worker KV.
+        if (lockRememberEl.checked) {
+          try { localStorage.setItem(MEMBER_API_KEY_KEY, key); } catch (e) {}
+        }
         rememberUser(authInfo.name, authInfo.id, authInfo.factionId, authInfo.position);
         enterApp(key, authInfo);
       } catch (err) {
