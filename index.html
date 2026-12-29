@@ -1767,6 +1767,9 @@
       });
     }
     function getTargetOpponentId() {
+      if (selectedFactionId === BSP_TAB_ID && bspResolvedPair && bspResolvedPair.enemy && bspResolvedPair.enemy.id) {
+        return Number(bspResolvedPair.enemy.id);
+      }
       if (cachedData.enemy && cachedData.enemy.ID) return Number(cachedData.enemy.ID);
       if (activeWarInfo && activeWarInfo.oppId) return Number(activeWarInfo.oppId);
       const fKey = String(activeRosterFactionId || OUR_FACTIONS[0].id);
@@ -1967,7 +1970,12 @@
       if (!enemyTarget) {
         const hist = warStateHistory[String(targetFacId)];
         if (hist && hist.oppId) {
-          enemyTarget = { id: Number(hist.oppId), name: "Opponent [" + hist.oppId + "]", members: [] };
+          const rememberedName = getRememberedOpponentName(targetFacId);
+          enemyTarget = {
+            id: Number(hist.oppId),
+            name: rememberedName || ("Opponent [" + hist.oppId + "]"),
+            members: []
+          };
           if (hist.warKey) warKey = hist.warKey;
         }
       }
@@ -1988,6 +1996,11 @@
       const enemyCached = (enemyTarget && enemyTarget.id) ? (results[1] || null) : null;
       latestBspRecord = enemyCached || allyCached || null;
       updateBspDropdownOptions();
+      // The BSP tab can load before the main faction refresh has populated
+      // cachedData/activeWarInfo. Render the comparison from the resolved pair
+      // directly so cached ally + opponent records appear immediately after
+      // authentication or a full page reload.
+      renderNegoRosterChart(allyTarget.id, enemyTarget && enemyTarget.id ? enemyTarget.id : 0);
       renderBspTables();
       if (statusEl && !silent) {
         if (allyCached || enemyCached) {
