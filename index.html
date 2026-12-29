@@ -4372,8 +4372,12 @@
         const endedByTime = endTs > 0 && endTs <= nowSec;
         if (reachedTarget || endedByTime) warEndedNow = true;
         else isOngoingWar = true;
-      } else if (prev && prev.active) {
-        warEndedNow = true;
+      } else {
+        // A missing active-war record is not proof that the war ended.
+        // Torn can return a temporarily empty/incomplete wars payload; preserve
+        // the previous active state and terms until a positive end condition
+        // (reached target or an elapsed end timestamp) is present in warInfo.
+        console.warn("[RWT] No active war record; preserving terms until Torn confirms an end condition.");
       }
 
       if (isOngoingWar) {
