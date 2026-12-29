@@ -4983,7 +4983,8 @@
             (
               !existing ||
               existing.source === "worker-limited" ||
-              (continuousObservation && existing.source === "status-observation" &&
+              (continuousObservation &&
+                (existing.source === "status-observation" || existing.source === "companion-status") &&
                 existing.witnessed !== true && String(existing.route || "") === route)
             )
           ) {
@@ -4991,7 +4992,8 @@
             // when the prior public status was observed recently. Promote an
             // existing same-route estimate without resetting its start time.
             const witnessed = Boolean(continuousObservation);
-            const sameRouteEstimate = existing && existing.source === "status-observation" &&
+            const sameRouteEstimate = existing &&
+              (existing.source === "status-observation" || existing.source === "companion-status") &&
               String(existing.route || "") === route && Number(existing.start || 0) > 0;
             const start = sameRouteEstimate ? Number(existing.start) : now;
             const entry = {
@@ -5602,14 +5604,32 @@
       if (a.tier === 2) return (flightStarts[a.id] ? flightStarts[a.id].start : now) - (flightStarts[b.id] ? flightStarts[b.id].start : now);
       return a.sortKey.localeCompare(b.sortKey);
     }
-    function getTimerSortMetric(m, now) {
-      if (m.rawState === "Traveling" && flightStarts[m.id]) {
-        return Math.max(0, now - Number(flightStarts[m.id].start || now));
+    function getTimerSortGroup(m, now) {
+      if (m.rawState === "Hospital" || m.rawState === "Jail") return 0;
+      const flight = flightStarts[m.id];
+      if (m.rawState === "Traveling" && flight && Number(flight.landAt || 0) > now) return 0;
+      if (m.rawState === "Traveling") return 1;
+      return 2;
+    }
+    function compareTimerSort(a, b, now) {
+      const aGroup = getTimerSortGroup(a, now);
+      const bGroup = getTimerSortGroup(b, now);
+      if (aGroup !== bGroup) return aGroup - bGroup;
+      if (aGroup === 0) {
+        const aRemaining = a.rawState === "Traveling"
+          ? Math.max(0, Number(flightStarts[a.id]?.landAt || 0) - now)
+          : Math.max(0, Number(a.until || 0) - now);
+        const bRemaining = b.rawState === "Traveling"
+          ? Math.max(0, Number(flightStarts[b.id]?.landAt || 0) - now)
+          : Math.max(0, Number(b.until || 0) - now);
+        return aRemaining - bRemaining || compareDefaultStatus(a, b, now);
       }
-      if (m.until && m.until > 0) {
-        return Math.max(0, Number(m.until) - now);
+      if (aGroup === 1) {
+        const aElapsed = Math.max(0, now - Number(flightStarts[a.id]?.start || now));
+        const bElapsed = Math.max(0, now - Number(flightStarts[b.id]?.start || now));
+        return bElapsed - aElapsed || compareDefaultStatus(a, b, now);
       }
-      return Number.POSITIVE_INFINITY;
+      return compareDefaultStatus(a, b, now);
     }
     function updateSortHeaders(side) {
       const st = sortState[side] || { col: "status", dir: "asc" };
@@ -5630,6 +5650,10 @@
         } else {
           sortState[side] = { col: "status", dir: "asc" };
         }
+      } else if (col === "timer") {
+        // Timer sorting has a fixed operational priority: countdowns first,
+        // then elapsed flights longest-to-shortest. Do not reverse that order.
+        sortState[side] = { col: "timer", dir: "asc" };
       } else if (cur.col === col) {
         sortState[side] = { col, dir: cur.dir === "asc" ? "desc" : "asc" };
       } else {
@@ -5713,8 +5737,7 @@
           return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
         }
         if (activeSort.col === "timer") {
-          const cmp = getTimerSortMetric(a, now) - getTimerSortMetric(b, now);
-          return cmp !== 0 ? cmp * dirSign : compareDefaultStatus(a, b, now);
+          return compareTimerSort(a, b, now);
         }
         if (activeSort.col === "action") {
           const aDiff = a.until > 0 ? a.until - now : 0;
