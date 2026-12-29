@@ -5102,6 +5102,8 @@
       try {
         const remembered = localStorage.getItem(MEMBER_API_KEY_KEY);
         if (remembered) return remembered;
+        const activeTabKey = sessionStorage.getItem("razers_member_session_api_key");
+        if (activeTabKey) return activeTabKey;
         return sessionStorage.getItem("rwt_war_api_key") || "";
       } catch (e) { return ""; }
     }
