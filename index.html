@@ -5557,6 +5557,9 @@
       const key = keyInput.value.trim();
       if (!key || fetchAllDataInFlight) return;
       fetchAllDataInFlight = true;
+      // Re-verify the Torn identity on every refresh; a failed refresh must not leave old permissions active.
+      currentUserIdentityVerified = false;
+      updateMasterClearVisibility();
       statusBarEl.textContent = "Syncing live data...";
       try {
         await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
@@ -5566,7 +5569,7 @@
         const userFactionObj = userData.faction || {};
         const detectedFactionId = Number(userFactionObj.id || userFactionObj.faction_id || (userData.profile && userData.profile.faction_id) || 0);
         const detectedPos = String(userFactionObj.position || (userData.profile && userData.profile.position) || "");
-        if (detectedName || detectedId || detectedFactionId || detectedPos) rememberUser(detectedName, detectedId, detectedFactionId, detectedPos);
+        rememberUser(detectedName, detectedId, detectedFactionId, detectedPos);
         const status = (userData.profile && userData.profile.status) || userData.status || {};
         if (status && status.state) {
           if (status.state === "Traveling") { myCityCode = "TRAVEL"; myLocBadgeEl.textContent = "Your Location: Flying"; }
@@ -5624,6 +5627,8 @@
         refreshAllBspOpponentNames();
         }
       } catch (err) {
+        currentUserIdentityVerified = false;
+        updateMasterClearVisibility();
         statusBarEl.textContent = "Torn API Error: " + err.message;
       } finally {
         fetchAllDataInFlight = false;
