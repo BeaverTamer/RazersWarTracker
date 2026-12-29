@@ -488,8 +488,8 @@
   <div id="lockScreen">
     <form class="lock-card" id="lockForm">
       <img class="lock-banner" src="razers.png" alt="Razers" />
-      <h1>Welcome Razers, please input a public key.</h1>
-      <input id="lockKey" type="password" autocomplete="off" placeholder="Public Torn API key" />
+      <h1>Razer membership verified — enter your Torn Public API key.</h1>
+      <input id="lockKey" type="password" autocomplete="off" placeholder="Public Torn API key for the same account" />
       <div class="lock-actions">
         <button type="submit" class="load-btn">Unlock</button>
         <button type="button" class="toggle-btn" id="lockShow">Show</button>
@@ -924,6 +924,16 @@
     const MEMBER_DB_WORKER = "https://tornproxy.thebeavertamer.workers.dev/member/db";
     const MEMBER_SESSION_KEY = "razers_member_session";
     const MEMBER_API_KEY_KEY = "razers_member_api_key";
+    // Remove the previous unconditional key cache. Device persistence now happens
+    // only through the shared Member Access "Remember this device" choice.
+    try {
+      localStorage.removeItem("razers_public_key");
+      localStorage.removeItem("razers_auth_cache");
+      localStorage.removeItem("torn_pub_key");
+      sessionStorage.removeItem("razers_public_key");
+      sessionStorage.removeItem("razers_auth_cache");
+      document.cookie = "torn_pub_key=; Max-Age=0; path=/; SameSite=Lax";
+    } catch (e) {}
     let memberAuthUser = null;
     let memberAuthReady = false;
     const nativeFetch = window.fetch.bind(window);
