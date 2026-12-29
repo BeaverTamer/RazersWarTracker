@@ -35,7 +35,7 @@ jobs:
           if (!html.includes('https://beavertamer.github.io/RazerHub/member-auth.js')) {
             throw new Error('Shared Razer member-auth client is not loaded');
           }
-          if (!html.includes('/member/db?path=')) {
+          if (!html.includes('MEMBER_DB_WORKER') || !html.includes('encodeURIComponent(parsed.pathname)')) {
             throw new Error('Authenticated Firebase gateway routing is missing');
           }
           if (html.includes('AUTH_TTL_MS') || html.includes('readCachedAuth(savedKey)')) {
