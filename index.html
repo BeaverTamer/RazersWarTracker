@@ -349,8 +349,8 @@
     .pin-btn.pinned { opacity: 1; color: #fbbf24; filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.55)); }
     .admin-unflag-btn { background: rgba(229, 57, 53, 0.18); border: 1px solid rgba(229, 57, 53, 0.45); color: #ffcdd2; cursor: pointer; padding: 0 4px; font-size: 0.72rem; font-weight: 800; line-height: 15px; height: 16px; border-radius: 3px; flex-shrink: 0; }
     .admin-unflag-btn:hover { background: #c62828; color: #fff; }
-    .stat-subline { padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #ddd; font-family: monospace; white-space: normal; }
-    .stat-subline .sub-sort { cursor: pointer; padding: 0 2px; border-radius: 3px; }
+    .stat-subline { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 4px; padding-left: 14px; font-size: 0.68rem; line-height: 1.15; padding-bottom: 2px; color: #ddd; font-family: monospace; white-space: nowrap; }
+    .stat-subline .sub-sort { cursor: pointer; padding: 0; border-radius: 3px; white-space: nowrap; }
     .stat-subline .sub-sort.stat-bsp { color: #5c8fc9; font-weight: 800; }
     .stat-subline .sub-sort.stat-ff { color: #ffd54f; font-weight: 800; }
     .stat-subline .sub-sort:hover { background: rgba(144, 202, 249, 0.18); color: #fff; }
@@ -5848,11 +5848,6 @@
             bspSpan.title = "Sort by BSP — click to toggle low to high / high to low";
             bspSpan.onclick = (s => () => cycleColumnSort(s, "bsp"))(side);
             statSub.appendChild(bspSpan);
-          }
-          if (bspVal > 0 && ffVal > 0) {
-            const sep = document.createElement("span");
-            sep.textContent = " · ";
-            statSub.appendChild(sep);
           }
           if (ffVal > 0) {
             const isFfActive = activeSort.col === "ff";
