@@ -1025,7 +1025,17 @@
     let liveCountdownNodes = [];
     let liveFlightNodes = [];
     let flagAuditEntries = [];
+    const BSP_RECORDS_CACHE_KEY = "razers_bsp_records_cache_v1";
     let bspRecordsByFaction = {};
+    try {
+      const savedBspRecords = JSON.parse(localStorage.getItem(BSP_RECORDS_CACHE_KEY) || "{}");
+      if (savedBspRecords && typeof savedBspRecords === "object" && !Array.isArray(savedBspRecords)) {
+        bspRecordsByFaction = savedBspRecords;
+      }
+    } catch (e) { bspRecordsByFaction = {}; }
+    function saveLocalBspRecords() {
+      try { localStorage.setItem(BSP_RECORDS_CACHE_KEY, JSON.stringify(bspRecordsByFaction)); } catch (e) {}
+    }
     let latestBspRecord = null;
     let userFfMap = {};
     try { userFfMap = JSON.parse(localStorage.getItem("razers_user_ff_cache") || "{}"); } catch (e) { userFfMap = {}; }
@@ -1969,14 +1979,17 @@
       }
       if (!enemyTarget) {
         const hist = warStateHistory[String(targetFacId)];
-        if (hist && hist.oppId) {
+        const rememberedOpponent = bspOpponentNames[String(targetFacId)] || {};
+        const rememberedOppId = Number(rememberedOpponent.oppId || 0);
+        const opponentId = Number((hist && hist.oppId) || rememberedOppId || 0);
+        if (opponentId) {
           const rememberedName = getRememberedOpponentName(targetFacId);
           enemyTarget = {
-            id: Number(hist.oppId),
-            name: rememberedName || ("Opponent [" + hist.oppId + "]"),
+            id: opponentId,
+            name: rememberedName || ("Opponent [" + opponentId + "]"),
             members: []
           };
-          if (hist.warKey) warKey = hist.warKey;
+          if (hist && hist.warKey) warKey = hist.warKey;
         }
       }
 
@@ -2255,15 +2268,19 @@
       } catch (e) {}
     }
     async function loadCachedFfscouterRecord(facId, expectedWarKey) {
+      const localRecord = bspRecordsByFaction[String(facId)] || null;
       const base = getDbBaseUrl();
-      if (!base || !facId) return null;
+      if (!base || !facId) return localRecord;
       try {
         const res = await fetch(base + "/negoScouts/" + encodeURIComponent(String(facId)) + ".json");
-        if (!res.ok) return null;
+        if (!res.ok) return localRecord;
         const data = await res.json();
-        if (!data || !Array.isArray(data.allStats) || !data.allStats.length) return null;
+        // Keep the last usable local snapshot if the shared gateway/cache is
+        // temporarily unavailable or returns an empty record during reload.
+        if (!data || !Array.isArray(data.allStats) || !data.allStats.length) return localRecord;
         // Shared BSP stays until someone pulls again — do not reject on warKey mismatch.
         bspRecordsByFaction[String(facId)] = data;
+        saveLocalBspRecords();
         renderNegoRosterChart(getActiveRosterFactionId(), getTargetOpponentId());
         if (Number(facId) === Number(getTargetOpponentId())) {
           latestBspRecord = data;
@@ -2273,8 +2290,9 @@
           renderTables();
         }
         return data;
-      } catch (e) {}
-      return bspRecordsByFaction[String(facId)] || null;
+      } catch (e) {
+        return localRecord;
+      }
     }
     function mergeFfscouterRecord(existingRec, newEntries) {
       const mergedMap = new Map();
@@ -2329,6 +2347,7 @@
         at: nowTctEpochSec()
       };
       bspRecordsByFaction[String(facId)] = recordObj;
+      saveLocalBspRecords();
       renderNegoRosterChart(getActiveRosterFactionId(), getTargetOpponentId());
       if (Number(facId) === Number(getTargetOpponentId()) || !latestBspRecord) {
         latestBspRecord = recordObj;
@@ -2352,6 +2371,7 @@
       const base = getDbBaseUrl();
       if (!base || !facId) return;
       delete bspRecordsByFaction[String(facId)];
+      saveLocalBspRecords();
       if (latestBspRecord && Number(latestBspRecord.oppId) === Number(facId)) {
         latestBspRecord = null;
       }
