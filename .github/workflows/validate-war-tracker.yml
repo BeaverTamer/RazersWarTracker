@@ -1,0 +1,45 @@
+name: War Tracker validation
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - ".github/workflows/validate-war-tracker.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+
+jobs:
+  validate-inline-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate War Tracker inline JavaScript
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const html = readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter(match => !/\bsrc\s*=/.test(match[1]))
+            .map(match => match[2])
+            .filter(source => source.trim());
+          if (!scripts.length) throw new Error('No inline JavaScript found in index.html');
+          scripts.forEach((source, index) => writeFileSync('/tmp/rwt-inline-' + index + '.js', source));
+          if (!html.includes('https://beavertamer.github.io/RazerHub/member-auth.js')) {
+            throw new Error('Shared Razer member-auth client is not loaded');
+          }
+          if (!html.includes('MEMBER_DB_WORKER') || !html.includes('encodeURIComponent(parsed.pathname)')) {
+            throw new Error('Authenticated Firebase gateway routing is missing');
+          }
+          if (html.includes('AUTH_TTL_MS') || html.includes('readCachedAuth(savedKey)')) {
+            throw new Error('Legacy client-side authorization cache is still active');
+          }
+          NODE
+          for file in /tmp/rwt-inline-*.js; do node --check "$file"; done
