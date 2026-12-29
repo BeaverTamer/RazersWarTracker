@@ -1004,6 +1004,8 @@
     let currentUserId = Number(sessionStorage.getItem("razers_user_id") || 0);
     let currentUserFactionId = Number(sessionStorage.getItem("razers_user_faction_id") || 0);
     let currentUserPosition = sessionStorage.getItem("razers_user_position") || "";
+    // Cached session identity is display context only; permissions stay disabled until Torn verifies this account live.
+    let currentUserIdentityVerified = false;
     let cachedData = { ally: null, enemy: null };
     let activeWarInfo = null;
     let activeWarFactionId = 0;
@@ -1319,33 +1321,32 @@
       return String(s || "").replace(/[^a-z0-9]/gi, "").toLowerCase();
     }
     function isSuperAdmin() {
-      const handle = normHandle(currentUserName);
-      if (handle === "beavertamer" || handle === "trex") return true;
-      if (currentUserId && ((OVERRIDE_USER_IDS.beavertamer && currentUserId === Number(OVERRIDE_USER_IDS.beavertamer)) ||
-          (OVERRIDE_USER_IDS.trex && currentUserId === Number(OVERRIDE_USER_IDS.trex)))) {
-        return true;
-      }
-      return false;
+      if (!currentUserIdentityVerified || !Number.isSafeInteger(Number(currentUserId)) || Number(currentUserId) <= 0) return false;
+      return Number(currentUserId) === Number(OVERRIDE_USER_IDS.beavertamer) ||
+        Number(currentUserId) === Number(OVERRIDE_USER_IDS.trex);
     }
     function isBeaverTamer() {
       return isSuperAdmin();
     }
-    function isFactionLeaderOrCoLeader() {
+    function isFactionLeaderOrCoLeader(factionId) {
+      if (!currentUserIdentityVerified || !Number.isSafeInteger(Number(currentUserId)) || Number(currentUserId) <= 0) return false;
       if (isSuperAdmin()) return true;
+      const targetFid = Number(factionId || getActiveRosterFactionId() || 0);
+      if (!targetFid || Number(currentUserFactionId) !== targetFid) return false;
       const pos = String(currentUserPosition || "").toLowerCase().trim();
       if (pos === "leader" || pos === "co-leader" || pos === "co leader" || pos === "coleader") return true;
       const fac = cachedData.ally;
-      const uid = Number(currentUserId || 0);
-      if (!fac || uid <= 0) return false;
+      if (!fac || Number(fac.ID) !== targetFid) return false;
+      const uid = Number(currentUserId);
       const leaderId = Number(fac.leaderId || 0);
       const coId = Number(fac.coLeaderId || 0);
       return (leaderId > 0 && uid === leaderId) || (coId > 0 && uid === coId);
     }
-    function canAccessLeadershipTools() {
-      return isSuperAdmin() || isFactionLeaderOrCoLeader();
+    function canAccessLeadershipTools(factionId) {
+      return isSuperAdmin() || isFactionLeaderOrCoLeader(factionId);
     }
-    function canMasterClear() {
-      return canAccessLeadershipTools();
+    function canMasterClear(factionId) {
+      return canAccessLeadershipTools(factionId || termsFactionNumeric());
     }
     function canViewFlagLog() {
       return canAccessLeadershipTools();
@@ -1395,26 +1396,31 @@
     }
     function rememberUser(name, id, factionId, position) {
       const prevUid = currentUserId;
-      if (name) {
-        currentUserName = String(name);
-        sessionStorage.setItem("razers_user_name", currentUserName);
-      }
       const n = Number(id || 0);
-      if (n) {
-        currentUserId = n;
-        sessionStorage.setItem("razers_user_id", String(n));
+      // A live response without a usable Torn player ID must not retain cached identity or privileges.
+      currentUserIdentityVerified = Number.isSafeInteger(n) && n > 0;
+      if (!currentUserIdentityVerified) {
+        currentUserName = "Razer";
+        currentUserId = 0;
+        currentUserFactionId = 0;
+        currentUserPosition = "";
+        ["razers_user_name", "razers_user_id", "razers_user_faction_id", "razers_user_position"].forEach(k => sessionStorage.removeItem(k));
+        updateMasterClearVisibility();
+        return;
       }
-      const fid = Number(factionId || 0);
-      if (fid) {
-        currentUserFactionId = fid;
-        sessionStorage.setItem("razers_user_faction_id", String(fid));
-      }
-      if (typeof position === "string" && position) {
-        currentUserPosition = position;
-        sessionStorage.setItem("razers_user_position", currentUserPosition);
-      }
-      if (n && n !== prevUid) loadPinnedTargets();
+      currentUserName = String(name || "Razer");
+      currentUserId = n;
+      currentUserFactionId = Number(factionId || 0);
+      currentUserPosition = String(position || "");
+      sessionStorage.setItem("razers_user_name", currentUserName);
+      sessionStorage.setItem("razers_user_id", String(currentUserId));
+      if (currentUserFactionId) sessionStorage.setItem("razers_user_faction_id", String(currentUserFactionId));
+      else sessionStorage.removeItem("razers_user_faction_id");
+      if (currentUserPosition) sessionStorage.setItem("razers_user_position", currentUserPosition);
+      else sessionStorage.removeItem("razers_user_position");
+      if (n !== prevUid) loadPinnedTargets();
       if (typeof checkFlightKeyStatus === "function") checkFlightKeyStatus();
+      updateMasterClearVisibility();
     }
     function getDbBaseUrl() {
       return FLAGS_DB_URL.trim().replace(/\/+$/, "");
@@ -3068,7 +3074,7 @@
       if (!base) return;
       const body = {
         type: "med",
-        by: String(currentUserName || "System"),
+        by: "System (automatic war cleanup)",
         at: nowTctEpochSec(),
         byFactionId: targetFid,
         termed: false,
@@ -3224,10 +3230,11 @@
     async function appendFlagAuditLog(action, clearedCount, factionId, details) {
       const base = getDbBaseUrl();
       if (!base || !clearedCount) return;
+      const isAutomaticWarCleanup = action === "war_end_clear" || action === "terms_war_end_clear";
       const entry = {
         at: nowTctEpochSec(),
-        by: String(currentUserName || "Unknown"),
-        byId: Number(currentUserId || 0),
+        by: isAutomaticWarCleanup ? "System (automatic war cleanup)" : String(currentUserName || "Unknown"),
+        byId: isAutomaticWarCleanup ? 0 : Number(currentUserId || 0),
         action: String(action || "clear"),
         factionId: Number(factionId || getActiveRosterFactionId() || 0),
         count: Number(clearedCount || 0),
@@ -4326,7 +4333,12 @@
           " • key source: "+result.keySource;
       } catch(e) {if(status)status.textContent="Audit not completed: "+(e&&e.message||"Unknown error");}
     }
-    async function checkAndHandleWarEnd(factionId, allyData, warInfo, enemyData) {
+    async function checkAndHandleWarEnd(factionId, allyData, warInfo, enemyData, warStatusKnown) {
+      // Never infer a war end from a missing/incomplete Torn wars payload.
+      if (warStatusKnown !== true) {
+        console.warn("[RWT] Skipping war cleanup: Torn wars data was not present in this response.");
+        return;
+      }
       const fKey = String(factionId);
       const prev = warStateHistory[fKey] || null;
       const allyMemberIds = (allyData && Array.isArray(allyData.members)) ? allyData.members.map(m => String(m.id)) : [];
@@ -5528,7 +5540,8 @@
     async function loadFactionCombined(id, key) {
       const data = await fetchTornApi("/v2/faction/" + id + "?selections=basic,chain,members,wars&key=" + encodeURIComponent(key) + "&comment=RazersWarTracker");
       const basic = data.basic || data;
-      const normalized = { ID: basic.id || basic.ID || id, name: basic.name || "Faction", tag: basic.tag || "", tagImage: basic.tag_image || basic.tagImage || "", leaderId: Number(basic.leader_id || basic.leader || 0), coLeaderId: Number(basic["co-leader_id"] || basic.co_leader_id || basic.co_leader || 0), chain: data.chain || null, members: [], ranked_wars: {}, territory_wars: {}, raid_wars: {} };
+      const warsDataAvailable = Object.prototype.hasOwnProperty.call(data, "wars") && !!data.wars && typeof data.wars === "object" && !Array.isArray(data.wars);
+      const normalized = { ID: basic.id || basic.ID || id, name: basic.name || "Faction", tag: basic.tag || "", tagImage: basic.tag_image || basic.tagImage || "", leaderId: Number(basic.leader_id || basic.leader || 0), coLeaderId: Number(basic["co-leader_id"] || basic.co_leader_id || basic.co_leader || 0), chain: data.chain || null, members: [], ranked_wars: {}, territory_wars: {}, raid_wars: {}, warsDataAvailable };
       const rawMembers = Array.isArray(data.members) ? data.members : (data.members && typeof data.members === "object" ? Object.entries(data.members).map(([k, v]) => ({ ...v, id: v.id || k })) : []);
       for (let i = 0; i < rawMembers.length; i++) {
         const m = rawMembers[i];
@@ -5557,6 +5570,9 @@
       const key = keyInput.value.trim();
       if (!key || fetchAllDataInFlight) return;
       fetchAllDataInFlight = true;
+      // Re-verify the Torn identity on every refresh; a failed refresh must not leave old permissions active.
+      currentUserIdentityVerified = false;
+      updateMasterClearVisibility();
       statusBarEl.textContent = "Syncing live data...";
       try {
         await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
@@ -5566,7 +5582,7 @@
         const userFactionObj = userData.faction || {};
         const detectedFactionId = Number(userFactionObj.id || userFactionObj.faction_id || (userData.profile && userData.profile.faction_id) || 0);
         const detectedPos = String(userFactionObj.position || (userData.profile && userData.profile.position) || "");
-        if (detectedName || detectedId || detectedFactionId || detectedPos) rememberUser(detectedName, detectedId, detectedFactionId, detectedPos);
+        rememberUser(detectedName, detectedId, detectedFactionId, detectedPos);
         const status = (userData.profile && userData.profile.status) || userData.status || {};
         if (status && status.state) {
           if (status.state === "Traveling") { myCityCode = "TRAVEL"; myLocBadgeEl.textContent = "Your Location: Flying"; }
@@ -5614,7 +5630,7 @@
         if (selectedFactionId === BSP_TAB_ID) {
           await loadBspForSelectedFaction(true);
         }
-        await checkAndHandleWarEnd(activeFactionId, allyData, warInfo, enemyData);
+        await checkAndHandleWarEnd(activeFactionId, allyData, warInfo, enemyData, allyData.warsDataAvailable === true);
         renderTables();
         updateChains();
         updateMasterButtonStates();
@@ -5624,6 +5640,8 @@
         refreshAllBspOpponentNames();
         }
       } catch (err) {
+        currentUserIdentityVerified = false;
+        updateMasterClearVisibility();
         statusBarEl.textContent = "Torn API Error: " + err.message;
       } finally {
         fetchAllDataInFlight = false;
