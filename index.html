@@ -482,6 +482,7 @@
     .lock-actions { display: flex; gap: 8px; }
     .lock-error { color: #ef9a9a; min-height: 1.2em; margin-top: 12px; }
   </style>
+  <script src="https://beavertamer.github.io/RazerHub/member-auth.js"></script>
 </head>
 <body>
   <div id="lockScreen">
@@ -920,6 +921,31 @@
     const LOG_TAB_ID = "flag_log";
     const BSP_TAB_ID = "bsp_tab";
     const FLAGS_DB_URL = "https://razerswartracker-default-rtdb.firebaseio.com";
+    const MEMBER_DB_WORKER = "https://tornproxy.thebeavertamer.workers.dev/member/db";
+    const MEMBER_SESSION_KEY = "razers_member_session";
+    const MEMBER_API_KEY_KEY = "razers_member_api_key";
+    let memberAuthUser = null;
+    let memberAuthReady = false;
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      const inputUrl = input instanceof Request ? input.url : String(input);
+      let parsed;
+      try { parsed = new URL(inputUrl, window.location.href); } catch (e) { return nativeFetch(input, init); }
+      if (parsed.origin !== new URL(FLAGS_DB_URL).origin) return nativeFetch(input, init);
+      if (parsed.search || parsed.hash) return Promise.reject(new Error("Firebase query parameters are not supported by the authenticated member gateway."));
+      let token = "";
+      try { token = localStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch (e) {}
+      if (!token) return Promise.reject(new Error("Razer member session is missing or expired. Sign in through Razer Member Access."));
+      const headers = new Headers(input instanceof Request ? input.headers : undefined);
+      new Headers(init && init.headers ? init.headers : {}).forEach((value, key) => headers.set(key, value));
+      headers.set("Authorization", "Bearer " + token);
+      const method = init && init.method ? init.method : (input instanceof Request ? input.method : "GET");
+      const body = init && Object.prototype.hasOwnProperty.call(init, "body") ? init.body : undefined;
+      const gatewayUrl = MEMBER_DB_WORKER + "?path=" + encodeURIComponent(parsed.pathname);
+      const requestInit = Object.assign({}, init || {}, { method, headers, cache: "no-store" });
+      if (body !== undefined) requestInit.body = body;
+      return nativeFetch(gatewayUrl, requestInit);
+    };
     const REVIVE_STEP_DELAY_MS = 350;
     const MAX_LOG_ENTRIES = 100;
     const FLIGHT_MAX_AGE_SEC = 28800;
@@ -5060,16 +5086,14 @@
     }
     function saveApiKey(val) {
       if (!val) return;
-      localStorage.setItem("torn_pub_key", val);
-      document.cookie = "torn_pub_key=" + encodeURIComponent(val) + "; max-age=31536000; path=/; SameSite=Lax";
+      try { sessionStorage.setItem("rwt_war_api_key", val); } catch (e) {}
     }
     function loadSavedApiKey() {
-      const urlKey = new URLSearchParams(window.location.search).get("key");
-      if (urlKey && urlKey.trim().length >= 16) { saveApiKey(urlKey.trim()); return urlKey.trim(); }
-      const lsKey = localStorage.getItem("torn_pub_key");
-      if (lsKey) return lsKey;
-      const match = document.cookie.match(/(?:^|;\s*)torn_pub_key=([^;]+)/);
-      return match ? decodeURIComponent(match[1]) : "";
+      try {
+        const remembered = localStorage.getItem(MEMBER_API_KEY_KEY);
+        if (remembered) return remembered;
+        return sessionStorage.getItem("rwt_war_api_key") || "";
+      } catch (e) { return ""; }
     }
     function toggleKeyVisibility() {
       keyInput.type = keyInput.type === "password" ? "text" : "password";
@@ -6024,51 +6048,15 @@
     const RAZERS_FACTION_ID = 40449;
     const ALLIANCE_FACTION_IDS = new Set([40449, 48277, 48628, 40385]);
     const RAZER_HIT_AUDIT_ADMINS = new Set([4447419, 1831950]);
-    const LOCK_KEY_STORAGE = "razers_public_key";
-    const AUTH_CACHE_STORAGE = "razers_auth_cache";
-    const AUTH_TTL_MS = 12 * 60 * 60 * 1000;
+    const LOCK_KEY_STORAGE = "rwt_war_api_key";
     function readLockKey() {
-      try {
-        return (localStorage.getItem(LOCK_KEY_STORAGE) || sessionStorage.getItem(LOCK_KEY_STORAGE) || "").trim();
-      } catch (e) {
-        return "";
-      }
+      try { return (sessionStorage.getItem(LOCK_KEY_STORAGE) || "").trim(); } catch (e) { return ""; }
     }
     function writeLockKey(key) {
-      try { localStorage.setItem(LOCK_KEY_STORAGE, key); } catch (e) {}
       try { sessionStorage.setItem(LOCK_KEY_STORAGE, key); } catch (e) {}
     }
     function clearLockKey() {
-      try { localStorage.removeItem(LOCK_KEY_STORAGE); } catch (e) {}
       try { sessionStorage.removeItem(LOCK_KEY_STORAGE); } catch (e) {}
-      try { localStorage.removeItem(AUTH_CACHE_STORAGE); } catch (e) {}
-      try { sessionStorage.removeItem(AUTH_CACHE_STORAGE); } catch (e) {}
-    }
-    function readCachedAuth(key) {
-      if (!key) return null;
-      try {
-        const raw = localStorage.getItem(AUTH_CACHE_STORAGE) || sessionStorage.getItem(AUTH_CACHE_STORAGE);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || parsed.key !== key) return null;
-        if (!parsed.exp || Date.now() > Number(parsed.exp)) return null;
-        if (!ALLIANCE_FACTION_IDS.has(Number(parsed.factionId))) return null;
-        return parsed;
-      } catch (e) {
-        return null;
-      }
-    }
-    function writeCachedAuth(key, authData) {
-      const record = {
-        key: key,
-        exp: Date.now() + AUTH_TTL_MS,
-        name: String(authData.name || "Razer"),
-        id: Number(authData.id || 0),
-        factionId: Number(authData.factionId || RAZERS_FACTION_ID),
-        position: String(authData.position || "")
-      };
-      try { localStorage.setItem(AUTH_CACHE_STORAGE, JSON.stringify(record)); } catch (e) {}
-      try { sessionStorage.setItem(AUTH_CACHE_STORAGE, JSON.stringify(record)); } catch (e) {}
     }
     function showLock(message) {
       appEl.style.display = "none";
@@ -6077,7 +6065,7 @@
       lockKeyEl.focus();
     }
     function enterApp(key, authInfo) {
-      if (authInfo) writeCachedAuth(key, authInfo);
+      if (authInfo) rememberUser(authInfo.name, authInfo.id || authInfo.playerId, authInfo.factionId, authInfo.position || "");
       writeLockKey(key);
       saveApiKey(key);
       keyInput.value = key;
@@ -6092,17 +6080,37 @@
       setupFlagsInterval();
     }
     async function verifyKey(key) {
-      const res = await fetch("https://api.torn.com/v2/user?selections=basic,faction&key=" + encodeURIComponent(key));
+      const res = await nativeFetch("https://api.torn.com/v2/user?selections=basic,faction&key=" + encodeURIComponent(key));
       const data = await res.json();
-      if (data.error) throw new Error(data.error.error || "Invalid key.");
+      if (!res.ok || data.error) throw new Error(data.error?.error || "Invalid Torn API key.");
+      const id = Number((data.profile && (data.profile.id || data.profile.player_id)) || data.id || data.player_id || 0);
+      if (!id) throw new Error("Torn did not return a valid account identity.");
+      if (memberAuthUser && Number(memberAuthUser.playerId || 0) && id !== Number(memberAuthUser.playerId)) {
+        throw new Error("That Torn API key belongs to a different account than the authenticated Razer member.");
+      }
       const factionId = Number((data.faction && (data.faction.id || data.faction.faction_id)) || (data.profile && data.profile.faction_id) || 0);
-      if (!ALLIANCE_FACTION_IDS.has(factionId)) throw new Error("This tracker is for Razers alliance members only.");
       return {
-        name: (data.profile && data.profile.name) || data.name || "Razer",
-        id: Number((data.profile && (data.profile.id || data.profile.player_id)) || data.id || data.player_id || 0),
-        factionId: factionId,
+        name: (data.profile && data.profile.name) || data.name || memberAuthUser?.name || "Razer",
+        id,
+        factionId,
         position: String((data.faction && data.faction.position) || (data.profile && data.profile.position) || "")
       };
+    }
+    function handleMemberAuthenticated(user) {
+      memberAuthUser = user || {};
+      memberAuthReady = true;
+      const savedKey = loadSavedApiKey();
+      if (!savedKey) {
+        showLock("Razer membership verified. Enter your Torn Public API key to load live faction and player data.");
+        return;
+      }
+      verifyKey(savedKey).then(authInfo => {
+        rememberUser(authInfo.name, authInfo.id, authInfo.factionId, authInfo.position);
+        enterApp(savedKey, authInfo);
+      }).catch(error => {
+        clearLockKey();
+        showLock("Membership is verified, but the saved Torn API key could not be used: " + String(error?.message || "Enter a current key."));
+      });
     }
     lockShowEl.addEventListener("click", () => {
       const hidden = lockKeyEl.type === "password";
@@ -6111,9 +6119,10 @@
     });
     lockFormEl.addEventListener("submit", async event => {
       event.preventDefault();
+      if (!memberAuthReady) { showLock("Sign in through Razer Member Access first."); return; }
       const key = lockKeyEl.value.trim();
-      if (!key) { showLock("Enter a Torn API key."); return; }
-      lockErrorEl.textContent = "Checking...";
+      if (!key) { showLock("Enter a Torn Public API key."); return; }
+      lockErrorEl.textContent = "Checking account...";
       try {
         const authInfo = await verifyKey(key);
         rememberUser(authInfo.name, authInfo.id, authInfo.factionId, authInfo.position);
@@ -6141,24 +6150,13 @@
       document.getElementById("termsGoal").addEventListener("input", onGoalInput);
       renderTermsPanel();
       updateMasterClearVisibility();
-      const savedKey = readLockKey() || loadSavedApiKey();
-      if (!savedKey) { showLock(""); return; }
-      const cachedAuth = readCachedAuth(savedKey);
-      if (cachedAuth) {
-        rememberUser(cachedAuth.name, cachedAuth.id, cachedAuth.factionId, cachedAuth.position);
-        enterApp(savedKey, cachedAuth);
-        return;
-      }
-      try {
-        const authInfo = await verifyKey(savedKey);
-        rememberUser(authInfo.name, authInfo.id, authInfo.factionId, authInfo.position);
-        enterApp(savedKey, authInfo);
-      } catch (err) {
-        clearLockKey();
-        showLock("Saved key is no longer valid for Razers alliance. Enter a current key.");
-      }
-      // Warm opponent names for the BSP dropdown
-      setTimeout(() => { if (typeof refreshAllBspOpponentNames === "function") refreshAllBspOpponentNames(); }, 1500);
+      window.addEventListener("razers-member-authenticated", event => handleMemberAuthenticated(event.detail || {}), { once: true });
+      // Shared Razer Member Access validates the six-hour session before releasing
+      // this page. No private Firebase data is requested before its event.
+      showLock("Waiting for Razer member verification...");
+      window.addEventListener("razers-member-authenticated", () => {
+        setTimeout(() => { if (typeof refreshAllBspOpponentNames === "function") refreshAllBspOpponentNames(); }, 1500);
+      }, { once: true });
     })();
   </script>
 </body>
