@@ -303,7 +303,12 @@
     .chain-active { background: rgba(46, 125, 50, 0.28); color: #c8e6c9; border-color: #66bb6a; }
     .chain-cooldown { background: rgba(2, 136, 209, 0.2); color: #e1f5fe; border-color: #4fc3f7; box-shadow: 0 0 8px rgba(79, 195, 247, 0.25); }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th { text-align: left; color: #888; font-weight: 600; padding: 4px 4px; border-bottom: 1px solid #2a2a2a; white-space: nowrap; }
+    /* War rosters should size columns to their contents, not stretch Action to the
+       far edge of each faction panel. Keep the attack control beside the target data. */
+    .panel-body > table { width: max-content; max-width: 100%; table-layout: auto; }
+    .panel-body > table th,
+    .panel-body > table td { padding-left: 3px; padding-right: 3px; }
+    .panel-body > table th { text-align: left; color: #888; font-weight: 600; padding-top: 4px; padding-bottom: 4px; border-bottom: 1px solid #2a2a2a; white-space: nowrap; }
     th.sortable-th { cursor: pointer; user-select: none; transition: color 0.15s; }
     th.sortable-th:hover { color: #fff; }
     th.sortable-th.sort-active { color: #90caf9; }
