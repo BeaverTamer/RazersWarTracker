@@ -3100,7 +3100,7 @@
         const url = base + "/flags/_terms_" + targetFid + ".json";
         const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
         if (!read.ok) throw new Error("Terms reset read HTTP " + read.status);
-        const etag = read.headers.get("ETag");
+        const etag = (read.headers.get("ETag") || read.headers.get("X-RWT-Firebase-ETag"));
         if (!etag) throw new Error("Firebase did not return a terms reset ETag");
         const current = await read.json();
         const currentUpdatedAtMs = Number(current?.updatedAtMs || 0) || (Number(current?.at || 0) * 1000);
@@ -3140,7 +3140,7 @@
           const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
           if (!read.ok) throw new Error("HTTP " + read.status);
           if (termsFactionNumeric() !== fid) return;
-          const etag = read.headers.get("ETag");
+          const etag = (read.headers.get("ETag") || read.headers.get("X-RWT-Firebase-ETag"));
           if (!etag) throw new Error("Firebase did not return a terms ETag");
           const current = await read.json();
           const currentUpdatedAtMs = Number(current?.updatedAtMs || 0) || (Number(current?.at || 0) * 1000);
@@ -3460,7 +3460,7 @@
           for (let attempt = 0; attempt < 6; attempt++) {
             const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
             if (!read.ok) throw new Error("Flights delete read HTTP " + read.status);
-            const etag = read.headers.get("ETag");
+            const etag = (read.headers.get("ETag") || read.headers.get("X-RWT-Firebase-ETag"));
             if (!etag) throw new Error("Firebase did not return an ETag for flight deletion.");
             const current = await read.json();
             if (expectedRecord && !sameFlightLegRecord(current, expectedRecord)) return;
@@ -3497,7 +3497,7 @@
         for (let attempt = 0; attempt < 6; attempt++) {
           const read = await fetch(url, { headers: { "X-Firebase-ETag": "true" } });
           if (!read.ok) throw new Error("Flights read-before-write HTTP " + read.status);
-          const etag = read.headers.get("ETag");
+          const etag = (read.headers.get("ETag") || read.headers.get("X-RWT-Firebase-ETag"));
           if (!etag) throw new Error("Firebase did not return an ETag; refusing an unsafe flight overwrite.");
           const current = await read.json();
           let next = candidate;
