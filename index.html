@@ -252,9 +252,10 @@
 
     .score-stop { display: none; margin: 0 0 6px; text-align: center; font-weight: 900; letter-spacing: 0.03em; font-size: 0.92rem; color: #fff; background: #b71c1c; border-radius: 4px; padding: 6px 8px; }
     .score-stop.show { display: block; }
-    .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; touch-action: pan-y; }
-    @media (max-width: 850px) { .board { grid-template-columns: 1fr; } }
-    .panel { background: #181818; border-radius: 6px; padding: 10px; border: 1px solid #2a2a2a; overflow-x: auto; contain: content; }
+    /* Keep the two war panels content-sized on desktop instead of stretching each to half the screen. */
+    .board { display: grid; grid-template-columns: max-content max-content; justify-content: start; align-items: start; gap: 12px; width: max-content; max-width: 100%; touch-action: pan-y; }
+    .panel { width: max-content; max-width: 100%; min-width: 0; box-sizing: border-box; background: #181818; border-radius: 6px; padding: 8px; border: 1px solid #2a2a2a; overflow-x: auto; contain: content; }
+    @media (max-width: 850px) { .board { grid-template-columns: minmax(0, 1fr); width: 100%; } .panel { width: 100%; } }
     .panel-header { display: flex; flex-direction: column; align-items: stretch; border-bottom: 1px solid #2e2e2e; padding-bottom: 6px; margin-bottom: 6px; gap: 6px; }
     .panel-header-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; width: 100%; overflow: visible; }
     .panel-header h2 { margin: 0; font-size: 1rem; display: flex; align-items: center; min-width: 0; flex: 0 1 auto; overflow: hidden; }
