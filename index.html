@@ -3117,6 +3117,7 @@
     let termsLoadedFactionId = 0;
     let termsSaveTimer = null;
     let termsEditAtMs = 0;
+    let termsCommitInFlight = false;
     function blankTerms() {
       return { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     }
@@ -3176,13 +3177,14 @@
       if (!pill || !text || !goal) return;
       const can = canMasterClear();
       const locked = warTerms.locked !== false;
-      const editable = can && !locked;
+      const editable = can && !locked && !termsCommitInFlight;
       pill.textContent = warTerms.termed ? "TERMED" : "Not Termed";
       pill.className = "termed-pill" + (warTerms.termed ? " is-termed" : "");
       pill.disabled = !editable;
       if (lockBtn) {
         lockBtn.style.display = can ? "inline-flex" : "none";
-        lockBtn.textContent = locked ? "Unlock" : "Lock";
+        lockBtn.textContent = termsCommitInFlight ? "Saving..." : (locked ? "Unlock" : "Lock");
+        lockBtn.disabled = termsCommitInFlight;
       }
       text.disabled = !editable;
       goal.disabled = !editable;
@@ -3348,6 +3350,7 @@
           warTerms = { ...payload };
           lastTermsJson = JSON.stringify(warTerms);
           termsEditAtMs = 0;
+          renderTermsPanel();
           await logTermsChange(prev, payload, fid);
           const auditHistory = warStateHistory[String(fid)];
           if (auditHistory && auditHistory.active && activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War") {
@@ -3386,10 +3389,14 @@
         statusBarEl.textContent = "Terms unlocked — changes stay local until you Lock.";
         return;
       }
-      // Save the complete draft with locked:true. saveTerms only clears the
-      // dirty marker after the ETag-protected write succeeds.
-      await saveTerms(true);
-      if (warTerms.locked === false && termsEditAtMs) {
+      // Freeze the editor while the complete draft is committed with locked:true.
+      // A failed/conflicted write leaves the draft unlocked and editable.
+      termsCommitInFlight = true;
+      renderTermsPanel({ keepText: true, keepGoal: true });
+      try {
+        await saveTerms(true);
+      } finally {
+        termsCommitInFlight = false;
         renderTermsPanel({ keepText: true, keepGoal: true });
       }
     }
