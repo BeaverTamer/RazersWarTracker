@@ -1110,6 +1110,9 @@
     } catch (e) {}
     let memberAuthUser = null;
     let memberAuthReady = false;
+    let warChainSocket = null;
+    let warChainReconnectTimer = null;
+    let liveChainSnapshot = null;
     const nativeFetch = window.fetch.bind(window);
     window.fetch = function(input, init) {
       const inputUrl = input instanceof Request ? input.url : String(input);
@@ -5102,9 +5105,12 @@
       }, currentRefreshInterval);
     }
     document.addEventListener("visibilitychange", () => {
-      // Background tabs may be throttled by the browser. Catch up immediately
-      // when visible again, without allowing overlapping Torn API refreshes.
-      if (!document.hidden && keyInput.value.trim() && !fetchAllDataInFlight) fetchAllData();
+      // Release the stream while hidden and reconnect on return.
+      if (document.hidden) closeWarChainStream();
+      else {
+        connectWarChainStream();
+        if (keyInput.value.trim() && !fetchAllDataInFlight) fetchAllData();
+      }
     });
     function updateRefreshInterval() {
       currentRefreshInterval = Number(intervalSelect.value);
@@ -5843,6 +5849,7 @@
         const activeFactionId = getActiveRosterFactionId();
         const allyData = await loadFactionCombined(activeFactionId, key);
         cachedData.ally = allyData;
+        if (liveChainSnapshot) applyLiveChainSnapshot(liveChainSnapshot);
         updateHospitalTrackers(allyData);
         updateFlightTrackers(allyData, true);
         setFactionTitle(allyTitleLinkEl, allyData.name, allyData.ID, allyData.tagImage, allyData.tag);
@@ -5935,6 +5942,75 @@
     function updateChains() {
       renderChainBadge(cachedData.ally, allyChainEl, true);
       renderChainBadge(cachedData.enemy, enemyChainEl, false);
+    }
+    function applyLiveChainSnapshot(data) {
+      if (!data || !cachedData.ally) return;
+      const factionId = Number(data.factionId || 0);
+      const allyId = Number(cachedData.ally.ID || cachedData.ally.id || 0);
+      const observedAtMs = Number(data.observedAtMs || 0);
+      if (!factionId || factionId !== allyId || !observedAtMs) return;
+      if (Date.now() - Number(data.publishedAtMs || observedAtMs) > 30000) return;
+      const previousAt = Number(cachedData.ally.chain?.streamObservedAtMs || 0);
+      if (observedAtMs <= previousAt) return;
+      const chain = cachedData.ally.chain && typeof cachedData.ally.chain === "object"
+        ? cachedData.ally.chain : {};
+      chain.current = Math.max(0, Number(data.current || 0));
+      chain.max = Math.max(1, Number(data.max || 10));
+      chain.end = Number(data.endMs || 0) > 0 ? Math.ceil(Number(data.endMs) / 1000) : 0;
+      chain.cooldown = Number(data.cooldownMs || 0) > Date.now()
+        ? Math.ceil(Number(data.cooldownMs) / 1000) : 0;
+      chain.streamObservedAtMs = observedAtMs;
+      cachedData.ally.chain = chain;
+      updateChains();
+    }
+
+    function connectWarChainStream() {
+      if (document.hidden || !memberAuthReady ||
+          (warChainSocket && (warChainSocket.readyState === WebSocket.OPEN || warChainSocket.readyState === WebSocket.CONNECTING))) return;
+      let token = "";
+      try { token = localStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch (e) {}
+      if (!token || typeof WebSocket === "undefined") return;
+      try {
+        const socket = new WebSocket(
+          "wss://tornproxy.thebeavertamer.workers.dev/member/chain-stream",
+          ["rwt.member", "rwt.reader", token]
+        );
+        warChainSocket = socket;
+        socket.onmessage = event => {
+          let message;
+          try { message = JSON.parse(String(event.data || "")); } catch (e) { return; }
+          if (message?.type !== "chain" || !message.data) return;
+          liveChainSnapshot = message.data;
+          applyLiveChainSnapshot(liveChainSnapshot);
+        };
+        socket.onerror = () => {
+          try { socket.close(); } catch (e) {}
+        };
+        socket.onclose = () => {
+          if (warChainSocket === socket) warChainSocket = null;
+          if (!document.hidden && memberAuthReady && !warChainReconnectTimer) {
+            warChainReconnectTimer = setTimeout(() => {
+              warChainReconnectTimer = null;
+              connectWarChainStream();
+            }, 60000);
+          }
+        };
+      } catch (e) {
+        if (!warChainReconnectTimer) {
+          warChainReconnectTimer = setTimeout(() => {
+            warChainReconnectTimer = null;
+            connectWarChainStream();
+          }, 60000);
+        }
+      }
+    }
+
+    function closeWarChainStream() {
+      if (warChainReconnectTimer) clearTimeout(warChainReconnectTimer);
+      warChainReconnectTimer = null;
+      const socket = warChainSocket;
+      warChainSocket = null;
+      if (socket) { try { socket.close(); } catch (e) {} }
     }
     function getTimerAlertClass(state, diff) {
       if ((state !== "Hospital" && state !== "Jail") || diff <= 0) return "";
@@ -6464,6 +6540,7 @@
       });
       setupApiInterval();
       setupFlagsInterval();
+      connectWarChainStream();
       setupChainDisplayInterval();
     }
     async function verifyKey(key) {
