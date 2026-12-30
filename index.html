@@ -50,8 +50,12 @@
       width: min(100%, var(--war-page-column-width));
       max-width: 100%;
     }
-    .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .board .panel { width: 100%; min-width: 0; }
+    /* Give each faction roster the full shared column so its Action/Attack control
+       remains visible without an inner horizontal scrollbar. */
+    .board { grid-template-columns: minmax(0, 1fr); width: min(100%, var(--war-page-column-width)); }
+    .board .panel { width: 100%; min-width: 0; overflow-x: visible; }
+    .panel-body { overflow-x: visible; }
+    .panel-body > table { width: max-content; max-width: 100%; }
     .nego-compact-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .war-banner.side-half { width: min(100%, var(--war-page-column-width)); }
     @media (max-width: 850px) {
