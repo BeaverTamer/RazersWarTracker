@@ -5897,11 +5897,16 @@
     function renderChainBadge(factionData, el, isAlly) {
       if (!factionData || !factionData.chain) { el.textContent = "⛓️ None"; el.className = "chain-badge"; return; }
       const c = factionData.chain;
-      const now = nowTctEpochSec();
-      if (c.cooldown > 0 && c.cooldown - now > 0) { el.textContent = "⛓️ " + (c.current || 0) + " (CD " + formatMMSS(c.cooldown - now) + ")"; el.className = "chain-badge chain-cooldown"; return; }
+      // Match the companion's millisecond-based, ceiling-rounded countdown.
+      // Using integer epoch seconds here can leave the displayed value behind by a second.
+      const nowMs = Date.now();
+      const cooldownRem = Number(c.cooldown) > 0
+        ? Math.max(0, Math.ceil((Number(c.cooldown) * 1000 - nowMs) / 1000)) : 0;
+      if (cooldownRem > 0) { el.textContent = "⛓️ " + (c.current || 0) + " (CD " + formatMMSS(cooldownRem) + ")"; el.className = "chain-badge chain-cooldown"; return; }
       if (!c.current) { el.textContent = "⛓️ None"; el.className = "chain-badge"; return; }
       // Torn's chain.end is the absolute Unix timestamp; timeout is a duration/config value.
-      const timeoutRem = Number(c.end) > now ? Number(c.end) - now : 0;
+      const timeoutRem = Number(c.end) > 0
+        ? Math.max(0, Math.ceil((Number(c.end) * 1000 - nowMs) / 1000)) : 0;
       if (timeoutRem > 0) {
         el.textContent = "⛓️ " + c.current + "/" + (c.max || "?") + " (" + formatMMSS(timeoutRem) + ")";
         if ((isAlly && timeoutRem < 60) || (!isAlly && timeoutRem <= 60)) el.className = "chain-badge timer-red-fast";
@@ -6356,7 +6361,7 @@
       updateRwSideLabels();
       lastRosterRenderSignature = getRosterRenderSignature();
     }
-    setInterval(() => {
+    function runLiveTimerTick() {
       updateClocks();
       const now = nowTctEpochSec();
       for (let i = 0; i < liveFlightNodes.length; i++) {
@@ -6389,7 +6394,18 @@
       // Refresh chain badges locally every second; do not wait for the API polling cycle.
       updateChains();
       if (activeWarInfo) refreshWarBannerDynamic(activeWarInfo);
-    }, 1000);
+    }
+    // Align ticks to wall-clock second boundaries, matching the companion timer loop.
+    let liveTimerTickHandle = null;
+    function scheduleAlignedLiveTimerTick() {
+      if (liveTimerTickHandle) clearTimeout(liveTimerTickHandle);
+      liveTimerTickHandle = setTimeout(() => {
+        runLiveTimerTick();
+        scheduleAlignedLiveTimerTick();
+      }, Math.max(25, 1000 - (Date.now() % 1000)));
+    }
+    runLiveTimerTick();
+    scheduleAlignedLiveTimerTick();
     const lockScreenEl = document.getElementById("lockScreen");
     const appEl = document.getElementById("app");
     const lockFormEl = document.getElementById("lockForm");
