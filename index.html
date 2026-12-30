@@ -5113,11 +5113,21 @@
       manualLoad();
     }
     let flagsIntervalId = null;
+    let chainDisplayIntervalId = null;
     let flagsSyncInFlight = false;
     let lastBulkSharedSyncAt = 0;
     let lastFlagsJson = "";
     let lastRevivesJson = "";
     let lastFlightsJson = "";
+    function setupChainDisplayInterval() {
+      if (chainDisplayIntervalId) clearInterval(chainDisplayIntervalId);
+      // Chain end/cooldown values are absolute timestamps from Torn. Redraw
+      // locally each second so the badge stays aligned between API refreshes.
+      // This is display-only: it makes no Torn or Worker requests.
+      chainDisplayIntervalId = setInterval(() => {
+        if (!document.hidden) updateChains();
+      }, 1000);
+    }
     function setupFlagsInterval() {
       if (flagsIntervalId) clearInterval(flagsIntervalId);
       flagsIntervalId = setInterval(async () => {
@@ -6454,6 +6464,7 @@
       });
       setupApiInterval();
       setupFlagsInterval();
+      setupChainDisplayInterval();
     }
     async function verifyKey(key) {
       const res = await nativeFetch("https://api.torn.com/v2/user?selections=basic,faction&key=" + encodeURIComponent(key));
