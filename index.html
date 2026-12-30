@@ -3996,10 +3996,10 @@
       const snapshot = await response.json();
       if (snapshot?.errors?.flags) throw new Error("Shared flags snapshot HTTP " + snapshot.errors.flags);
       await Promise.all([
-        syncFlagsFromRemote(snapshot?.flags),
-        syncRevivesFromRemote(snapshot?.revives),
-        syncTermsFromRemote(snapshot?.flags && snapshot.flags[termsKey()]),
-        syncFlightsFromRemote(snapshot?.flights)
+        syncFlagsFromRemote(snapshot?.flags ?? null),
+        syncRevivesFromRemote(snapshot?.revives ?? null),
+        syncTermsFromRemote(snapshot?.flags ? (snapshot.flags[termsKey()] ?? null) : null),
+        syncFlightsFromRemote(snapshot?.flights ?? null)
       ]);
       flightsSnapshotLoaded = true;
     }
