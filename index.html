@@ -5347,6 +5347,15 @@
       if (id === BSP_TAB_ID && !canViewBspTab()) {
         id = activeRosterFactionId;
       }
+      // Flush an edited terms draft against the faction it belongs to before
+      // changing tabs/factions. If the protected write fails, stay put rather
+      // than silently discarding the user's text.
+      if (termsEditAtMs && termsFactionId === termsFactionNumeric()) {
+        if (termsSaveTimer) clearTimeout(termsSaveTimer);
+        termsSaveTimer = null;
+        await saveTerms();
+        if (termsEditAtMs) return;
+      }
       const wasBsp = selectedFactionId === BSP_TAB_ID;
       selectedFactionId = (id === LOG_TAB_ID || id === BSP_TAB_ID) ? id : Number(id);
       if (typeof id === "number" || (typeof id === "string" && id !== LOG_TAB_ID && id !== BSP_TAB_ID)) activeFactionSubView = "roster";
