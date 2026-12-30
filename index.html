@@ -3986,23 +3986,29 @@
     }
 
     async function syncSharedSnapshotFromRemote() {
-      const token = (() => {
-        try { return localStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch (e) { return ""; }
-      })();
-      if (!token) throw new Error("Razer member session is unavailable.");
-      const url = MEMBER_DB_WORKER.replace(/\/member\/db$/, "/member/sync") + "?includeRevives=1";
-      const response = await nativeFetch(url, { headers: { Authorization: "Bearer " + token } });
-      if (!response.ok) throw new Error("Shared snapshot HTTP " + response.status);
-      const snapshot = await response.json();
-      if (snapshot?.errors?.flags) throw new Error("Shared flags snapshot HTTP " + snapshot.errors.flags);
-      await Promise.all([
-        syncFlagsFromRemote(snapshot?.flags ?? null),
-        syncRevivesFromRemote(snapshot?.revives ?? null),
-        syncTermsFromRemote(snapshot?.flags ? (snapshot.flags[termsKey()] ?? null) : null),
-        syncFlightsFromRemote(snapshot?.flights ?? null)
-      ]);
-      flightsSnapshotLoaded = true;
-      lastBulkSharedSyncAt = Date.now();
+      try {
+        const token = (() => {
+          try { return localStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch (e) { return ""; }
+        })();
+        if (!token) throw new Error("Razer member session is unavailable.");
+        const url = MEMBER_DB_WORKER.replace(/\/member\/db$/, "/member/sync") + "?includeRevives=1";
+        const response = await nativeFetch(url, { headers: { Authorization: "Bearer " + token } });
+        if (!response.ok) throw new Error("Shared snapshot HTTP " + response.status);
+        const snapshot = await response.json();
+        if (snapshot?.errors?.flags) throw new Error("Shared flags snapshot HTTP " + snapshot.errors.flags);
+        const termsRecord = snapshot?.flags ? (snapshot.flags[termsKey()] ?? null) : null;
+        const tasks = [
+          syncFlagsFromRemote(snapshot?.flags ?? null),
+          syncTermsFromRemote(termsRecord)
+        ];
+        if (!snapshot?.errors?.revives) tasks.push(syncRevivesFromRemote(snapshot?.revives ?? null));
+        if (!snapshot?.errors?.flights) tasks.push(syncFlightsFromRemote(snapshot?.flights ?? null));
+        await Promise.all(tasks);
+        if (!snapshot?.errors?.flights) flightsSnapshotLoaded = true;
+        lastBulkSharedSyncAt = Date.now();
+      } catch (error) {
+        statusBarEl.textContent = "Shared snapshot sync error: " + String(error?.message || error || "Network error");
+      }
     }
 
     async function syncFlightsFromRemote(remoteOverride) {
