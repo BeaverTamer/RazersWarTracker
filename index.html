@@ -3856,7 +3856,42 @@
 
     function applyMemberFlightEvent(message) {
       if (!message || message.type !== "db" || typeof message.path !== "string") return false;
-      const match = message.path.match(/^\/flights\/([^/]+)\.json$/);
+      let match = message.path.match(/^\/flags\/([^/]+)\.json$/);
+      if (match) {
+        const key = decodeURIComponent(match[1]);
+        if (key === termsKey()) {
+          const remote = message.data && typeof message.data === "object" ? message.data : {};
+          if (!termsEditAtMs && warTerms.locked !== false) {
+            warTerms = {
+              termed: !!remote.termed,
+              terms: String(remote.terms || "").slice(0, 400),
+              scoreGoal: Math.max(0, Math.floor(Number(remote.scoreGoal) || 0)),
+              locked: remote.locked !== false,
+              by: String(remote.by || ""),
+              at: Number(remote.at || 0),
+              updatedAtMs: Number(remote.updatedAtMs || 0)
+            };
+            termsLoadedFactionId = termsFactionNumeric();
+            renderTermsPanel();
+          }
+        } else {
+          if (message.data && typeof message.data === "object") targetFlags[key] = message.data;
+          else delete targetFlags[key];
+          saveLocalFlags();
+          renderTablesIfChanged();
+        }
+        return true;
+      }
+      match = message.path.match(/^\/revives\/([^/]+)\.json$/);
+      if (match) {
+        const uid = decodeURIComponent(match[1]);
+        if (message.data && typeof message.data === "object") reviveCache[uid] = message.data;
+        else delete reviveCache[uid];
+        saveLocalRevives();
+        renderTablesIfChanged();
+        return true;
+      }
+      match = message.path.match(/^\/flights\/([^/]+)\.json$/);
       if (!match) return false;
       const uid = decodeURIComponent(match[1]);
       const nowSec = nowTctEpochSec();
@@ -3921,7 +3956,9 @@
         };
         socket.onopen = () => {
           // Recover once after each connection; normal changes arrive over the stream.
-          syncFlightsFromRemote().then(() => { flightsSnapshotLoaded = true; }).catch(() => {});
+          if (!flightsSnapshotLoaded) {
+            syncFlightsFromRemote().then(() => { flightsSnapshotLoaded = true; }).catch(() => {});
+          }
         };
       } catch (e) {
         if (!memberStateReconnectTimer) memberStateReconnectTimer = setTimeout(() => {
@@ -5943,8 +5980,15 @@
         const detectedPos = String(userFactionObj.position || (userData.profile && userData.profile.position) || "");
         rememberUser(detectedName, detectedId, detectedFactionId, detectedPos);
         const status = (userData.profile && userData.profile.status) || userData.status || {};
-        await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncTermsFromRemote(),
-          (!flightsSnapshotLoaded ? syncFlightsFromRemote().then(() => { flightsSnapshotLoaded = true; }) : Promise.resolve())]);
+        const bulkSyncDue = Date.now() - lastBulkSharedSyncAt >= 600000;
+        if (bulkSyncDue) {
+          lastBulkSharedSyncAt = Date.now();
+          await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncTermsFromRemote()]);
+        }
+        if (!flightsSnapshotLoaded) {
+          await syncFlightsFromRemote();
+          flightsSnapshotLoaded = true;
+        }
         if (status && status.state) {
           if (status.state === "Traveling") { myCityCode = "TRAVEL"; myLocBadgeEl.textContent = "Your Location: Flying"; }
           else { myCityCode = detectCityCode((status.description || "") + " " + (status.details || "")); myLocBadgeEl.textContent = "Your Location: " + myCityCode; }
