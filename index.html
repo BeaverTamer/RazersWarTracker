@@ -3027,14 +3027,16 @@
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
       if (termsFactionId !== fid) {
-        if (termsSaveTimer) clearTimeout(termsSaveTimer);
-        termsSaveTimer = null;
-        termsEditAtMs = 0;
+        // Do not erase the currently displayed terms until the new faction's
+        // remote record has been read successfully. A transient gateway failure
+        // must never make the terms panel appear to have been cleared.
         termsFactionId = fid;
         termsLoadedFactionId = 0;
         lastTermsJson = "";
-        warTerms = blankTerms();
-        renderTermsPanel();
+      } else if (termsEditAtMs) {
+        // A local edit is authoritative until its debounced ETag write finishes.
+        // Polling must not cancel that save or replace the text while the user types.
+        return;
       }
       try {
         const res = await fetch(base + "/flags/" + termsKey() + ".json");
@@ -3045,7 +3047,10 @@
         const remoteUpdatedAtMs = Number(remote?.updatedAtMs || 0) || (Number(remote?.at || 0) * 1000);
         const currentLocalUpdatedAtMs = Number(warTerms.updatedAtMs || 0) || (Number(warTerms.at || 0) * 1000);
         if (remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
-        if (termsEditAtMs && remoteUpdatedAtMs <= termsEditAtMs) return;
+        // Never replace a locally edited draft from a background poll, even
+        // if another client has a newer timestamp. The next poll after save
+        // completion will reconcile the shared value.
+        if (termsEditAtMs) return;
         if (termsSaveTimer) clearTimeout(termsSaveTimer);
         termsSaveTimer = null;
         termsEditAtMs = 0;
@@ -3190,7 +3195,10 @@
     }
     function scheduleTermsSave() {
       if (termsSaveTimer) clearTimeout(termsSaveTimer);
-      termsSaveTimer = setTimeout(saveTerms, 400);
+      termsSaveTimer = setTimeout(() => {
+        termsSaveTimer = null;
+        saveTerms();
+      }, 650);
     }
     function toggleTermed() {
       if (!canMasterClear() || warTerms.locked) return;
