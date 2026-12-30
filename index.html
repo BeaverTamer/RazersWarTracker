@@ -4002,6 +4002,7 @@
         syncFlightsFromRemote(snapshot?.flights ?? null)
       ]);
       flightsSnapshotLoaded = true;
+      lastBulkSharedSyncAt = Date.now();
     }
 
     async function syncFlightsFromRemote(remoteOverride) {
