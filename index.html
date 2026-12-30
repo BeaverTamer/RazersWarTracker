@@ -4562,12 +4562,14 @@
 
       if (warInfo && warInfo.oppId) {
         warKey = warInfo.type + "_" + warInfo.oppId + "_" + (warInfo.start || 0);
-        const absDiff = Math.abs(warInfo.allyScore - warInfo.enemyScore);
-        const reachedTarget = warInfo.target > 0 && absDiff >= warInfo.target;
+        // A score lead reaching the displayed target is NOT, by itself, proof
+        // that Torn has ended the war. Scores/targets can be stale or updated
+        // out of sequence while the war is still active. Only an elapsed end
+        // timestamp supplied by Torn is authoritative for destructive cleanup.
         const endTs = Number(warInfo.end || 0);
         const nowSec = nowTctEpochSec();
         const endedByTime = endTs > 0 && endTs <= nowSec;
-        if (reachedTarget || endedByTime) warEndedNow = true;
+        if (endedByTime) warEndedNow = true;
         else isOngoingWar = true;
       } else {
         // A missing active-war record is not proof that the war ended.
@@ -4604,10 +4606,17 @@
       } else if (warEndedNow) {
         const prevOppId = Number((prev && prev.oppId) || (warInfo && warInfo.oppId) || 0);
         const effectiveWarKey = warKey || (prev && prev.warKey) || "ended";
-        const alreadyCleanedThisWar = Boolean(prev && prev.cleanedForWarKey && prev.cleanedForWarKey === effectiveWarKey);
-        const shouldClean = !alreadyCleanedThisWar && Boolean(
-          (prev && prev.active) || prevOppId || warTerms.termed || Number(warTerms.scoreGoal) > 0 || warTerms.terms
+        // Only the browser that previously observed this same opponent's war
+        // as active may perform its end cleanup. This prevents a stale ended
+        // war record (or a newly opened tab) from clearing current shared Terms.
+        const samePreviouslyObservedWar = Boolean(
+          prev && prev.active &&
+          Number(prev.oppId) === Number(warInfo.oppId) &&
+          String(prev.type || "") === String(warInfo.type || "") &&
+          (!Number(prev.start || 0) || !Number(warInfo.start || 0) || Number(prev.start) === Number(warInfo.start))
         );
+        const alreadyCleanedThisWar = Boolean(prev && prev.cleanedForWarKey && prev.cleanedForWarKey === effectiveWarKey);
+        const shouldClean = samePreviouslyObservedWar && !alreadyCleanedThisWar;
         if (shouldClean) {
           let endMeta = null;
           if (!warInfo && prev && prev.active) {
@@ -5783,7 +5792,8 @@
         const remainingFraction = Math.max(0.01, 1 - (currentDecayedSteps * 0.01));
         const originalTarget = Math.round(warInfo.target / remainingFraction);
         const hourlyDrop = originalTarget * 0.01;
-        if (absDiff >= warInfo.target || Number(warInfo.end || 0) > 0) warEndCountdownEl.textContent = "• War Ended";
+        if (Number(warInfo.end || 0) > 0 && Number(warInfo.end) <= nowSec) warEndCountdownEl.textContent = "• War Ended";
+        else if (absDiff >= warInfo.target) warEndCountdownEl.textContent = "• Target reached — awaiting Torn confirmation";
         else if (hourlyDrop <= 0) warEndCountdownEl.textContent = "";
         else {
           const totalStepsNeeded = Math.min(99, Math.ceil((originalTarget - absDiff) / hourlyDrop));
