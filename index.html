@@ -3026,10 +3026,14 @@
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
-      if (termsFactionId !== fid) {
-        // Do not erase the currently displayed terms until the new faction's
-        // remote record has been read successfully. A transient gateway failure
-        // must never make the terms panel appear to have been cleared.
+      const factionChanged = termsFactionId !== fid;
+      if (factionChanged) {
+        // Cancel the previous faction's pending debounce so it cannot be written
+        // to the newly selected faction. Keep the visible panel intact until the
+        // new faction's remote record has been read successfully.
+        if (termsSaveTimer) clearTimeout(termsSaveTimer);
+        termsSaveTimer = null;
+        termsEditAtMs = 0;
         termsFactionId = fid;
         termsLoadedFactionId = 0;
         lastTermsJson = "";
@@ -3050,7 +3054,7 @@
         // Never replace a locally edited draft from a background poll, even
         // if another client has a newer timestamp. The next poll after save
         // completion will reconcile the shared value.
-        if (termsEditAtMs) return;
+        if (!factionChanged && termsEditAtMs) return;
         if (termsSaveTimer) clearTimeout(termsSaveTimer);
         termsSaveTimer = null;
         termsEditAtMs = 0;
