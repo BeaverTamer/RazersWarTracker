@@ -5799,7 +5799,9 @@
       fetchAllDataInFlight = true;
       // Re-verify the Torn identity on every refresh; a failed refresh must not leave old permissions active.
       currentUserIdentityVerified = false;
-      updateMasterClearVisibility();
+      // Do not hide/rebuild leadership controls during every successful poll.
+      // rememberUser() updates visibility after the fresh identity is verified;
+      // the catch path still fails closed if identity verification fails.
       statusBarEl.textContent = "Syncing live data...";
       try {
         // Verify the Torn account before optional Firebase/background syncs. A failure in
@@ -5868,8 +5870,12 @@
         refreshAllBspOpponentNames();
         }
       } catch (err) {
-        // Only the Torn identity verification above controls the verified-identity flag.
-        // Later faction/Firebase/cache failures are reported but do not revoke permissions.
+        // A failed refresh must fail closed, but do not toggle permissions on
+        // successful polls. If identity was not re-verified this cycle, hide
+        // privileged controls now; downstream cache errors after rememberUser
+        // leave the verified identity intact.
+        if (!currentUserIdentityVerified) updateMasterClearVisibility();
+        // Later faction/Firebase/cache failures do not revoke a verified identity.
         statusBarEl.textContent = "Torn API Error: " + err.message;
       } finally {
         fetchAllDataInFlight = false;
@@ -6307,7 +6313,20 @@
         enemy: rosterData(cachedData.enemy),
         flags: targetFlags,
         revives: reviveCache,
-        flights: flightStarts,
+        // Only include flight fields that affect what the roster displays or how
+        // it sorts. Observation/confirmation timestamps change on every Torn poll
+        // but are not visible; including them forced a full roster DOM rebuild
+        // every refresh interval and caused the page flash.
+        flights: Object.fromEntries(Object.entries(flightStarts).map(([id, f]) => [id, {
+          start: Number(f?.start || 0),
+          landAt: Number(f?.landAt || 0),
+          exact: f?.exact === true,
+          witnessed: f?.witnessed === true,
+          route: String(f?.route || ""),
+          source: String(f?.source || ""),
+          legId: String(f?.legId || ""),
+          workerVerified: f?.workerVerified === true
+        }])) ,
         sort: sortState,
         filters: getCurrentRwFilterState(),
         myFlagsOnly: myFlagsOnlyState,
