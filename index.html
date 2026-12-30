@@ -561,6 +561,26 @@
         grid-template-columns: minmax(0, 1fr);
       }
     }
+    /* Match the upper war-page panels to the expanded roster width. */
+    #app { --war-page-column-width: 1200px; }
+    .rw-filter-panel,
+    .nego-card,
+    .war-banner:not(.side-half),
+    .terms-panel,
+    .reflag-alert {
+      width: min(100%, 1200px);
+      max-width: 1200px;
+    }
+    @media (max-width: 850px) {
+      .rw-filter-panel,
+      .nego-card,
+      .war-banner:not(.side-half),
+      .terms-panel,
+      .reflag-alert {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
   </style>
   <script src="https://beavertamer.github.io/RazerHub/member-auth.js"></script>
 </head>
