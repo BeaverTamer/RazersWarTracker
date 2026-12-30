@@ -5114,6 +5114,7 @@
     }
     let flagsIntervalId = null;
     let flagsSyncInFlight = false;
+    let lastBulkSharedSyncAt = 0;
     let lastFlagsJson = "";
     let lastRevivesJson = "";
     let lastFlightsJson = "";
@@ -5121,12 +5122,19 @@
       if (flagsIntervalId) clearInterval(flagsIntervalId);
       flagsIntervalId = setInterval(async () => {
         if (document.hidden || !keyInput.value.trim() || flagsSyncInFlight) return;
-        // These four shared-tree reads are relatively expensive and can overlap
-        // when Firebase is slow. Keep one poll in flight and use a five-second
-        // cadence so a busy war page does not amplify transient 503 responses.
         flagsSyncInFlight = true;
         try {
-          await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
+          // Flight observations stay on the fast five-second cadence. The
+          // larger flags/revives/terms trees change less often, so refresh
+          // those every 30 seconds instead of multiplying Worker reads.
+          const now = Date.now();
+          const bulkSyncDue = now - lastBulkSharedSyncAt >= 30000;
+          const tasks = [syncFlightsFromRemote()];
+          if (bulkSyncDue) {
+            lastBulkSharedSyncAt = now;
+            tasks.push(syncFlagsFromRemote(), syncRevivesFromRemote(), syncTermsFromRemote());
+          }
+          await Promise.all(tasks);
           const currentFlagsJson = JSON.stringify(targetFlags);
           const currentRevivesJson = JSON.stringify(reviveCache);
           // remotePendingUntil is recovery bookkeeping refreshed by every sync, not a roster-visible change.
