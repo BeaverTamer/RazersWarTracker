@@ -2339,7 +2339,7 @@
         }
         renderBspTables();
         if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) {
-          renderTables();
+          renderTablesIfChanged();
         }
         return data;
       } catch (e) {
@@ -4983,7 +4983,7 @@
             lastFlagsJson = currentFlagsJson;
             lastRevivesJson = currentRevivesJson;
             lastFlightsJson = currentFlightsJson;
-            renderTables();
+            renderTablesIfChanged();
           }
         } finally {
           flagsSyncInFlight = false;
@@ -5714,7 +5714,7 @@
           await loadBspForSelectedFaction(true);
         }
         await checkAndHandleWarEnd(activeFactionId, allyData, warInfo, enemyData, allyData.warsDataAvailable === true);
-        renderTables();
+        renderTablesIfChanged();
         updateChains();
         updateMasterButtonStates();
         await syncTermsFromRemote();
@@ -6145,6 +6145,40 @@
       tbodyEl.appendChild(frag);
       return { shown: list.length, total: totalCount };
     }
+    let lastRosterRenderSignature = "";
+    function getRosterRenderSignature() {
+      const rosterData = (fac) => fac && Array.isArray(fac.members) ? {
+        id: fac.ID,
+        name: fac.name,
+        members: fac.members.map(m => ({
+          id: m.id, name: m.name, level: m.level, onlineState: m.onlineState,
+          lastAct: m.lastAct, rawState: m.rawState, flightState: m.flightState,
+          until: m.until, label: m.label, tier: m.tier, city: m.city,
+          sortKey: m.sortKey, reviveSetting: m.reviveSetting
+        }))
+      } : null;
+      return JSON.stringify({
+        ally: rosterData(cachedData.ally),
+        enemy: rosterData(cachedData.enemy),
+        flags: targetFlags,
+        revives: reviveCache,
+        flights: flightStarts,
+        sort: sortState,
+        filters: getCurrentRwFilterState(),
+        myFlagsOnly: myFlagsOnlyState,
+        alarms: activeAlarms,
+        pinned: Array.from(pinnedTargets).sort(),
+        hideOtherFlags: hideOtherFlagsEnabled,
+        bsp: bspRecordsByFaction,
+        ff: userFfMap
+      }, (key, value) => key === "remotePendingUntil" || key === "lastActionColor" ? undefined : value);
+    }
+    function renderTablesIfChanged() {
+      const signature = getRosterRenderSignature();
+      if (signature === lastRosterRenderSignature) return false;
+      renderTables();
+      return true;
+    }
     function renderTables() {
       liveCountdownNodes = [];
       liveFlightNodes = [];
@@ -6153,6 +6187,7 @@
       const enemyCounts = renderRoster(cachedData.enemy, enemyBodyEl, false, fState);
       updateRwFilterCount(allyCounts.shown, allyCounts.total, enemyCounts.shown, enemyCounts.total);
       updateRwSideLabels();
+      lastRosterRenderSignature = getRosterRenderSignature();
     }
     setInterval(() => {
       updateClocks();
