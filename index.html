@@ -50,12 +50,15 @@
       width: min(100%, var(--war-page-column-width));
       max-width: 100%;
     }
-    /* Give each faction roster the full shared column so its Action/Attack control
-       remains visible without an inner horizontal scrollbar. */
-    .board { grid-template-columns: minmax(0, 1fr); width: min(100%, var(--war-page-column-width)); }
+    /* The roster needs more room than the compact panels above it.
+       Keep Ally and Enemy side-by-side, with enough width for every column,
+       including the Action/Attack controls. */
+    .board { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 1200px); max-width: 1200px; }
     .board .panel { width: 100%; min-width: 0; overflow-x: visible; }
     .panel-body { overflow-x: visible; }
-    .panel-body > table { width: max-content; max-width: 100%; }
+    .panel-body > table { width: 100%; max-width: none; table-layout: auto; }
+    .panel-body > table th[data-col="action"],
+    .panel-body > table td[data-col="action"] { white-space: nowrap; }
     .nego-compact-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .war-banner.side-half { width: min(100%, var(--war-page-column-width)); }
     @media (max-width: 850px) {
