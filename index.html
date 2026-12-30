@@ -523,6 +523,44 @@
       .board { grid-template-columns: minmax(0, 1fr); width: 100%; }
       .board .panel { width: 100%; }
     }
+    /* Final roster override: the earlier compact shared-width and content-sized
+       table rules must not squeeze the Action column out of sight. */
+    .board {
+      width: min(100%, 1200px);
+      max-width: 1200px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      justify-content: stretch;
+    }
+    .board .panel {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: visible;
+    }
+    .board .panel-body {
+      width: 100%;
+      min-width: 0;
+      overflow-x: visible;
+    }
+    .board .panel-body > table {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      table-layout: auto;
+    }
+    .board .panel-body > table th[data-col="action"],
+    .board .panel-body > table td[data-col="action"] {
+      width: 66px;
+      min-width: 66px;
+      white-space: nowrap;
+    }
+    @media (max-width: 850px) {
+      .board {
+        width: 100%;
+        max-width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
   </style>
   <script src="https://beavertamer.github.io/RazerHub/member-auth.js"></script>
 </head>
