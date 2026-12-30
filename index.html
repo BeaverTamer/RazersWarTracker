@@ -4583,7 +4583,10 @@
         if (oppChanged) {
           const oldIds = Array.from(new Set([...allyMemberIds, ...(prev.oppMembers || [])]));
           await autoClearPostWarState(oldIds, factionId, prev.oppId || 0, prev.warKey || "");
-          await resetWarTermsForWarEnd(factionId);
+          // A change of opponent while Torn still reports an active war is not
+          // proof that the war timer ended. Never clear shared Terms here:
+          // Terms belong to the active war and are cleared only in the
+          // confirmed warEndedNow branch below (target reached or end timestamp elapsed).
         }
         warStateHistory[fKey] = {
           active: true, warKey, type: String(warInfo.type || ""),
