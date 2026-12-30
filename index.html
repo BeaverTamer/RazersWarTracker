@@ -3117,6 +3117,7 @@
     let termsLoadedFactionId = 0;
     let termsSaveTimer = null;
     let termsEditAtMs = 0;
+    let termsCommitInFlight = false;
     function blankTerms() {
       return { termed: false, terms: "", scoreGoal: 0, locked: true, by: "", at: 0 };
     }
@@ -3176,13 +3177,14 @@
       if (!pill || !text || !goal) return;
       const can = canMasterClear();
       const locked = warTerms.locked !== false;
-      const editable = can && !locked;
+      const editable = can && !locked && !termsCommitInFlight;
       pill.textContent = warTerms.termed ? "TERMED" : "Not Termed";
       pill.className = "termed-pill" + (warTerms.termed ? " is-termed" : "");
       pill.disabled = !editable;
       if (lockBtn) {
         lockBtn.style.display = can ? "inline-flex" : "none";
-        lockBtn.textContent = locked ? "Unlock" : "Lock";
+        lockBtn.textContent = termsCommitInFlight ? "Saving..." : (locked ? "Unlock" : "Lock");
+        lockBtn.disabled = termsCommitInFlight;
       }
       text.disabled = !editable;
       goal.disabled = !editable;
@@ -3208,9 +3210,9 @@
         termsFactionId = fid;
         termsLoadedFactionId = 0;
         lastTermsJson = "";
-      } else if (termsEditAtMs) {
-        // A local edit is authoritative until its debounced ETag write finishes.
-        // Polling must not cancel that save or replace the text while the user types.
+      } else if (termsEditAtMs || warTerms.locked === false) {
+        // An unlocked editor is a private local draft. Remote polling must not
+        // overwrite it; the Lock action is the only publish boundary.
         return;
       }
       try {
@@ -3308,7 +3310,7 @@
       if (!bits.length) return;
       await appendFlagAuditLog("terms_change", 1, fid, bits.map(b => ({ name: b, id: 0, flags: [] })));
     }
-    async function saveTerms() {
+    async function saveTerms(lockAfterSave = false) {
       if (!canMasterClear()) return;
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
@@ -3325,19 +3327,16 @@
           const current = await read.json();
           const currentUpdatedAtMs = Number(current?.updatedAtMs || 0) || (Number(current?.at || 0) * 1000);
           if (current && typeof current === "object" && currentUpdatedAtMs > editAtMs) {
-            warTerms = { termed:!!current.termed, terms:String(current.terms || "").slice(0,400),
-              scoreGoal:Math.max(0,Math.floor(Number(current.scoreGoal) || 0)), locked:current.locked !== false,
-              by:String(current.by || ""), at:Number(current.at) || 0, updatedAtMs:currentUpdatedAtMs };
-            lastTermsJson = JSON.stringify(warTerms);
-            termsEditAtMs = 0;
-            renderTermsPanel();
+            // Another committed version won the race. Keep this editor's draft
+            // intact and unlocked so the user can review/retry rather than lose text.
+            statusBarEl.textContent = "Terms changed remotely; your draft is still here. Review it, then Lock to retry.";
             return;
           }
           const prev = (() => { try { return JSON.parse(lastTermsJson || "null"); } catch (e) { return null; } })();
           const payload = {
             termed: !!warTerms.termed, terms: String(warTerms.terms || "").slice(0, 400),
             scoreGoal: Math.max(0, Math.floor(Number(warTerms.scoreGoal) || 0)),
-            locked: warTerms.locked !== false, by: String(currentUserName || ""), at: nowTctEpochSec(),
+            locked: lockAfterSave ? true : warTerms.locked !== false, by: String(currentUserName || ""), at: nowTctEpochSec(),
             updatedAtMs: Math.max(editAtMs, currentUpdatedAtMs + 1)
           };
           const body = { type:"med", by:payload.by, at:payload.at, byFactionId:fid,
@@ -3351,6 +3350,7 @@
           warTerms = { ...payload };
           lastTermsJson = JSON.stringify(warTerms);
           termsEditAtMs = 0;
+          renderTermsPanel();
           await logTermsChange(prev, payload, fid);
           const auditHistory = warStateHistory[String(fid)];
           if (auditHistory && auditHistory.active && activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War") {
@@ -3369,25 +3369,36 @@
       statusBarEl.textContent = "Terms sync conflicted; retry on next edit.";
     }
     function scheduleTermsSave() {
+      // Deliberately do not autosave. Edits remain local until the user locks.
       if (termsSaveTimer) clearTimeout(termsSaveTimer);
-      termsSaveTimer = setTimeout(() => {
-        termsSaveTimer = null;
-        saveTerms();
-      }, 650);
+      termsSaveTimer = null;
     }
     function toggleTermed() {
       if (!canMasterClear() || warTerms.locked) return;
       warTerms.termed = !warTerms.termed;
       termsEditAtMs = Date.now();
       renderTermsPanel({ keepText: true, keepGoal: true });
-      saveTerms();
     }
-    function toggleTermsLock() {
+    async function toggleTermsLock() {
       if (!canMasterClear()) return;
-      warTerms.locked = !warTerms.locked;
-      termsEditAtMs = Date.now();
+      if (warTerms.locked !== false) {
+        // Unlock locally; do not publish an intermediate unlocked record.
+        warTerms.locked = false;
+        termsEditAtMs = Date.now();
+        renderTermsPanel({ keepText: true, keepGoal: true });
+        statusBarEl.textContent = "Terms unlocked — changes stay local until you Lock.";
+        return;
+      }
+      // Freeze the editor while the complete draft is committed with locked:true.
+      // A failed/conflicted write leaves the draft unlocked and editable.
+      termsCommitInFlight = true;
       renderTermsPanel({ keepText: true, keepGoal: true });
-      saveTerms();
+      try {
+        await saveTerms(true);
+      } finally {
+        termsCommitInFlight = false;
+        renderTermsPanel({ keepText: true, keepGoal: true });
+      }
     }
     function onTermsInput() {
       if (!canMasterClear() || warTerms.locked) return;
@@ -5519,14 +5530,11 @@
       if (id === BSP_TAB_ID && !canViewBspTab()) {
         id = activeRosterFactionId;
       }
-      // Flush an edited terms draft against the faction it belongs to before
-      // changing tabs/factions. If the protected write fails, stay put rather
-      // than silently discarding the user's text.
+      // Never silently publish or discard an unlocked local draft on navigation.
+      // Require an explicit Lock (commit) before changing faction/tab.
       if (termsEditAtMs && termsFactionId === termsFactionNumeric()) {
-        if (termsSaveTimer) clearTimeout(termsSaveTimer);
-        termsSaveTimer = null;
-        await saveTerms();
-        if (termsEditAtMs) return;
+        statusBarEl.textContent = "Lock Terms to publish your draft before switching tabs or factions.";
+        return;
       }
       const wasBsp = selectedFactionId === BSP_TAB_ID;
       selectedFactionId = (id === LOG_TAB_ID || id === BSP_TAB_ID) ? id : Number(id);
@@ -5855,7 +5863,6 @@
         renderTablesIfChanged();
         updateChains();
         updateMasterButtonStates();
-        await syncTermsFromRemote();
         if (!statusBarEl.textContent.startsWith("War ended") && !statusBarEl.textContent.startsWith("Terms sync") && !statusBarEl.textContent.startsWith("Reflag Alert:")) {
           statusBarEl.textContent = "Live • " + (currentRefreshInterval / 1000) + "s sync (3 calls) • Updated " + new Date().toLocaleTimeString();
         refreshAllBspOpponentNames();
