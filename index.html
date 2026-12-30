@@ -502,6 +502,20 @@
     .lock-card .lock-remember input { width: auto; margin: 0; }
     .lock-actions { display: flex; gap: 8px; }
     .lock-error { color: #ef9a9a; min-height: 1.2em; margin-top: 12px; }
+    /* Final shared-width layout: all primary war sections align to one compact column. */
+    #app { --war-page-column-width: 680px; }
+    .rw-filter-panel, .nego-card, .war-banner, .terms-panel, .reflag-alert, .board {
+      width: min(100%, var(--war-page-column-width));
+      max-width: 100%;
+    }
+    .war-banner.side-half { width: min(100%, var(--war-page-column-width)); }
+    .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .board .panel { width: 100%; min-width: 0; }
+    .nego-compact-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 850px) {
+      .board { grid-template-columns: minmax(0, 1fr); width: 100%; }
+      .board .panel { width: 100%; }
+    }
   </style>
   <script src="https://beavertamer.github.io/RazerHub/member-auth.js"></script>
 </head>
