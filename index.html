@@ -3026,15 +3026,21 @@
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
-      if (termsFactionId !== fid) {
+      const factionChanged = termsFactionId !== fid;
+      if (factionChanged) {
+        // Cancel the previous faction's pending debounce so it cannot be written
+        // to the newly selected faction. Keep the visible panel intact until the
+        // new faction's remote record has been read successfully.
         if (termsSaveTimer) clearTimeout(termsSaveTimer);
         termsSaveTimer = null;
         termsEditAtMs = 0;
         termsFactionId = fid;
         termsLoadedFactionId = 0;
         lastTermsJson = "";
-        warTerms = blankTerms();
-        renderTermsPanel();
+      } else if (termsEditAtMs) {
+        // A local edit is authoritative until its debounced ETag write finishes.
+        // Polling must not cancel that save or replace the text while the user types.
+        return;
       }
       try {
         const res = await fetch(base + "/flags/" + termsKey() + ".json");
@@ -3044,8 +3050,11 @@
         termsLoadedFactionId = fid;
         const remoteUpdatedAtMs = Number(remote?.updatedAtMs || 0) || (Number(remote?.at || 0) * 1000);
         const currentLocalUpdatedAtMs = Number(warTerms.updatedAtMs || 0) || (Number(warTerms.at || 0) * 1000);
-        if (remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
-        if (termsEditAtMs && remoteUpdatedAtMs <= termsEditAtMs) return;
+        if (!factionChanged && remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
+        // Never replace a locally edited draft from a background poll, even
+        // if another client has a newer timestamp. The next poll after save
+        // completion will reconcile the shared value.
+        if (!factionChanged && termsEditAtMs) return;
         if (termsSaveTimer) clearTimeout(termsSaveTimer);
         termsSaveTimer = null;
         termsEditAtMs = 0;
@@ -3190,7 +3199,10 @@
     }
     function scheduleTermsSave() {
       if (termsSaveTimer) clearTimeout(termsSaveTimer);
-      termsSaveTimer = setTimeout(saveTerms, 400);
+      termsSaveTimer = setTimeout(() => {
+        termsSaveTimer = null;
+        saveTerms();
+      }, 650);
     }
     function toggleTermed() {
       if (!canMasterClear() || warTerms.locked) return;
@@ -5334,6 +5346,15 @@
       }
       if (id === BSP_TAB_ID && !canViewBspTab()) {
         id = activeRosterFactionId;
+      }
+      // Flush an edited terms draft against the faction it belongs to before
+      // changing tabs/factions. If the protected write fails, stay put rather
+      // than silently discarding the user's text.
+      if (termsEditAtMs && termsFactionId === termsFactionNumeric()) {
+        if (termsSaveTimer) clearTimeout(termsSaveTimer);
+        termsSaveTimer = null;
+        await saveTerms();
+        if (termsEditAtMs) return;
       }
       const wasBsp = selectedFactionId === BSP_TAB_ID;
       selectedFactionId = (id === LOG_TAB_ID || id === BSP_TAB_ID) ? id : Number(id);
