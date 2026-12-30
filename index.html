@@ -4916,24 +4916,33 @@
       manualLoad();
     }
     let flagsIntervalId = null;
+    let flagsSyncInFlight = false;
     let lastFlagsJson = "";
     let lastRevivesJson = "";
     let lastFlightsJson = "";
     function setupFlagsInterval() {
       if (flagsIntervalId) clearInterval(flagsIntervalId);
       flagsIntervalId = setInterval(async () => {
-        if (document.hidden || !keyInput.value.trim()) return;
-        await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
-        const currentFlagsJson = JSON.stringify(targetFlags);
-        const currentRevivesJson = JSON.stringify(reviveCache);
-        const currentFlightsJson = JSON.stringify(flightStarts);
-        if (currentFlagsJson !== lastFlagsJson || currentRevivesJson !== lastRevivesJson || currentFlightsJson !== lastFlightsJson) {
-          lastFlagsJson = currentFlagsJson;
-          lastRevivesJson = currentRevivesJson;
-          lastFlightsJson = currentFlightsJson;
-          renderTables();
+        if (document.hidden || !keyInput.value.trim() || flagsSyncInFlight) return;
+        // These four shared-tree reads are relatively expensive and can overlap
+        // when Firebase is slow. Keep one poll in flight and use a five-second
+        // cadence so a busy war page does not amplify transient 503 responses.
+        flagsSyncInFlight = true;
+        try {
+          await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
+          const currentFlagsJson = JSON.stringify(targetFlags);
+          const currentRevivesJson = JSON.stringify(reviveCache);
+          const currentFlightsJson = JSON.stringify(flightStarts);
+          if (currentFlagsJson !== lastFlagsJson || currentRevivesJson !== lastRevivesJson || currentFlightsJson !== lastFlightsJson) {
+            lastFlagsJson = currentFlagsJson;
+            lastRevivesJson = currentRevivesJson;
+            lastFlightsJson = currentFlightsJson;
+            renderTables();
+          }
+        } finally {
+          flagsSyncInFlight = false;
         }
-      }, 2000);
+      }, 5000);
     }
     let collapsedState = {
       ally: localStorage.getItem("razers_ally_collapsed") === "true",
