@@ -3201,7 +3201,7 @@
       requestAnimationFrame(growTermsBox);
       paintTermsBar();
     }
-    async function syncTermsFromRemote() {
+    async function syncTermsFromRemote(remoteOverride) {
       const base = getDbBaseUrl();
       const fid = termsFactionNumeric();
       if (!base || !fid) return;
@@ -3222,9 +3222,12 @@
         return;
       }
       try {
-        const res = await fetch(base + "/flags/" + termsKey() + ".json");
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const remote = await res.json();
+        let remote = remoteOverride;
+        if (remoteOverride === undefined) {
+          const res = await fetch(base + "/flags/" + termsKey() + ".json");
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          remote = await res.json();
+        }
         if (termsFactionNumeric() !== fid) return;
         termsLoadedFactionId = fid;
         const remoteUpdatedAtMs = Number(remote?.updatedAtMs || 0) || (Number(remote?.at || 0) * 1000);
@@ -3526,14 +3529,17 @@
       }).join("");
     }
 
-    async function syncFlagsFromRemote() {
+    async function syncFlagsFromRemote(remoteOverride) {
       pruneInvalidFlags();
       const base = getDbBaseUrl();
       if (!base) return;
       try {
-        const res = await fetch(base + "/flags.json");
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const remote = await res.json();
+        let remote = remoteOverride;
+        if (remoteOverride === undefined) {
+          const res = await fetch(base + "/flags.json");
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          remote = await res.json();
+        }
         const next = {};
         if (remote && typeof remote === "object") {
           for (const [uid, f] of Object.entries(remote)) {
@@ -3595,13 +3601,16 @@
       } catch (e) {}
     }
 
-    async function syncRevivesFromRemote() {
+    async function syncRevivesFromRemote(remoteOverride) {
       const base = getDbBaseUrl();
       if (!base) return;
       try {
-        const res = await fetch(base + "/revives.json");
-        if (!res.ok) throw new Error("Revives HTTP " + res.status);
-        const remote = await res.json();
+        let remote = remoteOverride;
+        if (remoteOverride === undefined) {
+          const res = await fetch(base + "/revives.json");
+          if (!res.ok) throw new Error("Revives HTTP " + res.status);
+          remote = await res.json();
+        }
         const next = {};
         if (remote && typeof remote === "object") {
           for (const [uid, r] of Object.entries(remote)) {
@@ -3957,7 +3966,7 @@
         socket.onopen = () => {
           // Recover once after each connection; normal changes arrive over the stream.
           if (!flightsSnapshotLoaded) {
-            syncFlightsFromRemote().then(() => { flightsSnapshotLoaded = true; }).catch(() => {});
+            syncSharedSnapshotFromRemote().catch(() => {});
           }
         };
       } catch (e) {
@@ -3976,14 +3985,43 @@
       if (socket) { try { socket.close(); } catch (e) {} }
     }
 
-    async function syncFlightsFromRemote() {
+    async function syncSharedSnapshotFromRemote() {
+      try {
+        const token = (() => {
+          try { return localStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch (e) { return ""; }
+        })();
+        if (!token) throw new Error("Razer member session is unavailable.");
+        const url = MEMBER_DB_WORKER.replace(/\/member\/db$/, "/member/sync") + "?includeRevives=1";
+        const response = await nativeFetch(url, { headers: { Authorization: "Bearer " + token } });
+        if (!response.ok) throw new Error("Shared snapshot HTTP " + response.status);
+        const snapshot = await response.json();
+        if (snapshot?.errors?.flags) throw new Error("Shared flags snapshot HTTP " + snapshot.errors.flags);
+        const termsRecord = snapshot?.flags ? (snapshot.flags[termsKey()] ?? null) : null;
+        const tasks = [
+          syncFlagsFromRemote(snapshot?.flags ?? null),
+          syncTermsFromRemote(termsRecord)
+        ];
+        if (!snapshot?.errors?.revives) tasks.push(syncRevivesFromRemote(snapshot?.revives ?? null));
+        if (!snapshot?.errors?.flights) tasks.push(syncFlightsFromRemote(snapshot?.flights ?? null));
+        await Promise.all(tasks);
+        if (!snapshot?.errors?.flights) flightsSnapshotLoaded = true;
+        lastBulkSharedSyncAt = Date.now();
+      } catch (error) {
+        statusBarEl.textContent = "Shared snapshot sync error: " + String(error?.message || error || "Network error");
+      }
+    }
+
+    async function syncFlightsFromRemote(remoteOverride) {
       const base = getDbBaseUrl();
       if (!base) return;
       const nowSec = nowTctEpochSec();
       try {
-        const res = await fetch(base + "/flights.json");
-        if (!res.ok) throw new Error("Flights read HTTP " + res.status);
-        const remote = await res.json();
+        let remote = remoteOverride;
+        if (remoteOverride === undefined) {
+          const res = await fetch(base + "/flights.json");
+          if (!res.ok) throw new Error("Flights read HTTP " + res.status);
+          remote = await res.json();
+        }
         const next = { ...flightStarts };
         const staleIds = [];
         const remoteObject = remote && typeof remote === "object" ? remote : {};
@@ -5286,7 +5324,7 @@
           const tasks = [];
           if (bulkSyncDue) {
             lastBulkSharedSyncAt = now;
-            tasks.push(syncFlagsFromRemote(), syncRevivesFromRemote(), syncTermsFromRemote());
+            tasks.push(syncSharedSnapshotFromRemote());
           }
           await Promise.all(tasks);
           const currentFlagsJson = JSON.stringify(targetFlags);
@@ -5983,7 +6021,7 @@
         const bulkSyncDue = Date.now() - lastBulkSharedSyncAt >= 600000;
         if (bulkSyncDue) {
           lastBulkSharedSyncAt = Date.now();
-          await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncTermsFromRemote()]);
+          await syncSharedSnapshotFromRemote();
         }
         if (!flightsSnapshotLoaded) {
           await syncFlightsFromRemote();
