@@ -581,6 +581,79 @@
         max-width: 100%;
       }
     }
+
+    /* BSP views use the same panel, table, and spacing language as the main war page. */
+    #bspTabView {
+      width: min(100%, 1200px);
+      max-width: 1200px;
+      padding: 10px;
+      background: #181818;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+    }
+    #bspTabView .bsp-roster-card {
+      width: 100%;
+      min-width: 0;
+      padding: 10px;
+      background: #14171c;
+      border: 1px solid #2a2f3a;
+      border-radius: 6px;
+      overflow: visible;
+    }
+    #bspTabView .bsp-roster-body {
+      width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+    }
+    #bspTabView .bsp-roster-body table {
+      width: 100%;
+      min-width: 560px;
+      table-layout: auto;
+      border-collapse: collapse;
+    }
+    #bspTabView .bsp-roster-body th {
+      padding: 6px 8px;
+      color: #888;
+      background: #202020;
+      border-bottom: 1px solid #333;
+      text-align: left;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+    #bspTabView .bsp-roster-body td {
+      padding: 5px 8px;
+      border-bottom: 1px solid #333;
+      vertical-align: middle;
+    }
+    #bspTabView .bsp-roster-body tbody tr:nth-child(odd) { background: #181818; }
+    #bspTabView .bsp-roster-body tbody tr:nth-child(even) { background: #202020; }
+    #bspTabView .bsp-roster-body tbody tr:hover { background: #2a2a2a; }
+    #bspTabView .bsp-roster-body th:last-child,
+    #bspTabView .bsp-roster-body td:last-child {
+      width: 78px;
+      min-width: 78px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    #bspTabView a.bsp-player-link { color: #fff; text-decoration: none; font-weight: 600; }
+    #bspTabView a.bsp-player-link:hover { color: #90caf9; text-decoration: underline; }
+    #bspTabView a.atk-btn {
+      width: auto;
+      min-width: 60px;
+      height: 25px;
+      padding: 0 10px;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    #bspTabView .bsp-pull-bar { background: #13161b; border-color: #2e3642; }
+    #bspTabView .bsp-faction-select-wrap label { color: #90caf9; }
+    @media (max-width: 850px) {
+      #bspTabView { width: 100%; max-width: 100%; padding: 8px; }
+      #bspTabView .bsp-roster-card { padding: 7px; }
+    }
+
   </style>
   <script src="https://beavertamer.github.io/RazerHub/member-auth.js"></script>
 </head>
@@ -2695,19 +2768,19 @@
         const trs = rows.map((p, i) => {
           const uid = String(p.id || "");
           const profileCell = uid
-            ? "<a href='https://www.torn.com/profiles.php?XID=" + encodeURIComponent(uid) + "' target='_blank' rel='noopener noreferrer' style='color:#fff;text-decoration:none;'>" + escHtml(p.name) + "</a>"
+            ? "<a class='bsp-window-player' href='https://www.torn.com/profiles.php?XID=" + encodeURIComponent(uid) + "' target='_blank' rel='noopener noreferrer'>" + escHtml(p.name) + "</a>"
             : escHtml(p.name);
           const atkCell = uid
-            ? "<a href='https://www.torn.com/page.php?sid=attack&user2ID=" + encodeURIComponent(uid) + "' target='_blank' rel='noopener noreferrer' style='background:#7f1d1d;color:#fff;padding:2px 7px;border-radius:4px;text-decoration:none;font-weight:700;'>Attack</a>"
+            ? "<a class='bsp-window-attack' href='https://www.torn.com/page.php?sid=attack&user2ID=" + encodeURIComponent(uid) + "' target='_blank' rel='noopener noreferrer'>Attack</a>"
             : "-";
-          return "<tr><td>" + (i + 1) + "</td><td>" + profileCell + "</td><td>" + escHtml(p.level || "-") + "</td><td>" + escHtml(p.estStats > 0 ? formatStatEstimateShort(p.estStats) : "--") + "</td><td>" + escHtml(p.ff > 0 ? p.ff.toFixed(2) : "--") + "</td><td>" + atkCell + "</td></tr>";
+          return "<tr><td>" + (i + 1) + "</td><td>" + profileCell + "</td><td>" + escHtml(p.level || "-") + "</td><td><span class='bsp-window-stat'>" + escHtml(p.estStats > 0 ? formatStatEstimateShort(p.estStats) : "--") + "</span></td><td><span class='bsp-window-ff'>" + escHtml(p.ff > 0 ? p.ff.toFixed(2) : "--") + "</span></td><td class='bsp-window-action'>" + atkCell + "</td></tr>";
         }).join("");
-        return "<h3>" + escHtml(fac.name + " [" + fac.id + "]") + "</h3><table><thead><tr><th>#</th><th>Player</th><th>Lvl</th><th>BSP</th><th>Your FF</th><th>Action</th></tr></thead><tbody>" + trs + "</tbody></table>";
+        return "<section class='bsp-window-card'><h3>" + escHtml(fac.name + " [" + fac.id + "]") + "</h3><div class='bsp-window-table-wrap'><table class='bsp-window-table'><thead><tr><th>#</th><th>Player</th><th>Lvl</th><th>BSP</th><th>Your FF</th><th>Action</th></tr></thead><tbody>" + trs + "</tbody></table></div></section>";
       }).join("");
       win.document.write(
-        "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>BSP & FF Rosters</title>" +
-        "<style>body{font-family:monospace;background:#121212;color:#e0e0e0;padding:16px;}table{width:100%;max-width:760px;border-collapse:collapse;margin-bottom:18px;}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #2a2a2a;}th{color:#90caf9;}</style></head>" +
-        "<body><h2>Battle Stats Predictor (BSP & FF)</h2>" + bodyHtml + "</body></html>"
+        "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>BSP & FF Rosters</title>" +
+        "<style>*{box-sizing:border-box}body{margin:0;padding:14px;font-family:system-ui,-apple-system,sans-serif;background:#121212;color:#e0e0e0}.bsp-window-page{width:100%;max-width:1200px;margin:0 auto}h1{margin:0 0 12px;font-size:1.1rem;color:#e0e0e0}.bsp-window-card{background:#181818;border:1px solid #2a2a2a;border-radius:6px;padding:10px;margin:0 0 12px}.bsp-window-card h3{margin:0 0 8px;padding-bottom:7px;border-bottom:1px solid #2e2e2e;font-size:.95rem;color:#e3f2fd}.bsp-window-table-wrap{width:100%;overflow-x:auto}.bsp-window-table{width:100%;border-collapse:collapse;font-size:.82rem}.bsp-window-table th{padding:6px 8px;text-align:left;color:#888;background:#202020;border-bottom:1px solid #333;white-space:nowrap}.bsp-window-table td{padding:5px 8px;border-bottom:1px solid #333;white-space:nowrap}.bsp-window-table tbody tr:nth-child(odd){background:#181818}.bsp-window-table tbody tr:nth-child(even){background:#202020}.bsp-window-table tbody tr:hover{background:#2a2a2a}.bsp-window-player{color:#fff;text-decoration:none;font-weight:600}.bsp-window-player:hover{color:#90caf9;text-decoration:underline}.bsp-window-stat{font-family:monospace;font-weight:700;color:#ef5350}.bsp-window-ff{font-family:monospace;font-weight:700;color:#90caf9}.bsp-window-action{width:82px;min-width:82px;text-align:center}.bsp-window-attack{display:inline-flex;align-items:center;justify-content:center;min-width:62px;height:26px;padding:0 10px;border:1px solid #b71c1c;border-radius:5px;background:linear-gradient(180deg,#9a2a2a,#6d1515);color:#fff;text-decoration:none;font-size:.76rem;font-weight:700;line-height:1;white-space:nowrap}.bsp-window-attack:hover{background:linear-gradient(180deg,#c62828,#8e1b1b);color:#fff}@media(max-width:600px){body{padding:8px}.bsp-window-card{padding:7px}.bsp-window-table{font-size:.74rem}.bsp-window-table th,.bsp-window-table td{padding:5px 6px}}</style></head>" +
+        "<body><main class='bsp-window-page'><h1>Battle Stats Predictor (BSP & FF)</h1>" + bodyHtml + "</main></body></html>"
       );
       win.document.close();
     }
