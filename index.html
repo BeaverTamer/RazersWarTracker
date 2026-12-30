@@ -3050,7 +3050,7 @@
         termsLoadedFactionId = fid;
         const remoteUpdatedAtMs = Number(remote?.updatedAtMs || 0) || (Number(remote?.at || 0) * 1000);
         const currentLocalUpdatedAtMs = Number(warTerms.updatedAtMs || 0) || (Number(warTerms.at || 0) * 1000);
-        if (remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
+        if (!factionChanged && remoteUpdatedAtMs < currentLocalUpdatedAtMs) return;
         // Never replace a locally edited draft from a background poll, even
         // if another client has a newer timestamp. The next poll after save
         // completion will reconcile the shared value.
