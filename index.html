@@ -5120,11 +5120,21 @@
       manualLoad();
     }
     let flagsIntervalId = null;
+    let chainDisplayIntervalId = null;
     let flagsSyncInFlight = false;
     let lastBulkSharedSyncAt = 0;
     let lastFlagsJson = "";
     let lastRevivesJson = "";
     let lastFlightsJson = "";
+    function setupChainDisplayInterval() {
+      if (chainDisplayIntervalId) clearInterval(chainDisplayIntervalId);
+      // Chain end/cooldown values are absolute timestamps from Torn. Redraw
+      // locally each second so the badge stays aligned between API refreshes.
+      // This is display-only: it makes no Torn or Worker requests.
+      chainDisplayIntervalId = setInterval(() => {
+        if (!document.hidden) updateChains();
+      }, 1000);
+    }
     function setupFlagsInterval() {
       if (flagsIntervalId) clearInterval(flagsIntervalId);
       flagsIntervalId = setInterval(async () => {
@@ -5943,29 +5953,23 @@
       if (Date.now() - Number(data.publishedAtMs || observedAtMs) > 30000) return;
       const previousAt = Number(cachedData.ally.chain?.streamObservedAtMs || 0);
       if (observedAtMs <= previousAt) return;
-      const chain = cachedData.ally.chain && typeof cachedData.ally.chain === "object"
-        ? cachedData.ally.chain : {};
+      const chain = cachedData.ally.chain && typeof cachedData.ally.chain === "object" ? cachedData.ally.chain : {};
       chain.current = Math.max(0, Number(data.current || 0));
       chain.max = Math.max(1, Number(data.max || 10));
       chain.end = Number(data.endMs || 0) > 0 ? Math.ceil(Number(data.endMs) / 1000) : 0;
-      chain.cooldown = Number(data.cooldownMs || 0) > Date.now()
-        ? Math.ceil(Number(data.cooldownMs) / 1000) : 0;
+      chain.cooldown = Number(data.cooldownMs || 0) > Date.now() ? Math.ceil(Number(data.cooldownMs) / 1000) : 0;
       chain.streamObservedAtMs = observedAtMs;
       cachedData.ally.chain = chain;
       updateChains();
     }
 
     function connectWarChainStream() {
-      if (document.hidden || !memberAuthReady ||
-          (warChainSocket && (warChainSocket.readyState === WebSocket.OPEN || warChainSocket.readyState === WebSocket.CONNECTING))) return;
+      if (document.hidden || !memberAuthReady || (warChainSocket && (warChainSocket.readyState === WebSocket.OPEN || warChainSocket.readyState === WebSocket.CONNECTING))) return;
       let token = "";
       try { token = localStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch (e) {}
       if (!token || typeof WebSocket === "undefined") return;
       try {
-        const socket = new WebSocket(
-          "wss://tornproxy.thebeavertamer.workers.dev/member/chain-stream",
-          ["rwt.member", "rwt.reader", token]
-        );
+        const socket = new WebSocket("wss://tornproxy.thebeavertamer.workers.dev/member/chain-stream", ["rwt.member", "rwt.reader", token]);
         warChainSocket = socket;
         socket.onmessage = event => {
           let message;
@@ -5974,25 +5978,15 @@
           liveChainSnapshot = message.data;
           applyLiveChainSnapshot(liveChainSnapshot);
         };
-        socket.onerror = () => {
-          try { socket.close(); } catch (e) {}
-        };
+        socket.onerror = () => { try { socket.close(); } catch (e) {} };
         socket.onclose = () => {
           if (warChainSocket === socket) warChainSocket = null;
           if (!document.hidden && memberAuthReady && !warChainReconnectTimer) {
-            warChainReconnectTimer = setTimeout(() => {
-              warChainReconnectTimer = null;
-              connectWarChainStream();
-            }, 60000);
+            warChainReconnectTimer = setTimeout(() => { warChainReconnectTimer = null; connectWarChainStream(); }, 60000);
           }
         };
       } catch (e) {
-        if (!warChainReconnectTimer) {
-          warChainReconnectTimer = setTimeout(() => {
-            warChainReconnectTimer = null;
-            connectWarChainStream();
-          }, 60000);
-        }
+        if (!warChainReconnectTimer) warChainReconnectTimer = setTimeout(() => { warChainReconnectTimer = null; connectWarChainStream(); }, 60000);
       }
     }
 
@@ -6531,6 +6525,7 @@
       });
       setupApiInterval();
       setupFlagsInterval();
+      setupChainDisplayInterval();
       connectWarChainStream();
     }
     async function verifyKey(key) {
