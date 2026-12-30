@@ -4944,7 +4944,8 @@
           await Promise.all([syncFlagsFromRemote(), syncRevivesFromRemote(), syncFlightsFromRemote(), syncTermsFromRemote()]);
           const currentFlagsJson = JSON.stringify(targetFlags);
           const currentRevivesJson = JSON.stringify(reviveCache);
-          const currentFlightsJson = JSON.stringify(flightStarts);
+          // remotePendingUntil is recovery bookkeeping refreshed by every sync, not a roster-visible change.
+          const currentFlightsJson = JSON.stringify(flightStarts, (key, value) => key === "remotePendingUntil" ? undefined : value);
           if (currentFlagsJson !== lastFlagsJson || currentRevivesJson !== lastRevivesJson || currentFlightsJson !== lastFlightsJson) {
             lastFlagsJson = currentFlagsJson;
             lastRevivesJson = currentRevivesJson;
