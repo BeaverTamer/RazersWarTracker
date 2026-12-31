@@ -2689,16 +2689,24 @@
     async function deleteFfscouterRecord(facId) {
       const base = getDbBaseUrl();
       if (!base || !facId) return;
-      delete bspRecordsByFaction[String(facId)];
-      saveLocalBspRecords();
-      if (latestBspRecord && Number(latestBspRecord.oppId) === Number(facId)) {
-        latestBspRecord = null;
+      const id = String(Number(facId) || "");
+      const warKey = getCurrentWarKey(facId);
+      delete bspRecordsByFaction[id];
+      if (warKey) {
+        delete bspSnapshotsByWar[bspWarSnapshotKey(warKey, id)];
+        saveLocalBspWarSnapshots();
       }
+      saveLocalBspRecords();
+      if (latestBspRecord && Number(latestBspRecord.oppId) === Number(facId)) latestBspRecord = null;
       renderBspTables();
       try {
-        await fetch(base + "/negoScouts/" + encodeURIComponent(String(facId)) + ".json", {
-          method: "DELETE"
-        });
+        const paths = ["/negoScouts/" + encodeURIComponent(id) + ".json"];
+        if (warKey) paths.push("/negoScoutsByWar/" + encodeURIComponent(warKey) + "/" + encodeURIComponent(id) + ".json");
+        await Promise.all(paths.map(async path => {
+          invalidateFirebaseReadMemo(path);
+          await fetch(base + path, { method: "DELETE" });
+          invalidateFirebaseReadMemo(path);
+        }));
       } catch (e) {}
     }
     function renderSavedFfscouterStats(record, statusText) {
