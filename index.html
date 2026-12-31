@@ -31,12 +31,12 @@
     select:hover { background: #2c2c2c; color: #fff; }
     .sub-bar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; font-size: 0.78rem; color: #999; margin-bottom: 8px; gap: 6px 12px; width: 100%; min-width: 0; }
     .sub-bar span { max-width: 100%; overflow-wrap: anywhere; }
-    /* Keep the player's location with the left-hand status text; only the clocks stay at the far right. */
+    /* Keep all live status information grouped from the left, with clocks beside the main status. */
     .sub-bar-right { display: contents; }
-    #myLocBadge { order: 2; }
-    #clockBadge { order: 4; margin-left: auto; }
-    #flightKeyStatus { order: 3; }
     #statusBar { order: 1; }
+    #clockBadge { order: 2; margin-left: 0; white-space: nowrap; }
+    #myLocBadge { order: 3; }
+    #flightKeyStatus { order: 4; }
     #rwt-admin-usage-page { width: min(1200px, 100%); max-width: 1200px; margin: 8px 0 0; padding: 14px; background: #111923; color: #e8eef5; border: 1px solid #64748b; border-radius: 9px; box-shadow: 0 8px 24px #0008; font: 13px Arial; }
     #rwt-admin-usage-page table { width: 100%; border-collapse: collapse; text-align: left; }
     #rwt-admin-usage-page th, #rwt-admin-usage-page td { padding: 7px 5px; border-bottom: 1px solid #334155; vertical-align: top; }
