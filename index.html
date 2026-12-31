@@ -37,7 +37,10 @@
     #clockBadge { order: 4; margin-left: auto; }
     #flightKeyStatus { order: 3; }
     #statusBar { order: 1; }
-    #rwt-admin-usage-panel { flex: 1 0 100%; width: min(620px, 100%); max-height: min(60vh, 560px); overflow: auto; background: #111923; color: #e8eef5; border: 1px solid #64748b; border-radius: 9px; padding: 14px; box-shadow: 0 8px 24px #0008; font: 13px Arial; margin-top: 4px; }
+    #rwt-admin-usage-page { width: min(1200px, 100%); max-width: 1200px; margin: 8px 0 0; padding: 14px; background: #111923; color: #e8eef5; border: 1px solid #64748b; border-radius: 9px; box-shadow: 0 8px 24px #0008; font: 13px Arial; }
+    #rwt-admin-usage-page table { width: 100%; border-collapse: collapse; text-align: left; }
+    #rwt-admin-usage-page th, #rwt-admin-usage-page td { padding: 7px 5px; border-bottom: 1px solid #334155; vertical-align: top; }
+    #rwt-admin-usage-page th { border-bottom-color: #475569; color: #cbd5e1; }
     .flight-key-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
     .flight-key-inline input { width: 248px; flex: 0 1 248px; min-width: 180px; max-width: 100%; padding: 7px 9px; font-size: 0.82rem; height: auto; }
     .flight-key-inline button { padding: 7px 10px; font-size: 0.82rem; height: auto; }
@@ -6875,7 +6878,7 @@
     }
     function installAdminUsageMonitor() {
       const uid = Number(memberAuthUser?.playerId || memberAuthUser?.userId || 0);
-      const position = String(memberAuthUser?.factionPosition || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
+      const position = String(memberAuthUser?.factionPosition || '').trim().toLowerCase().replace(/[\\s_]+/g, '-');
       const isLeader = position === 'leader' || position === 'co-leader' || position === 'coleader';
       const isAdmin = [4447419, 1831950].includes(uid) ||
         (ALLIANCE_FACTION_IDS.has(Number(memberAuthUser?.factionId || 0)) && isLeader);
@@ -6885,10 +6888,12 @@
       button.id = 'rwt-admin-usage-button';
       button.type = 'button';
       button.textContent = 'Usage Monitor';
+      button.title = 'Open the admin-only live usage page';
       button.style.cssText = 'background:#17212b;color:#fff;border:1px solid #64748b;border-radius:7px;padding:6px 10px;font:700 12px Arial;cursor:pointer;white-space:nowrap';
-      const panel = document.createElement('section');
-      panel.id = 'rwt-admin-usage-panel';
-      panel.style.cssText = 'display:none;flex:1 0 100%;width:min(620px,100%);max-height:min(60vh,560px);overflow:auto;background:#111923;color:#e8eef5;border:1px solid #64748b;border-radius:9px;padding:14px;box-shadow:0 8px 24px #0008;font:13px Arial;margin-top:4px';
+
+      const page = document.createElement('section');
+      page.id = 'rwt-admin-usage-page';
+      page.style.display = 'none';
       const heading = document.createElement('div');
       heading.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:10px';
       const title = document.createElement('strong');
@@ -6897,24 +6902,43 @@
       const refresh = document.createElement('button');
       refresh.type = 'button'; refresh.textContent = 'Refresh';
       const close = document.createElement('button');
-      close.type = 'button'; close.textContent = 'Close';
+      close.type = 'button'; close.textContent = 'Back to Tracker';
       [refresh, close].forEach(el => { el.style.cssText = 'background:#263646;color:#fff;border:1px solid #64748b;border-radius:5px;padding:5px 9px;cursor:pointer'; });
       heading.append(title, refresh, close);
       const summary = document.createElement('div');
       summary.style.cssText = 'margin:6px 0 10px;color:#cbd5e1';
       const disclosure = document.createElement('div');
       disclosure.textContent = 'Operational telemetry: this shows active Razer page and companion connections only. It does not track browsing outside Razer tools or retain an activity history.';
-      disclosure.style.cssText = 'font-size:11px;color:#94a3b8;margin:8px 0';
+      disclosure.style.cssText = 'font-size:11px;color:#94a3b8;margin:12px 0 0';
       const list = document.createElement('div');
-      panel.append(heading, summary, list, disclosure);
-      const statusRight = document.querySelector('.sub-bar-right');
-      const statusBar = document.querySelector('.sub-bar');
-      if (statusRight && statusBar) {
-        statusRight.append(button);
-        statusBar.append(panel);
-      } else {
-        document.body.append(button, panel);
-      }
+      page.append(heading, summary, list, disclosure);
+      const app = document.getElementById('app');
+      const tabs = document.getElementById('factionTabs');
+      if (!app || !tabs) return;
+      tabs.append(button);
+      app.append(page);
+
+      let pageOpen = false;
+      let savedDisplays = null;
+      const setPageOpen = open => {
+        pageOpen = !!open;
+        if (pageOpen) {
+          savedDisplays = new Map();
+          Array.from(app.children).forEach(child => {
+            if (child === page || child.classList.contains('top-bar') || child.classList.contains('sub-bar')) return;
+            savedDisplays.set(child, child.style.display);
+            child.style.display = 'none';
+          });
+          page.style.display = 'block';
+          button.classList.add('active');
+          if (!page.dataset.loaded) { page.dataset.loaded = '1'; load(); }
+        } else {
+          page.style.display = 'none';
+          if (savedDisplays) savedDisplays.forEach((display, child) => { child.style.display = display; });
+          savedDisplays = null;
+          button.classList.remove('active');
+        }
+      };
 
       const load = async () => {
         summary.textContent = 'Loading live connections…';
@@ -6929,12 +6953,9 @@
           if (!response.ok || !data.ok) throw new Error(data.error || ('Request failed (' + response.status + ')'));
           summary.textContent = data.activeMembers + ' active member(s) · ' + data.activeSessions + ' connected session(s) · checked ' + new Date(data.generatedAt).toLocaleTimeString();
           const table = document.createElement('table');
-          table.style.cssText = 'width:100%;border-collapse:collapse;text-align:left';
           const header = document.createElement('tr');
           ['Member', 'Faction', 'Client', 'Connected since'].forEach(label => {
-            const th = document.createElement('th'); th.textContent = label;
-            th.style.cssText = 'padding:7px 5px;border-bottom:1px solid #475569;color:#cbd5e1';
-            header.append(th);
+            const th = document.createElement('th'); th.textContent = label; header.append(th);
           });
           table.append(header);
           const factionNames = { 40449: 'Razers', 48277: 'HellRazers', 48628: 'OccamsRazers', 40385: 'RazerResistance' };
@@ -6946,11 +6967,7 @@
               item.clientType === 'war-page' ? 'War page' : item.clientType === 'companion' ? 'Companion' : 'Older client',
               item.connectedAt ? new Date(item.connectedAt).toLocaleString() : '—'
             ];
-            values.forEach(value => {
-              const td = document.createElement('td'); td.textContent = value;
-              td.style.cssText = 'padding:7px 5px;border-bottom:1px solid #334155;vertical-align:top';
-              row.append(td);
-            });
+            values.forEach(value => { const td = document.createElement('td'); td.textContent = value; row.append(td); });
             table.append(row);
           }
           if (!data.sessions?.length) {
@@ -6961,13 +6978,12 @@
           summary.textContent = String(error?.message || 'Unable to load usage.');
         }
       };
-      button.addEventListener('click', () => {
-        const opening = panel.style.display === 'none';
-        panel.style.display = opening ? 'block' : 'none';
-        if (opening) load();
-      });
+      button.addEventListener('click', () => setPageOpen(!pageOpen));
       refresh.addEventListener('click', load);
-      close.addEventListener('click', () => { panel.style.display = 'none'; });
+      close.addEventListener('click', () => setPageOpen(false));
+      tabs.addEventListener('click', event => {
+        if (pageOpen && event.target !== button && !button.contains(event.target)) setPageOpen(false);
+      });
     }
 
     function handleMemberAuthenticated(user) {
