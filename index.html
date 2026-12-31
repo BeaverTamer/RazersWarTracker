@@ -5971,18 +5971,33 @@
     }, { passive: true });
     async function fetchTornApi(endpointPath) {
       const directUrl = "https://api.torn.com" + endpointPath;
-      const proxies = [directUrl, "https://api.allorigins.win/raw?url=" + encodeURIComponent(directUrl), "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(directUrl)];
-      let lastErr = null;
-      for (const url of proxies) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          if (data.error) throw new Error(data.error.error);
-          return data;
-        } catch (err) { lastErr = err; }
+      try {
+        const res = await nativeFetch(directUrl);
+        if (!res.ok) throw new Error("Torn API HTTP " + res.status);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.error || "Torn API request failed.");
+        return data;
+      } catch (err) {
+        // Only a browser/network failure (most commonly a CORS block) uses the
+        // first-party Worker fallback. Never forward API keys to third-party
+        // public proxy services, and never retry Torn API error responses.
+        if (!(err instanceof TypeError)) throw err;
+        const parsed = new URL(directUrl);
+        const apiKey = String(parsed.searchParams.get("key") || keyInput.value || "").trim();
+        if (!apiKey) throw new Error("A Torn Public API key is required for the Worker fallback.");
+        parsed.searchParams.delete("key");
+        const response = await nativeFetch("https://tornproxy.thebeavertamer.workers.dev/api/torn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: parsed.pathname + parsed.search, apiKey }),
+          cache: "no-store"
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.error) {
+          throw new Error(data.error?.error || data.error || ("Torn Worker proxy HTTP " + response.status));
+        }
+        return data;
       }
-      throw lastErr || new Error("Network error");
     }
     function detectCityCode(text) {
       if (!text) return "TC";
