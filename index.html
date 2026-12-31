@@ -1215,9 +1215,39 @@
     function saveLocalBspRecords() {
       try { localStorage.setItem(BSP_RECORDS_CACHE_KEY, JSON.stringify(bspRecordsByFaction)); } catch (e) {}
     }
+    const BSP_WAR_SNAPSHOTS_KEY = "razers_bsp_war_snapshots_v1";
+    let bspSnapshotsByWar = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(BSP_WAR_SNAPSHOTS_KEY) || "{}");
+      if (saved && typeof saved === "object" && !Array.isArray(saved)) bspSnapshotsByWar = saved;
+    } catch (e) { bspSnapshotsByWar = {}; }
+    function bspWarSnapshotKey(warKey, facId) {
+      return String(warKey || "") + ":" + String(Number(facId) || 0);
+    }
+    function saveLocalBspWarSnapshots() {
+      try { localStorage.setItem(BSP_WAR_SNAPSHOTS_KEY, JSON.stringify(bspSnapshotsByWar)); } catch (e) {}
+    }
+    function storeBspWarSnapshot(warKey, facId, record) {
+      if (!warKey || !facId) return;
+      bspSnapshotsByWar[bspWarSnapshotKey(warKey, facId)] = {
+        checked: true,
+        record: record && Array.isArray(record.allStats) && record.allStats.length ? record : null,
+        checkedAt: nowTctEpochSec()
+      };
+      saveLocalBspWarSnapshots();
+    }
     let latestBspRecord = null;
     let userFfMap = {};
     try { userFfMap = JSON.parse(localStorage.getItem("razers_user_ff_cache") || "{}"); } catch (e) { userFfMap = {}; }
+    const USER_FF_WAR_SNAPSHOTS_KEY = "razers_user_ff_war_snapshots_v1";
+    let userFfSnapshotsByWar = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(USER_FF_WAR_SNAPSHOTS_KEY) || "{}");
+      if (saved && typeof saved === "object" && !Array.isArray(saved)) userFfSnapshotsByWar = saved;
+    } catch (e) { userFfSnapshotsByWar = {}; }
+    function saveLocalUserFfWarSnapshots() {
+      try { localStorage.setItem(USER_FF_WAR_SNAPSHOTS_KEY, JSON.stringify(userFfSnapshotsByWar)); } catch (e) {}
+    }
     let latestHistoryRecord = null;
     let negoCollapsed = localStorage.getItem("razers_nego_collapsed") !== "false";
     let termsCollapsed = localStorage.getItem("razers_terms_collapsed") === "true";
@@ -2446,41 +2476,55 @@
       } catch (e) {}
     }
     async function loadUserFfCacheFromRemote(warKey) {
+      const key = String(warKey || "");
+      if (!key || !currentUserId) return;
+      const saved = userFfSnapshotsByWar[key];
+      if (saved && saved.checked) {
+        const map = saved.ffByTarget && typeof saved.ffByTarget === "object" ? saved.ffByTarget : {};
+        Object.entries(map).forEach(([tid, val]) => { const num = Number(val || 0); if (num > 0) userFfMap[String(tid)] = num; });
+        saveLocalUserFf();
+        return;
+      }
       const base = getDbBaseUrl();
-      if (!base || !currentUserId || !warKey) return;
+      if (!base) return;
       try {
-        const path = "/userFfCache/" + encodeURIComponent(String(warKey)) + "/" + encodeURIComponent(String(currentUserId)) + ".json";
+        const path = "/userFfCache/" + encodeURIComponent(key) + "/" + encodeURIComponent(String(currentUserId)) + ".json";
         const data = await fetchFirebaseReadMemo(path);
-        if (!data) return;
-        if (data && data.ffByTarget && typeof data.ffByTarget === "object") {
-          Object.entries(data.ffByTarget).forEach(([tid, val]) => {
-            const num = Number(val || 0);
-            if (num > 0) userFfMap[String(tid)] = num;
-          });
-          saveLocalUserFf();
-        }
+        const map = data && data.ffByTarget && typeof data.ffByTarget === "object" ? data.ffByTarget : {};
+        userFfSnapshotsByWar[key] = { checked: true, checkedAt: nowTctEpochSec(), ffByTarget: map };
+        saveLocalUserFfWarSnapshots();
+        Object.entries(map).forEach(([tid, val]) => { const num = Number(val || 0); if (num > 0) userFfMap[String(tid)] = num; });
+        saveLocalUserFf();
       } catch (e) {}
     }
     async function saveUserFfCacheToRemote(warKey, newFfPairs) {
       if (!newFfPairs || typeof newFfPairs !== "object") return;
+      const key = String(warKey || "");
+      if (!key) return;
+      const warMap = Object.assign({}, userFfSnapshotsByWar[key]?.ffByTarget || {});
       Object.entries(newFfPairs).forEach(([tid, val]) => {
         const num = Number(val || 0);
-        if (num > 0) userFfMap[String(tid)] = num;
+        if (num > 0) {
+          warMap[String(tid)] = num;
+          userFfMap[String(tid)] = num;
+        }
       });
+      userFfSnapshotsByWar[key] = { checked: true, checkedAt: nowTctEpochSec(), ffByTarget: warMap };
+      saveLocalUserFfWarSnapshots();
       saveLocalUserFf();
       const base = getDbBaseUrl();
-      if (!base || !currentUserId || !warKey) return;
+      if (!base || !currentUserId) return;
       try {
-        const path = "/userFfCache/" + encodeURIComponent(String(warKey)) + "/" + encodeURIComponent(String(currentUserId)) + ".json";
+        const path = "/userFfCache/" + encodeURIComponent(key) + "/" + encodeURIComponent(String(currentUserId)) + ".json";
         invalidateFirebaseReadMemo(path);
         await fetch(base + path, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             userId: Number(currentUserId),
-            warKey: String(warKey),
+            warKey: key,
             at: nowTctEpochSec(),
-            ffByTarget: userFfMap
+            ffByTarget: warMap
           })
         });
         invalidateFirebaseReadMemo(path);
@@ -2499,30 +2543,55 @@
       } catch (e) {}
     }
     async function loadCachedFfscouterRecord(facId, expectedWarKey) {
-      const localRecord = bspRecordsByFaction[String(facId)] || null;
+      const id = String(Number(facId) || "");
+      if (!id) return null;
+      const warKey = String(expectedWarKey || getCurrentWarKey(facId) || "");
+      const snapshotKey = bspWarSnapshotKey(warKey, id);
+      const savedSnapshot = warKey ? bspSnapshotsByWar[snapshotKey] : null;
+      if (savedSnapshot && savedSnapshot.checked) {
+        const savedRecord = savedSnapshot.record || null;
+        if (savedRecord) {
+          bspRecordsByFaction[id] = savedRecord;
+          latestBspRecord = Number(id) === Number(getTargetOpponentId()) ? savedRecord : latestBspRecord;
+          renderNegoRosterChart(getActiveRosterFactionId(), getTargetOpponentId());
+          renderBspTables();
+          if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) renderTablesIfChanged();
+        }
+        return savedRecord;
+      }
+      // Migrate an already-downloaded legacy record only when it belongs to this exact war.
+      const legacy = bspRecordsByFaction[id] || null;
+      if (legacy && warKey && String(legacy.warKey || "") === warKey &&
+          Array.isArray(legacy.allStats) && legacy.allStats.length) {
+        storeBspWarSnapshot(warKey, id, legacy);
+        return legacy;
+      }
       const base = getDbBaseUrl();
-      if (!base || !facId) return localRecord;
+      if (!base || !warKey) return null;
       try {
-        const path = "/negoScouts/" + encodeURIComponent(String(facId)) + ".json";
-        const data = await fetchFirebaseReadMemo(path);
-        if (!data) return localRecord;
-        // Keep the last usable local snapshot if the shared gateway/cache is
-        // temporarily unavailable or returns an empty record during reload.
-        if (!data || !Array.isArray(data.allStats) || !data.allStats.length) return localRecord;
-        // Shared BSP stays until someone pulls again — do not reject on warKey mismatch.
-        bspRecordsByFaction[String(facId)] = data;
+        const path = "/negoScoutsByWar/" + encodeURIComponent(warKey) + "/" + encodeURIComponent(id) + ".json";
+        let data = await fetchFirebaseReadMemo(path);
+        // Backward-compatible fallback for records written before war-scoped snapshots.
+        if (!data) {
+          const legacyPath = "/negoScouts/" + encodeURIComponent(id) + ".json";
+          const legacyData = await fetchFirebaseReadMemo(legacyPath);
+          if (legacyData && String(legacyData.warKey || "") === warKey) data = legacyData;
+        }
+        if (!data || !Array.isArray(data.allStats) || !data.allStats.length) {
+          storeBspWarSnapshot(warKey, id, null);
+          return null;
+        }
+        bspRecordsByFaction[id] = data;
         saveLocalBspRecords();
+        storeBspWarSnapshot(warKey, id, data);
         renderNegoRosterChart(getActiveRosterFactionId(), getTargetOpponentId());
-        if (Number(facId) === Number(getTargetOpponentId())) {
-          latestBspRecord = data;
-        }
+        if (Number(id) === Number(getTargetOpponentId())) latestBspRecord = data;
         renderBspTables();
-        if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) {
-          renderTablesIfChanged();
-        }
+        if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) renderTablesIfChanged();
         return data;
       } catch (e) {
-        return localRecord;
+        // Do not persist transient failures as a completed lookup.
+        return legacy && String(legacy.warKey || "") === warKey ? legacy : null;
       }
     }
     function mergeFfscouterRecord(existingRec, newEntries) {
@@ -2563,9 +2632,8 @@
       const base = getDbBaseUrl();
       if (!base || !facId) return;
       const warKey = warKeyOverride || getCurrentWarKey(facId);
-      const existing = bspRecordsByFaction[String(facId)];
-      const sameWar = existing && (!warKey || !existing.warKey || String(existing.warKey) === String(warKey));
-      const merged = mergeFfscouterRecord(sameWar ? existing : null, payload.allStats || payload.top3 || []);
+      const existing = warKey ? (bspSnapshotsByWar[bspWarSnapshotKey(warKey, facId)]?.record || null) : bspRecordsByFaction[String(facId)];
+      const merged = mergeFfscouterRecord(existing, payload.allStats || payload.top3 || []);
       const recordObj = {
         oppId: Number(facId),
         oppName: String(facName || ""),
@@ -2590,15 +2658,27 @@
       if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) {
         renderTables();
       }
+      if (warKey) storeBspWarSnapshot(warKey, facId, recordObj);
       try {
-        const path = "/negoScouts/" + encodeURIComponent(String(facId)) + ".json";
-        invalidateFirebaseReadMemo(path);
-        await fetch(base + path, {
+        const legacyPath = "/negoScouts/" + encodeURIComponent(String(facId)) + ".json";
+        const warPath = warKey ? ("/negoScoutsByWar/" + encodeURIComponent(warKey) + "/" + encodeURIComponent(String(facId)) + ".json") : "";
+        if (warPath) {
+          invalidateFirebaseReadMemo(warPath);
+          await fetch(base + warPath, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(recordObj)
+          });
+          invalidateFirebaseReadMemo(warPath);
+        }
+        // Keep the legacy current-snapshot path for the companion and older clients.
+        invalidateFirebaseReadMemo(legacyPath);
+        await fetch(base + legacyPath, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(recordObj)
         });
-        invalidateFirebaseReadMemo(path);
+        invalidateFirebaseReadMemo(legacyPath);
       } catch (e) {}
     }
     async function deleteFfscouterRecord(facId) {
