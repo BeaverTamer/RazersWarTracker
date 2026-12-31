@@ -29,9 +29,14 @@
     .find-box { flex: 0 1 130px; width: 130px; min-width: 85px; max-width: 150px; }
     select { padding: 7px 8px; border-radius: 5px; border: 1px solid #333; background: #1e1e1e; color: #ccc; font-size: 0.8rem; cursor: pointer; font-weight: 600; max-width: 100%; min-width: 0; flex: 0 0 auto; width: auto; }
     select:hover { background: #2c2c2c; color: #fff; }
-    .sub-bar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 0.78rem; color: #999; margin-bottom: 8px; gap: 6px 12px; width: 100%; min-width: 0; }
+    .sub-bar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; font-size: 0.78rem; color: #999; margin-bottom: 8px; gap: 6px 12px; width: 100%; min-width: 0; }
     .sub-bar span { max-width: 100%; overflow-wrap: anywhere; }
-    .sub-bar-right { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; width: auto; max-width: 100%; min-width: 0; }
+    /* Keep the player's location with the left-hand status text; only the clocks stay at the far right. */
+    .sub-bar-right { display: contents; }
+    #myLocBadge { order: 2; }
+    #clockBadge { order: 4; margin-left: auto; }
+    #flightKeyStatus { order: 3; }
+    #statusBar { order: 1; }
     #rwt-admin-usage-panel { flex: 1 0 100%; width: min(620px, 100%); max-height: min(60vh, 560px); overflow: auto; background: #111923; color: #e8eef5; border: 1px solid #64748b; border-radius: 9px; padding: 14px; box-shadow: 0 8px 24px #0008; font: 13px Arial; margin-top: 4px; }
     .flight-key-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
     .flight-key-inline input { width: 248px; flex: 0 1 248px; min-width: 180px; max-width: 100%; padding: 7px 9px; font-size: 0.82rem; height: auto; }
