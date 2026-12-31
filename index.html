@@ -1248,6 +1248,9 @@
     function saveLocalUserFfWarSnapshots() {
       try { localStorage.setItem(USER_FF_WAR_SNAPSHOTS_KEY, JSON.stringify(userFfSnapshotsByWar)); } catch (e) {}
     }
+    function userFfWarSnapshotKey(warKey) {
+      return String(currentUserId || "anon") + ":" + String(warKey || "");
+    }
     let latestHistoryRecord = null;
     let negoCollapsed = localStorage.getItem("razers_nego_collapsed") !== "false";
     let termsCollapsed = localStorage.getItem("razers_terms_collapsed") === "true";
@@ -2478,7 +2481,8 @@
     async function loadUserFfCacheFromRemote(warKey) {
       const key = String(warKey || "");
       if (!key || !currentUserId) return;
-      const saved = userFfSnapshotsByWar[key];
+      const snapshotKey = userFfWarSnapshotKey(key);
+      const saved = userFfSnapshotsByWar[snapshotKey];
       const savedMap = saved && saved.ffByTarget && typeof saved.ffByTarget === "object" ? saved.ffByTarget : {};
       const missStillFresh = saved && saved.checked && !Object.keys(savedMap).length &&
         (nowTctEpochSec() - Number(saved.checkedAt || 0)) < 300;
@@ -2493,7 +2497,7 @@
         const path = "/userFfCache/" + encodeURIComponent(key) + "/" + encodeURIComponent(String(currentUserId)) + ".json";
         const data = await fetchFirebaseReadMemo(path);
         const map = data && data.ffByTarget && typeof data.ffByTarget === "object" ? data.ffByTarget : {};
-        userFfSnapshotsByWar[key] = { checked: true, checkedAt: nowTctEpochSec(), ffByTarget: map };
+        userFfSnapshotsByWar[snapshotKey] = { checked: true, checkedAt: nowTctEpochSec(), ffByTarget: map };
         saveLocalUserFfWarSnapshots();
         Object.entries(map).forEach(([tid, val]) => { const num = Number(val || 0); if (num > 0) userFfMap[String(tid)] = num; });
         saveLocalUserFf();
@@ -2503,7 +2507,8 @@
       if (!newFfPairs || typeof newFfPairs !== "object") return;
       const key = String(warKey || "");
       if (!key) return;
-      const warMap = Object.assign({}, userFfSnapshotsByWar[key]?.ffByTarget || {});
+      const snapshotKey = userFfWarSnapshotKey(key);
+      const warMap = Object.assign({}, userFfSnapshotsByWar[snapshotKey]?.ffByTarget || {});
       Object.entries(newFfPairs).forEach(([tid, val]) => {
         const num = Number(val || 0);
         if (num > 0) {
@@ -2511,7 +2516,7 @@
           userFfMap[String(tid)] = num;
         }
       });
-      userFfSnapshotsByWar[key] = { checked: true, checkedAt: nowTctEpochSec(), ffByTarget: warMap };
+      userFfSnapshotsByWar[snapshotKey] = { checked: true, checkedAt: nowTctEpochSec(), ffByTarget: warMap };
       saveLocalUserFfWarSnapshots();
       saveLocalUserFf();
       const base = getDbBaseUrl();
