@@ -6908,28 +6908,30 @@
 
       const page = document.createElement('section');
       page.id = 'rwt-admin-usage-page';
-      page.style.display = 'none';
+      page.style.cssText = 'display:none;box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-x:hidden;padding:clamp(8px,2vw,16px)';
       const heading = document.createElement('div');
-      heading.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:10px';
+      heading.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;min-width:0;max-width:100%';
       const title = document.createElement('strong');
       title.textContent = 'Live Razer Tracker Usage';
-      title.style.cssText = 'font-size:15px;flex:1';
+      title.style.cssText = 'font-size:15px;flex:1 1 100%;min-width:0;overflow-wrap:anywhere';
       const refresh = document.createElement('button');
       refresh.type = 'button'; refresh.textContent = 'Refresh';
       const reconnect = document.createElement('button');
       reconnect.type = 'button'; reconnect.textContent = 'Reconnect Member Access';
       reconnect.title = 'Renew the six-hour member session using your locally remembered Torn key or a key you enter once.';
-      [refresh, reconnect].forEach(el => { el.style.cssText = 'background:#263646;color:#fff;border:1px solid #64748b;border-radius:5px;padding:5px 9px;cursor:pointer'; });
+      [refresh, reconnect].forEach(el => { el.style.cssText = 'background:#263646;color:#fff;border:1px solid #64748b;border-radius:5px;padding:6px 9px;cursor:pointer;white-space:normal;max-width:100%;min-width:0;flex:0 1 auto;font-size:12px'; });
       const close = document.createElement('button');
       close.type = 'button'; close.textContent = 'Back to Tracker';
-      [refresh, close].forEach(el => { el.style.cssText = 'background:#263646;color:#fff;border:1px solid #64748b;border-radius:5px;padding:5px 9px;cursor:pointer'; });
+      [refresh, close].forEach(el => { el.style.cssText = 'background:#263646;color:#fff;border:1px solid #64748b;border-radius:5px;padding:6px 9px;cursor:pointer;white-space:normal;max-width:100%;min-width:0;flex:0 1 auto;font-size:12px'; });
       heading.append(title, refresh, reconnect, close);
       const summary = document.createElement('div');
-      summary.style.cssText = 'margin:6px 0 10px;color:#cbd5e1';
+      summary.style.cssText = 'margin:6px 0 10px;color:#cbd5e1;max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.45';
       const disclosure = document.createElement('div');
       disclosure.textContent = 'Operational telemetry: this shows active Razer page and companion connections only. It does not track browsing outside Razer tools or retain an activity history.';
       disclosure.style.cssText = 'font-size:11px;color:#94a3b8;margin:12px 0 0';
       const list = document.createElement('div');
+      list.style.cssText = 'width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch';
+      disclosure.style.cssText += ';max-width:100%;overflow-wrap:anywhere;line-height:1.45';
       page.append(heading, summary, list, disclosure);
       const app = document.getElementById('app');
       const tabs = document.getElementById('factionTabs');
@@ -6972,9 +6974,10 @@
           if (!response.ok || !data.ok) throw new Error(data.error || ('Request failed (' + response.status + ')'));
           summary.textContent = data.activeMembers + ' active member(s) · ' + data.activeSessions + ' connected session(s) · checked ' + new Date(data.generatedAt).toLocaleTimeString();
           const table = document.createElement('table');
+          table.style.cssText = 'width:100%;min-width:560px;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px';
           const header = document.createElement('tr');
           ['Member', 'Faction', 'Client', 'Connected since'].forEach(label => {
-            const th = document.createElement('th'); th.textContent = label; header.append(th);
+            const th = document.createElement('th'); th.textContent = label; th.style.cssText = 'text-align:left;padding:8px 7px;border-bottom:1px solid #475569;overflow-wrap:anywhere'; header.append(th);
           });
           table.append(header);
           const factionNames = { 40449: 'Razers', 48277: 'HellRazers', 48628: 'OccamsRazers', 40385: 'RazerResistance' };
@@ -6986,7 +6989,7 @@
               item.clientType === 'war-page' ? 'War page' : item.clientType === 'companion' ? 'Companion' : 'Older client',
               item.connectedAt ? new Date(item.connectedAt).toLocaleString() : '—'
             ];
-            values.forEach(value => { const td = document.createElement('td'); td.textContent = value; row.append(td); });
+            values.forEach(value => { const td = document.createElement('td'); td.textContent = value; td.style.cssText = 'padding:8px 7px;border-bottom:1px solid #334155;vertical-align:top;overflow-wrap:anywhere;word-break:break-word'; row.append(td); });
             table.append(row);
           }
           if (!data.sessions?.length) {
