@@ -6901,10 +6901,14 @@
       title.style.cssText = 'font-size:15px;flex:1';
       const refresh = document.createElement('button');
       refresh.type = 'button'; refresh.textContent = 'Refresh';
+      const reconnect = document.createElement('button');
+      reconnect.type = 'button'; reconnect.textContent = 'Reconnect Member Access';
+      reconnect.title = 'Renew the six-hour member session using your locally remembered Torn key or a key you enter once.';
+      [refresh, reconnect].forEach(el => { el.style.cssText = 'background:#263646;color:#fff;border:1px solid #64748b;border-radius:5px;padding:5px 9px;cursor:pointer'; });
       const close = document.createElement('button');
       close.type = 'button'; close.textContent = 'Back to Tracker';
       [refresh, close].forEach(el => { el.style.cssText = 'background:#263646;color:#fff;border:1px solid #64748b;border-radius:5px;padding:5px 9px;cursor:pointer'; });
-      heading.append(title, refresh, close);
+      heading.append(title, refresh, reconnect, close);
       const summary = document.createElement('div');
       summary.style.cssText = 'margin:6px 0 10px;color:#cbd5e1';
       const disclosure = document.createElement('div');
@@ -6978,8 +6982,49 @@
           summary.textContent = String(error?.message || 'Unable to load usage.');
         }
       };
+      const reconnectMemberAccess = async () => {
+        let apiKey = loadSavedApiKey();
+        if (!apiKey) {
+          apiKey = String(window.prompt('Enter your Torn Public API key to reconnect Member Access. It will only be kept in this browser tab unless you previously chose Remember this device.') || '').trim();
+          if (!apiKey) return;
+          try { sessionStorage.setItem('rwt_war_api_key', apiKey); } catch (e) {}
+        }
+        reconnect.disabled = true;
+        reconnect.textContent = 'Reconnecting…';
+        summary.textContent = 'Rechecking Razer membership and renewing the member session…';
+        list.replaceChildren();
+        try {
+          const response = await nativeFetch('https://tornproxy.thebeavertamer.workers.dev/member/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ apiKey }),
+            cache: 'no-store'
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.ok || !data.token || !data.user) {
+            throw new Error(data.error || ('Member Access reconnect failed (' + response.status + ').'));
+          }
+          const currentId = Number(memberAuthUser?.playerId || memberAuthUser?.userId || 0);
+          const renewedId = Number(data.user.playerId || 0);
+          if (currentId && renewedId !== currentId) {
+            throw new Error('That API key belongs to a different Torn account than the current Razer member session.');
+          }
+          localStorage.setItem(MEMBER_SESSION_KEY, data.token);
+          memberAuthUser = data.user;
+          memberAuthReady = true;
+          reconnect.textContent = 'Reconnect Member Access';
+          await load();
+        } catch (error) {
+          summary.textContent = String(error?.message || 'Unable to reconnect Member Access.');
+          list.replaceChildren();
+        } finally {
+          reconnect.disabled = false;
+          reconnect.textContent = 'Reconnect Member Access';
+        }
+      };
       button.addEventListener('click', () => setPageOpen(!pageOpen));
       refresh.addEventListener('click', load);
+      reconnect.addEventListener('click', reconnectMemberAccess);
       close.addEventListener('click', () => setPageOpen(false));
       tabs.addEventListener('click', event => {
         if (pageOpen && event.target !== button && !button.contains(event.target)) setPageOpen(false);
