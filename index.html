@@ -2479,9 +2479,11 @@
       const key = String(warKey || "");
       if (!key || !currentUserId) return;
       const saved = userFfSnapshotsByWar[key];
-      if (saved && saved.checked) {
-        const map = saved.ffByTarget && typeof saved.ffByTarget === "object" ? saved.ffByTarget : {};
-        Object.entries(map).forEach(([tid, val]) => { const num = Number(val || 0); if (num > 0) userFfMap[String(tid)] = num; });
+      const savedMap = saved && saved.ffByTarget && typeof saved.ffByTarget === "object" ? saved.ffByTarget : {};
+      const missStillFresh = saved && saved.checked && !Object.keys(savedMap).length &&
+        (nowTctEpochSec() - Number(saved.checkedAt || 0)) < 300;
+      if (saved && saved.checked && (Object.keys(savedMap).length || missStillFresh)) {
+        Object.entries(savedMap).forEach(([tid, val]) => { const num = Number(val || 0); if (num > 0) userFfMap[String(tid)] = num; });
         saveLocalUserFf();
         return;
       }
@@ -2550,14 +2552,17 @@
       const savedSnapshot = warKey ? bspSnapshotsByWar[snapshotKey] : null;
       if (savedSnapshot && savedSnapshot.checked) {
         const savedRecord = savedSnapshot.record || null;
-        if (savedRecord) {
-          bspRecordsByFaction[id] = savedRecord;
-          latestBspRecord = Number(id) === Number(getTargetOpponentId()) ? savedRecord : latestBspRecord;
-          renderNegoRosterChart(getActiveRosterFactionId(), getTargetOpponentId());
-          renderBspTables();
-          if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) renderTablesIfChanged();
+        const missStillFresh = !savedRecord && (nowTctEpochSec() - Number(savedSnapshot.checkedAt || 0)) < 300;
+        if (savedRecord || missStillFresh) {
+          if (savedRecord) {
+            bspRecordsByFaction[id] = savedRecord;
+            latestBspRecord = Number(id) === Number(getTargetOpponentId()) ? savedRecord : latestBspRecord;
+            renderNegoRosterChart(getActiveRosterFactionId(), getTargetOpponentId());
+            renderBspTables();
+            if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) renderTablesIfChanged();
+          }
+          return savedRecord;
         }
-        return savedRecord;
       }
       // Migrate an already-downloaded legacy record only when it belongs to this exact war.
       const legacy = bspRecordsByFaction[id] || null;
