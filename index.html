@@ -6869,7 +6869,7 @@
     }
     function installAdminUsageMonitor() {
       const uid = Number(memberAuthUser?.playerId || memberAuthUser?.userId || 0);
-      const position = String(memberAuthUser?.factionPosition || '').trim().toLowerCase().replace(/[\\s_]+/g, '-');
+      const position = String(memberAuthUser?.factionPosition || '').trim().toLowerCase().replace(/[\s_]+/g, '-');
       const isLeader = position === 'leader' || position === 'co-leader' || position === 'coleader';
       const isAdmin = [4447419, 1831950].includes(uid) ||
         (ALLIANCE_FACTION_IDS.has(Number(memberAuthUser?.factionId || 0)) && isLeader);
