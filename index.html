@@ -2359,13 +2359,40 @@
       if (durHintEl) durHintEl.textContent = avgDurHours >= 24 ? "Decay-window pace (24h+)" : (avgDurSec > 0 ? "Sub-24h avg (pre-decay)" : "No duration data");
       if (sampledEl) sampledEl.textContent = totalWars + " wars sampled";
     }
+    // BSP estimates and war-history snapshots change on explicit saves, not every roster refresh.
+    // Memoize these background reads for one minute and coalesce simultaneous requests.
+    const firebaseReadMemo = new Map();
+    async function fetchFirebaseReadMemo(path, ttlMs = 60000) {
+      const key = String(path || "");
+      const base = getDbBaseUrl();
+      if (!base || !key) return null;
+      const cached = firebaseReadMemo.get(key);
+      if (cached && cached.value !== undefined && cached.expiresAt > Date.now()) return cached.value;
+      if (cached && cached.pending) return cached.pending;
+      const pending = (async () => {
+        const res = await fetch(base + key);
+        if (!res.ok) throw new Error("Firebase read HTTP " + res.status);
+        const value = await res.json();
+        firebaseReadMemo.set(key, { value, expiresAt: Date.now() + ttlMs });
+        return value;
+      })();
+      firebaseReadMemo.set(key, { pending, expiresAt: 0 });
+      try { return await pending; }
+      catch (error) {
+        const current = firebaseReadMemo.get(key);
+        if (current && current.pending === pending) firebaseReadMemo.delete(key);
+        throw error;
+      }
+    }
+    function invalidateFirebaseReadMemo(path) {
+      if (path) firebaseReadMemo.delete(String(path));
+    }
     async function loadCachedWarHistoryRecord(oppId, expectedWarKey) {
       const base = getDbBaseUrl();
       if (!base || !oppId) return null;
       try {
-        const res = await fetch(base + "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json");
-        if (!res.ok) return null;
-        const data = await res.json();
+        const path = "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json";
+        const data = await fetchFirebaseReadMemo(path);
         if (!data || typeof data !== "object") return null;
         if (expectedWarKey && data.warKey && String(data.warKey) !== String(expectedWarKey)) {
           return null;
@@ -2395,11 +2422,14 @@
       latestHistoryRecord = recordObj;
       applyHistoryRecordToUi(recordObj);
       try {
-        await fetch(base + "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json", {
+        const path = "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json";
+        invalidateFirebaseReadMemo(path);
+        await fetch(base + path, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(recordObj)
         });
+        invalidateFirebaseReadMemo(path);
       } catch (e) {}
     }
     async function deleteWarHistoryRecord(oppId) {
@@ -2409,18 +2439,19 @@
         latestHistoryRecord = null;
       }
       try {
-        await fetch(base + "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json", {
-          method: "DELETE"
-        });
+        const path = "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json";
+        invalidateFirebaseReadMemo(path);
+        await fetch(base + path, { method: "DELETE" });
+        invalidateFirebaseReadMemo(path);
       } catch (e) {}
     }
     async function loadUserFfCacheFromRemote(warKey) {
       const base = getDbBaseUrl();
       if (!base || !currentUserId || !warKey) return;
       try {
-        const res = await fetch(base + "/userFfCache/" + encodeURIComponent(String(warKey)) + "/" + encodeURIComponent(String(currentUserId)) + ".json");
-        if (!res.ok) return;
-        const data = await res.json();
+        const path = "/userFfCache/" + encodeURIComponent(String(warKey)) + "/" + encodeURIComponent(String(currentUserId)) + ".json";
+        const data = await fetchFirebaseReadMemo(path);
+        if (!data) return;
         if (data && data.ffByTarget && typeof data.ffByTarget === "object") {
           Object.entries(data.ffByTarget).forEach(([tid, val]) => {
             const num = Number(val || 0);
@@ -2440,7 +2471,9 @@
       const base = getDbBaseUrl();
       if (!base || !currentUserId || !warKey) return;
       try {
-        await fetch(base + "/userFfCache/" + encodeURIComponent(String(warKey)) + "/" + encodeURIComponent(String(currentUserId)) + ".json", {
+        const path = "/userFfCache/" + encodeURIComponent(String(warKey)) + "/" + encodeURIComponent(String(currentUserId)) + ".json";
+        invalidateFirebaseReadMemo(path);
+        await fetch(base + path, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -2450,6 +2483,7 @@
             ffByTarget: userFfMap
           })
         });
+        invalidateFirebaseReadMemo(path);
       } catch (e) {}
     }
     async function deleteUserFfCacheForWar(warKey) {
@@ -2458,9 +2492,10 @@
       const base = getDbBaseUrl();
       if (!base || !warKey) return;
       try {
-        await fetch(base + "/userFfCache/" + encodeURIComponent(String(warKey)) + ".json", {
-          method: "DELETE"
-        });
+        const path = "/userFfCache/" + encodeURIComponent(String(warKey)) + ".json";
+        invalidateFirebaseReadMemo(path);
+        await fetch(base + path, { method: "DELETE" });
+        invalidateFirebaseReadMemo(path);
       } catch (e) {}
     }
     async function loadCachedFfscouterRecord(facId, expectedWarKey) {
@@ -2468,9 +2503,9 @@
       const base = getDbBaseUrl();
       if (!base || !facId) return localRecord;
       try {
-        const res = await fetch(base + "/negoScouts/" + encodeURIComponent(String(facId)) + ".json");
-        if (!res.ok) return localRecord;
-        const data = await res.json();
+        const path = "/negoScouts/" + encodeURIComponent(String(facId)) + ".json";
+        const data = await fetchFirebaseReadMemo(path);
+        if (!data) return localRecord;
         // Keep the last usable local snapshot if the shared gateway/cache is
         // temporarily unavailable or returns an empty record during reload.
         if (!data || !Array.isArray(data.allStats) || !data.allStats.length) return localRecord;
@@ -2556,11 +2591,14 @@
         renderTables();
       }
       try {
-        await fetch(base + "/negoScouts/" + encodeURIComponent(String(facId)) + ".json", {
+        const path = "/negoScouts/" + encodeURIComponent(String(facId)) + ".json";
+        invalidateFirebaseReadMemo(path);
+        await fetch(base + path, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(recordObj)
         });
+        invalidateFirebaseReadMemo(path);
       } catch (e) {}
     }
     async function deleteFfscouterRecord(facId) {
