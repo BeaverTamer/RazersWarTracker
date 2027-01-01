@@ -3799,10 +3799,41 @@
         String(current.route || "") === String(expected.route || "");
     }
     const flightWriteQueues = Object.create(null);
+    const flightWritePending = Object.create(null);
+    function getFlightWriteSignature(uid, payload, expectedRecord) {
+      const id = String(uid);
+      if (payload === null) {
+        const expected = expectedRecord || {};
+        return JSON.stringify({
+          type: "delete",
+          legId: String(expected.legId || ""),
+          start: Number(expected.start || 0),
+          route: String(expected.route || "")
+        });
+      }
+      // Ignore observation timestamps that change on every roster refresh.
+      // Keep all fields that can change the selected leg or promote its trust.
+      return JSON.stringify({
+        type: "write",
+        start: Number(payload.start || 0),
+        route: String(payload.route || ""),
+        legId: String(payload.legId || (id + "_" + Number(payload.start || 0))),
+        exact: payload.exact === true,
+        witnessed: payload.witnessed === true,
+        workerVerified: payload.workerVerified === true,
+        landAt: Number(payload.landAt || 0)
+      });
+    }
     async function pushFlightToRemote(uid, payload, expectedRecord) {
       const base = getDbBaseUrl();
       if (!base) return;
       const id = String(uid);
+      const signature = getFlightWriteSignature(id, payload, expectedRecord);
+      const pending = flightWritePending[id];
+      if (pending && pending.signature === signature) {
+        await pending.promise;
+        return;
+      }
       const previous = flightWriteQueues[id] || Promise.resolve();
       const task = previous.catch(() => {}).then(async () => {
         const url = base + "/flights/" + encodeURIComponent(id) + ".json";
@@ -3928,8 +3959,12 @@
         statusBarEl.textContent = "Flight sync write error: " + (e && e.message ? e.message : "Check Firebase /flights rules" );
       });
       flightWriteQueues[id] = task;
+      flightWritePending[id] = { signature, promise: task };
       await task;
       if (flightWriteQueues[id] === task) delete flightWriteQueues[id];
+      if (flightWritePending[id] && flightWritePending[id].promise === task) {
+        delete flightWritePending[id];
+      }
     }
 
     // Flights are cleared when a public status poll observes that the player
