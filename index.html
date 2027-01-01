@@ -2443,9 +2443,12 @@
       if (!base || !path) return null;
       try {
         // History is immutable for a war; memoize it for the full page session.
-        const data = await fetchFirebaseReadMemo(path, Number.POSITIVE_INFINITY);
+        const data = await fetchFirebaseReadMemo(path, 60000);
         if (!data || typeof data !== "object") return null;
         if (expectedWarKey && String(data.warKey || "") !== String(expectedWarKey)) return null;
+        // Cache only a confirmed snapshot indefinitely; keep misses short-lived so another
+        // client can publish the first record without waiting for this page to restart.
+        firebaseReadMemo.set(path, { value: data, expiresAt: Number.POSITIVE_INFINITY });
         latestHistoryRecord = data;
         applyHistoryRecordToUi(data);
         return data;
