@@ -862,7 +862,7 @@
             <input type="password" id="ffsLimitedKey" autocomplete="off" placeholder="Limited Torn Key" />
             <button type="button" class="toggle-btn" id="ffsKeyShowBtn" onclick="toggleFfsKeyVisibility()">Show</button>
             <button type="button" class="nego-btn" id="ffsPullBtn" onclick="pullAndSaveFfscouterStats('both')">Pull FFScouter</button>
-            <button type="button" class="nego-btn" id="negoScoutBtn" onclick="refreshNegotiationProfile(true)">Refresh War History</button>
+            <button type="button" class="nego-btn" id="negoScoutBtn" onclick="refreshNegotiationProfile(false)">Retry History Pull</button>
           </div>
           <span id="negoScoutStatus" style="color:#8fa1b3;font-size:0.72rem;font-weight:500;">BSP shared in DB • FF cached per user til war end</span>
         </div>
@@ -2430,16 +2430,22 @@
     function invalidateFirebaseReadMemo(path) {
       if (path) firebaseReadMemo.delete(String(path));
     }
+    function warHistoryRecordPath(oppId, warKey) {
+      const war = String(warKey || "");
+      const faction = String(Number(oppId) || 0);
+      if (!war || faction === "0") return "";
+      // Flat, war-scoped key: retain Firebase rules compatibility and each war snapshot.
+      return "/negoHistory/" + encodeURIComponent(war + "_" + faction) + ".json";
+    }
     async function loadCachedWarHistoryRecord(oppId, expectedWarKey) {
       const base = getDbBaseUrl();
-      if (!base || !oppId) return null;
+      const path = warHistoryRecordPath(oppId, expectedWarKey);
+      if (!base || !path) return null;
       try {
-        const path = "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json";
-        const data = await fetchFirebaseReadMemo(path);
+        // History is immutable for a war; memoize it for the full page session.
+        const data = await fetchFirebaseReadMemo(path, Number.POSITIVE_INFINITY);
         if (!data || typeof data !== "object") return null;
-        if (expectedWarKey && data.warKey && String(data.warKey) !== String(expectedWarKey)) {
-          return null;
-        }
+        if (expectedWarKey && String(data.warKey || "") !== String(expectedWarKey)) return null;
         latestHistoryRecord = data;
         applyHistoryRecordToUi(data);
         return data;
@@ -2465,26 +2471,14 @@
       latestHistoryRecord = recordObj;
       applyHistoryRecordToUi(recordObj);
       try {
-        const path = "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json";
+        const path = warHistoryRecordPath(oppId, warKey);
+        if (!path) return;
         invalidateFirebaseReadMemo(path);
         await fetch(base + path, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(recordObj)
         });
-        invalidateFirebaseReadMemo(path);
-      } catch (e) {}
-    }
-    async function deleteWarHistoryRecord(oppId) {
-      const base = getDbBaseUrl();
-      if (!base || !oppId) return;
-      if (latestHistoryRecord && Number(latestHistoryRecord.oppId) === Number(oppId)) {
-        latestHistoryRecord = null;
-      }
-      try {
-        const path = "/negoHistory/" + encodeURIComponent(String(oppId)) + ".json";
-        invalidateFirebaseReadMemo(path);
-        await fetch(base + path, { method: "DELETE" });
         invalidateFirebaseReadMemo(path);
       } catch (e) {}
     }
@@ -3213,7 +3207,7 @@
         const [cachedHistory, cachedScout] = await Promise.all(tasks);
         renderNegoRosterChart(allyId, oppId);
 
-        const shouldFetchHistory = Boolean(forceApiPull || !cachedHistory);
+        const shouldFetchHistory = !cachedHistory;
         const key = keyInput.value.trim();
 
         if (shouldFetchHistory && key) {
@@ -4275,7 +4269,6 @@
       }
       if (oppIdToClear) {
         tasks.push(deleteFfscouterRecord(oppIdToClear));
-        tasks.push(deleteWarHistoryRecord(oppIdToClear));
       }
       if (warKeyToClear) {
         tasks.push(deleteUserFfCacheForWar(warKeyToClear));
