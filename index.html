@@ -4884,114 +4884,56 @@
       } catch(e) {if(status)status.textContent="Audit not completed: "+(e&&e.message||"Unknown error");}
     }
     async function checkAndHandleWarEnd(factionId, allyData, warInfo, enemyData, warStatusKnown) {
-      // Never infer a war end from a missing/incomplete Torn wars payload.
+      // A war timer ending is NOT proof that the factions' partnership has ended.
+      // Torn's wars payload does not provide a verified partnership-ended signal.
+      // Therefore this handler is deliberately non-destructive: preserve shared
+      // flags, Terms, negotiation data, revive/flight records and BSP/FF data.
+      // Missing/incomplete payloads also preserve all prior state.
       if (warStatusKnown !== true) {
-        console.warn("[RWT] Skipping war cleanup: Torn wars data was not present in this response.");
+        console.warn("[RWT] Preserving shared war data: Torn wars response is missing or incomplete.");
         return;
       }
+
       const fKey = String(factionId);
       const prev = warStateHistory[fKey] || null;
-      const allyMemberIds = (allyData && Array.isArray(allyData.members)) ? allyData.members.map(m => String(m.id)) : [];
+      if (!warInfo || !warInfo.oppId) {
+        console.info("[RWT] No war pairing in this response; retaining shared data until partnership termination can be authoritatively confirmed.");
+        return;
+      }
+
+      const allyMemberIds = (allyData && Array.isArray(allyData.members))
+        ? allyData.members.map(m => String(m.id)) : [];
       const enemyMemberIds = (enemyData && Array.isArray(enemyData.members))
         ? enemyData.members.map(m => String(m.id))
         : (prev && Array.isArray(prev.oppMembers) ? prev.oppMembers : []);
+      const warKey = String(warInfo.type || "war") + "_" + Number(warInfo.oppId) + "_" + Number(warInfo.start || 0);
 
-      let isOngoingWar = false;
-      let warEndedNow = false;
-      let warKey = "";
+      // Keep the observed faction pair recorded even after the scheduled war end.
+      // Do not call autoClearPostWarState() or resetWarTermsForWarEnd() here:
+      // those functions delete shared records and the API response does not prove
+      // that the factions have stopped being partners.
+      warStateHistory[fKey] = {
+        ...(prev || {}),
+        active: true,
+        partnershipRetained: true,
+        warKey,
+        type: String(warInfo.type || ""),
+        oppId: Number(warInfo.oppId),
+        oppMembers: enemyMemberIds,
+        allyMembers: allyMemberIds,
+        start: Number(warInfo.start || 0),
+        end: Number(warInfo.end || 0),
+        target: Number(warInfo.target || 0),
+        oppName: String(warInfo.enemyName || "Opponent"),
+        allyName: String(warInfo.allyName || ""),
+        allyScore: Number(warInfo.allyScore || 0),
+        scoreGoal: Number(warTerms.scoreGoal || (prev && prev.scoreGoal) || 0),
+        terms: String(warTerms.terms || (prev && prev.terms) || "")
+      };
+      saveWarStateHistory();
 
-      if (warInfo && warInfo.oppId) {
-        warKey = warInfo.type + "_" + warInfo.oppId + "_" + (warInfo.start || 0);
-        // A score lead reaching the displayed target is NOT, by itself, proof
-        // that Torn has ended the war. Scores/targets can be stale or updated
-        // out of sequence while the war is still active. Only an elapsed end
-        // timestamp supplied by Torn is authoritative for destructive cleanup.
-        const endTs = Number(warInfo.end || 0);
-        const nowSec = nowTctEpochSec();
-        const endedByTime = endTs > 0 && endTs <= nowSec;
-        if (endedByTime) warEndedNow = true;
-        else isOngoingWar = true;
-      } else {
-        // A missing active-war record is not proof that the war ended.
-        // Torn can return a temporarily empty/incomplete wars payload; preserve
-        // the previous active state and terms until a positive end condition
-        // (reached target or an elapsed end timestamp) is present in warInfo.
-        console.warn("[RWT] No active war record; preserving terms until Torn confirms an end condition.");
-      }
-
-      if (isOngoingWar) {
-        // Save the previous war's terms before the existing cleanup clears them.
-        const oppChanged = Boolean(prev && prev.active && prev.oppId && Number(prev.oppId) !== Number(warInfo.oppId));
-        if (oppChanged) await saveHitAuditMetaSnapshot(factionId, null, prev);
-        // Only clear the previous war's caches if the opponent actually changed.
-        // A warKey string change (start time filling in, etc.) is the same war — do not wipe BSP.
-        if (oppChanged) {
-          const oldIds = Array.from(new Set([...allyMemberIds, ...(prev.oppMembers || [])]));
-          await autoClearPostWarState(oldIds, factionId, prev.oppId || 0, prev.warKey || "");
-          // A change of opponent while Torn still reports an active war is not
-          // proof that the war timer ended. Never clear shared Terms here:
-          // Terms belong to the active war and are cleared only in the
-          // confirmed warEndedNow branch below (target reached or end timestamp elapsed).
-        }
-        warStateHistory[fKey] = {
-          active: true, warKey, type: String(warInfo.type || ""),
-          oppId: Number(warInfo.oppId), oppMembers: enemyMemberIds,
-          start: Number(warInfo.start || 0), end: Number(warInfo.end || 0),
-          target: Number(warInfo.target || 0), oppName: String(warInfo.enemyName || "Opponent"),
-          allyName: String(warInfo.allyName || ""), allyScore: Number(warInfo.allyScore || 0),
-          scoreGoal: Number(warTerms.scoreGoal || 0), terms: String(warTerms.terms || "")
-        };
-        saveWarStateHistory();
-        await saveHitAuditMetaSnapshot(factionId, warInfo, warStateHistory[fKey]);
-      } else if (warEndedNow) {
-        const prevOppId = Number((prev && prev.oppId) || (warInfo && warInfo.oppId) || 0);
-        const effectiveWarKey = warKey || (prev && prev.warKey) || "ended";
-        // Only the browser that previously observed this same opponent's war
-        // as active may perform its end cleanup. This prevents a stale ended
-        // war record (or a newly opened tab) from clearing current shared Terms.
-        const samePreviouslyObservedWar = Boolean(
-          prev && prev.active &&
-          Number(prev.oppId) === Number(warInfo.oppId) &&
-          String(prev.type || "") === String(warInfo.type || "") &&
-          (!Number(prev.start || 0) || !Number(warInfo.start || 0) || Number(prev.start) === Number(warInfo.start))
-        );
-        const alreadyCleanedThisWar = Boolean(prev && prev.cleanedForWarKey && prev.cleanedForWarKey === effectiveWarKey);
-        const shouldClean = samePreviouslyObservedWar && !alreadyCleanedThisWar;
-        if (shouldClean) {
-          let endMeta = null;
-          if (!warInfo && prev && prev.active) {
-            const recoveredKey = await recoverLatestHitAuditMeta(factionId);
-            if (recoveredKey) {
-              try {
-                const token = hitAuditWarToken(recoveredKey);
-                const base = getDbBaseUrl();
-                const recoveredRes = await fetch(base + "/hitAudit/" + Number(factionId) + "/" + token + "/meta.json");
-                if (recoveredRes.ok) endMeta = await recoveredRes.json();
-              } catch (_) {}
-            }
-          }
-          if (!endMeta) endMeta = await saveHitAuditMetaSnapshot(factionId, warInfo, prev);
-          const allWarMemberIds = Array.from(new Set([...allyMemberIds, ...enemyMemberIds]));
-          await autoClearPostWarState(allWarMemberIds, factionId, prevOppId, effectiveWarKey);
-          await resetWarTermsForWarEnd(factionId);
-          warStateHistory[fKey] = {
-            active: false,
-            warKey: effectiveWarKey,
-            cleanedForWarKey: effectiveWarKey,
-            oppId: 0,
-            oppMembers: [],
-            lastEnded: endMeta || {
-              warKey: effectiveWarKey, type: String((warInfo && warInfo.type) || (prev && prev.type) || ""),
-              oppId: prevOppId, start: Number((warInfo && warInfo.start) || (prev && prev.start) || 0),
-              end: Number((warInfo && warInfo.end) || (prev && prev.end) || 0),
-              scoreGoal: Number(warTerms.scoreGoal || (prev && prev.scoreGoal) || 0),
-              terms: String(warTerms.terms || (prev && prev.terms) || "")
-            }
-          };
-          saveWarStateHistory();
-          statusBarEl.textContent = "War ended • Auto-cleared Terms, Med/On-It, Flight, Revive, History & BSP/FF cache";
-        }
-      }
+      // Continue preserving the hit-audit snapshot; it is historical, not cleanup.
+      await saveHitAuditMetaSnapshot(factionId, warInfo, warStateHistory[fKey]);
     }
 
     function sleepMs(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
