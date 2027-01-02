@@ -449,9 +449,13 @@
     /* Keep audit tables content-sized: each column fits its widest cell instead of
        stretching to fill the faction panel. Narrow screens scroll within the wrapper. */
     .hit-audit-table { width:max-content; table-layout:auto; border-collapse:collapse; font-size:.76rem; }
-    .hit-audit-member-table { width:100%; table-layout:auto; border-collapse:collapse; font-size:.76rem; }
-    .hit-audit-member-table th:last-child,.hit-audit-member-table td:last-child { white-space:nowrap; text-align:right; }
-    .hit-audit-member-table th:first-child,.hit-audit-member-table td:first-child { white-space:normal; }
+    .hit-audit-member-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:.72rem; }
+    .hit-audit-member-table th,.hit-audit-member-table td { white-space:normal; overflow-wrap:anywhere; }
+    .hit-audit-member-table th:nth-child(1),.hit-audit-member-table td:nth-child(1) { width:27%; }
+    .hit-audit-member-table th:nth-child(2),.hit-audit-member-table td:nth-child(2) { width:13%; }
+    .hit-audit-member-table th:nth-child(3),.hit-audit-member-table td:nth-child(3) { width:16%; }
+    .hit-audit-member-table th:nth-child(4),.hit-audit-member-table td:nth-child(4) { width:21%; }
+    .hit-audit-member-table th:last-child,.hit-audit-member-table td:last-child { width:23%; white-space:nowrap; text-align:right; overflow-wrap:normal; }
     .hit-audit-table th,.hit-audit-table td,
     .hit-audit-member-table th,.hit-audit-member-table td {
       padding:5px 7px;
