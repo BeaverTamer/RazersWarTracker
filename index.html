@@ -4525,6 +4525,23 @@
             factionName:String(ours.name || ""), start, end, active, finalScore:active ? 0 : Number(ours.score || 0), target:Number(w.target || 0),
             warKey:"Ranked War_" + opponentId + "_" + start };
         }).filter(Boolean);
+        // The live tracker already knows the current pairing. Include it even if
+        // Torn's ranked-war history response omits the in-progress entry.
+        if (activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War" &&
+            Number(activeWarInfo.oppId) > 0 && Number(activeWarInfo.start) > 0) {
+          const liveOpponentId = Number(activeWarInfo.oppId);
+          const liveStart = Number(activeWarInfo.start);
+          const liveWarKey = "Ranked War_" + liveOpponentId + "_" + liveStart;
+          if (!pageChoices.some(x => x.warKey === liveWarKey)) {
+            pageChoices.unshift({
+              factionId:fid, opponentId:liveOpponentId,
+              opponentName:String(activeWarInfo.enemyName || "Opponent"),
+              factionName:String(activeWarInfo.allyName || (OUR_FACTIONS.find(x => x.id === fid) || {}).name || ""),
+              start:liveStart, end:0, active:true, finalScore:0,
+              target:Number(activeWarInfo.target || 0), warKey:liveWarKey
+            });
+          }
+        }
         for (const war of pageChoices) if (!hitAuditWarChoices.some(x => x.warKey === war.warKey)) hitAuditWarChoices.push(war);
         hitAuditWarChoices.sort((a,b)=>b.start-a.start);
         hitAuditWarOffset += rows.length;
