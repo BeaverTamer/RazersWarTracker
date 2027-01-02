@@ -449,14 +449,15 @@
     /* Keep audit tables content-sized: each column fits its widest cell instead of
        stretching to fill the faction panel. Narrow screens scroll within the wrapper. */
     .hit-audit-table { width:max-content; table-layout:auto; border-collapse:collapse; font-size:.76rem; }
-    .hit-audit-member-table { width:100%; min-width:520px; table-layout:fixed; border-collapse:collapse; font-size:.72rem; }
+    .hit-audit-member-table { width:100%; min-width:0; table-layout:fixed; border-collapse:collapse; font-size:.72rem; }
     .hit-audit-member-table th,.hit-audit-member-table td { white-space:normal; overflow-wrap:anywhere; }
-    .hit-audit-member-table th { white-space:nowrap; }
-    .hit-audit-member-table th:nth-child(1),.hit-audit-member-table td:nth-child(1) { width:27%; }
-    .hit-audit-member-table th:nth-child(2),.hit-audit-member-table td:nth-child(2) { width:13%; }
-    .hit-audit-member-table th:nth-child(3),.hit-audit-member-table td:nth-child(3) { width:16%; }
-    .hit-audit-member-table th:nth-child(4),.hit-audit-member-table td:nth-child(4) { width:21%; }
-    .hit-audit-member-table th:last-child,.hit-audit-member-table td:last-child { width:23%; white-space:nowrap; text-align:right; overflow-wrap:normal; }
+    .hit-audit-member-table th { white-space:nowrap; font-size:.66rem; padding:5px 4px; }
+    .hit-audit-member-table td { padding:5px 4px; }
+    .hit-audit-member-table th:nth-child(1),.hit-audit-member-table td:nth-child(1) { width:24%; }
+    .hit-audit-member-table th:nth-child(2),.hit-audit-member-table td:nth-child(2) { width:14%; }
+    .hit-audit-member-table th:nth-child(3),.hit-audit-member-table td:nth-child(3) { width:19%; }
+    .hit-audit-member-table th:nth-child(4),.hit-audit-member-table td:nth-child(4) { width:25%; }
+    .hit-audit-member-table th:last-child,.hit-audit-member-table td:last-child { width:18%; white-space:nowrap; text-align:right; overflow-wrap:normal; }
     .hit-audit-table th,.hit-audit-table td,
     .hit-audit-member-table th,.hit-audit-member-table td {
       padding:5px 7px;
@@ -465,6 +466,8 @@
       white-space:nowrap;
     }
     .hit-audit-table th,.hit-audit-member-table th { color:#bbb; background:#202020; cursor:pointer; user-select:none; }
+    /* Keep the compact member-table cell padding after the shared table defaults. */
+    .hit-audit-member-table th,.hit-audit-member-table td { padding:5px 4px; }
     .hit-audit-table th[onclick]:hover,.hit-audit-member-table th[onclick]:hover { color:#fff; background:#303030; }
     .hit-audit-table th:first-child,.hit-audit-table td:first-child,
     .hit-audit-table th:nth-child(4),.hit-audit-table td:nth-child(4) { text-align:center; }
