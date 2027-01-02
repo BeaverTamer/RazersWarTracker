@@ -433,9 +433,9 @@
     .hit-audit-pay-note { color:#888; font-size:.72rem; }
     .hit-audit-status { color:#aaa; font-size:.82rem; margin:8px 0; }
     .hit-audit-layout { display:flex; flex-direction:column; gap:12px; min-width:0; }
-    .hit-audit-layout.results-right { display:grid; grid-template-columns:max-content minmax(260px,460px); justify-content:start; align-items:start; gap:12px; width:max-content; max-width:100%; }
+    .hit-audit-layout.results-right { display:grid; grid-template-columns:max-content minmax(340px,560px); justify-content:start; align-items:start; gap:12px; width:max-content; max-width:100%; }
     .hit-audit-layout.results-right .hit-audit-hit-list { width:max-content; max-width:100%; min-width:0; }
-    .hit-audit-layout.results-right .hit-audit-results { width:max-content; max-width:460px; }
+    .hit-audit-layout.results-right .hit-audit-results { width:max-content; max-width:560px; }
     .hit-audit-results { min-width:0; background:#141414; border:1px solid #292929; border-radius:5px; padding:8px; }
     .hit-audit-layout.results-above .hit-audit-results { order:0; }
     .hit-audit-layout.results-above .hit-audit-hit-list { order:1; }
@@ -449,7 +449,13 @@
     /* Keep audit tables content-sized: each column fits its widest cell instead of
        stretching to fill the faction panel. Narrow screens scroll within the wrapper. */
     .hit-audit-table,
-    .hit-audit-member-table { width:max-content; table-layout:auto; border-collapse:collapse; font-size:.76rem; }
+    .hit-audit-member-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:.72rem; }
+    .hit-audit-member-table th,.hit-audit-member-table td { white-space:normal; overflow-wrap:anywhere; }
+    .hit-audit-member-table th:nth-child(1),.hit-audit-member-table td:nth-child(1) { width:27%; }
+    .hit-audit-member-table th:nth-child(2),.hit-audit-member-table td:nth-child(2) { width:13%; }
+    .hit-audit-member-table th:nth-child(3),.hit-audit-member-table td:nth-child(3) { width:16%; }
+    .hit-audit-member-table th:nth-child(4),.hit-audit-member-table td:nth-child(4) { width:21%; }
+    .hit-audit-member-table th:last-child,.hit-audit-member-table td:last-child { width:23%; white-space:nowrap; text-align:right; overflow-wrap:normal; }
     .hit-audit-table th,.hit-audit-table td,
     .hit-audit-member-table th,.hit-audit-member-table td {
       padding:5px 7px;
@@ -991,22 +997,22 @@
         <button type="button" onclick="loadLegacyHitAuditWars(true)">Load More Wars</button>
         <label for="hitAuditMinFf" class="hit-audit-control-label">Minimum FF</label>
         <input type="number" id="hitAuditMinFf" min="0" max="100" step="0.1" value="3.0" title="Successful hits at or above this FF are countable. Changing this recalculates the displayed audit without fetching again." oninput="updateHitAuditFfThreshold()" />
-        <input type="number" id="hitAuditScoreGoal" min="1" step="1" placeholder="Score goal (only if not recovered)" title="Used only when no historical War Tracker terms can be recovered." />
+        <input type="number" id="hitAuditScoreGoal" min="1" step="1" placeholder="Score Goal (Only If Not Recovered)" title="Used only when no historical War Tracker terms can be recovered." />
       </div>
       <div class="hit-audit-toolbar-row">
-        <input type="password" id="hitAuditKeyInput" autocomplete="off" placeholder="Optional Limited Access audit key" title="Faction → Attacks permission required. Your saved flight key will be tried first." />
+        <input type="password" id="hitAuditKeyInput" autocomplete="off" placeholder="Optional Limited Access Audit Key" title="Faction → Attacks permission required. Your saved flight key will be tried first." />
         <button type="button" onclick="saveWarAuditKey()">Save Audit Key</button>
         <button type="button" onclick="revokeWarAuditKey()">Revoke Audit Key</button>
         <button type="button" class="load-btn" id="runHitAuditBtn" onclick="runWarHitAudit()">Run / Refresh Audit</button>
-        <label class="hit-audit-position-label" for="hitAuditResultsPosition">Results position</label>
+        <label class="hit-audit-position-label" for="hitAuditResultsPosition">Results Position</label>
         <select id="hitAuditResultsPosition" onchange="setHitAuditResultsPosition(this.value)"><option value="right">Right</option><option value="above">Above</option><option value="below">Below</option></select>
       </div>
       <div class="hit-audit-toolbar-row hit-audit-pay-row">
         <label for="hitAuditPayPerHit" class="hit-audit-control-label">Pay Per Hit ($)</label>
-        <input type="number" id="hitAuditPayPerHit" min="0" step="0.01" value="0" oninput="updateHitAuditPayRates()" />
+        <input type="text" id="hitAuditPayPerHit" inputmode="decimal" pattern="[0-9,]*[.]?[0-9]*" autocomplete="off" placeholder="Enter Amount" value="" oninput="updateHitAuditPayRates(this)" />
         <label for="hitAuditPayPerRespect" class="hit-audit-control-label">Pay Per Respect ($)</label>
-        <input type="number" id="hitAuditPayPerRespect" min="0" step="0.000001" value="0" oninput="updateHitAuditPayRates()" />
-        <span class="hit-audit-pay-note">Rates are saved in this browser.</span>
+        <input type="text" id="hitAuditPayPerRespect" inputmode="decimal" pattern="[0-9,]*[.]?[0-9]*" autocomplete="off" placeholder="Enter Amount" value="" oninput="updateHitAuditPayRates(this)" />
+        <span class="hit-audit-pay-note">Rates Are Saved In This Browser.</span>
       </div>
     </div>
     <div class="hit-audit-status" id="hitAuditStatus">Retrieving attacks requires a valid Torn API key with Faction → Attacks permission for the faction being audited. A faction member can save that key once; after an audit is pulled and saved, everyone can view the shared results without an audit key.</div>
@@ -1022,10 +1028,10 @@
       <div class="hit-audit-results" id="hitAuditResults">
         <div class="hit-audit-summary" id="hitAuditSummary"></div>
         <div class="hit-audit-members" id="hitAuditMembers">
-      <h3>Participating faction members — countable hits</h3>
+      <h3>Participating Faction Members — Countable Hits</h3>
       <div class="hit-audit-table-wrap">
         <table class="hit-audit-member-table">
-          <thead><tr><th onclick="sortHitAuditTable('members','name')" title="Sort by member name">Member</th><th onclick="sortHitAuditTable('members','total')" title="Sort by total hits">Total hits</th><th onclick="sortHitAuditTable('members','countable')" title="Sort by countable hits">Countable hits</th><th onclick="sortHitAuditTable('members','respect')" title="Sort by countable respect">Countable respect</th><th onclick="sortHitAuditTable('members','earnings')" title="Sort by calculated payment">Earnings</th></tr></thead>
+          <thead><tr><th onclick="sortHitAuditTable('members','name')" title="Sort by member name">Member</th><th onclick="sortHitAuditTable('members','total')" title="Sort by total hits">Total Hits</th><th onclick="sortHitAuditTable('members','countable')" title="Sort by countable hits">Countable Hits</th><th onclick="sortHitAuditTable('members','respect')" title="Sort by countable respect">Countable Respect</th><th onclick="sortHitAuditTable('members','earnings')" title="Sort by calculated payment">Earnings</th></tr></thead>
           <tbody id="hitAuditMembersBody"><tr><td colspan="5" style="color:#777;">No audit loaded.</td></tr></tbody>
         </table>
       </div>
@@ -4675,25 +4681,56 @@
       if (currentHitAuditResult) renderHitAuditResult(currentHitAuditResult);
     }
     const HIT_AUDIT_PAY_RATES_KEY = "razers_hit_audit_pay_rates_v1";
+    function parseHitAuditRate(value) {
+      const raw = String(value || "").replace(/,/g, "").trim();
+      if (!raw || raw === ".") return 0;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    }
+    function formatHitAuditRateInput(input) {
+      if (!input) return;
+      const original = String(input.value || "");
+      const caret = input.selectionStart == null ? original.length : input.selectionStart;
+      const tokensBeforeCaret = (original.slice(0, caret).match(/[0-9.]/g) || []).length;
+      let raw = original.replace(/,/g, "").replace(/[^0-9.]/g, "");
+      const dot = raw.indexOf(".");
+      if (dot !== -1) raw = raw.slice(0, dot + 1) + raw.slice(dot + 1).replace(/\./g, "");
+      const parts = raw.split(".");
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      const formatted = parts.join(".");
+      input.value = formatted;
+      let position = 0, seen = 0;
+      while (position < formatted.length && seen < tokensBeforeCaret) {
+        if (/[0-9.]/.test(formatted[position])) seen++;
+        position++;
+      }
+      try { input.setSelectionRange(position, position); } catch (e) {}
+    }
     function getHitAuditPayRates() {
       const hitInput = document.getElementById("hitAuditPayPerHit");
       const respectInput = document.getElementById("hitAuditPayPerRespect");
-      const hit = Number(hitInput && hitInput.value !== "" ? hitInput.value : 0);
-      const respect = Number(respectInput && respectInput.value !== "" ? respectInput.value : 0);
-      return { perHit:Number.isFinite(hit) && hit >= 0 ? hit : 0, perRespect:Number.isFinite(respect) && respect >= 0 ? respect : 0 };
+      return { perHit:parseHitAuditRate(hitInput && hitInput.value), perRespect:parseHitAuditRate(respectInput && respectInput.value) };
     }
     function initHitAuditPayRates() {
       try {
         const saved = JSON.parse(localStorage.getItem(HIT_AUDIT_PAY_RATES_KEY) || "{}");
         const hitInput = document.getElementById("hitAuditPayPerHit");
         const respectInput = document.getElementById("hitAuditPayPerRespect");
-        if (hitInput && Number.isFinite(Number(saved.perHit)) && Number(saved.perHit) >= 0) hitInput.value = String(saved.perHit);
-        if (respectInput && Number.isFinite(Number(saved.perRespect)) && Number(saved.perRespect) >= 0) respectInput.value = String(saved.perRespect);
+        if (hitInput && saved.perHit !== undefined && saved.perHit !== null && saved.perHit !== "") hitInput.value = Number(saved.perHit).toLocaleString("en-US", {useGrouping:true, maximumFractionDigits:8});
+        if (respectInput && saved.perRespect !== undefined && saved.perRespect !== null && saved.perRespect !== "") respectInput.value = Number(saved.perRespect).toLocaleString("en-US", {useGrouping:true, maximumFractionDigits:8});
       } catch (e) {}
     }
-    function updateHitAuditPayRates() {
+    function updateHitAuditPayRates(changedInput) {
+      formatHitAuditRateInput(changedInput);
       const rates = getHitAuditPayRates();
-      try { localStorage.setItem(HIT_AUDIT_PAY_RATES_KEY, JSON.stringify(rates)); } catch (e) {}
+      try {
+        const hitInput = document.getElementById("hitAuditPayPerHit");
+        const respectInput = document.getElementById("hitAuditPayPerRespect");
+        localStorage.setItem(HIT_AUDIT_PAY_RATES_KEY, JSON.stringify({
+          perHit:hitInput && hitInput.value.trim() !== "" ? rates.perHit : "",
+          perRespect:respectInput && respectInput.value.trim() !== "" ? rates.perRespect : ""
+        }));
+      } catch (e) {}
       if (currentHitAuditResult) renderHitAuditResult(currentHitAuditResult);
     }
     function formatHitAuditMoney(value) {
