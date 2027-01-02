@@ -4664,8 +4664,8 @@
       let saved = "below";
       try { saved = localStorage.getItem(HIT_AUDIT_LAYOUT_KEY) || "below"; } catch (e) {}
       setHitAuditResultsPosition(saved, false);
+      initHitAuditPayRates();
     }
-    initHitAuditPayRates();
     function getHitAuditMinFf() {
       const input = document.getElementById("hitAuditMinFf");
       const value = Number(input && input.value !== "" ? input.value : 3);
