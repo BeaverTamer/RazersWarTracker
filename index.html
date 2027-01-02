@@ -4534,8 +4534,8 @@
         const more = document.querySelector('#hitAuditView button[onclick="loadLegacyHitAuditWars(true)"]');
         if (more) more.disabled = rows.length < 100;
         if (metaStatus) metaStatus.textContent = hitAuditWarChoices.length
-          ? "Loaded " + hitAuditWarChoices.length + " completed ranked wars. Use Load More Wars to go further back."
-          : "Torn returned no completed ranked wars for this faction.";
+          ? "Loaded " + hitAuditWarChoices.length + " ranked wars, including active wars. Use Load More Wars to go further back."
+          : "Torn returned no ranked wars for this faction.";
       } catch(e) {
         if(metaStatus) metaStatus.textContent = "Legacy war list failed: " + (e && e.message || "Torn API error");
       } finally { hitAuditWarListBusy = false; }
@@ -4922,6 +4922,7 @@
         return;
       }
       const war = selectedHitAuditWar;
+      const auditTo = war.active ? nowTctEpochSec() : Number(war.end);
       const token = hitAuditWarToken(war.warKey);
       try {
         if(status) status.textContent = "Recovering historical terms and war metadata…";
@@ -4934,8 +4935,8 @@
         const scoreGoal = Number((meta && meta.scoreGoal) || (prior && prior.scoreGoal) || enteredGoal || 0);
         if (!(scoreGoal > 0)) throw new Error("Historical attacks are available, but no saved score goal was found. Enter the original war score goal to classify counted hits.");
         meta = {...(meta || {}), factionId:fid, opponentId:war.opponentId, opponentName:war.opponentName,
-          factionName:war.factionName, warKey:war.warKey, type:"Ranked War", start:war.start, end:war.end,
-          endKnown:true, finalScore:war.finalScore, target:war.target, scoreGoal,
+          factionName:war.factionName, warKey:war.warKey, type:"Ranked War", start:war.start, end:war.active ? 0 : war.end,
+          endKnown:!war.active, finalScore:war.active ? 0 : war.finalScore, target:war.target, scoreGoal,
           terms:String((meta && meta.terms) || (prior && prior.terms) || "")};
         const metaSave = await fetch(base + "/hitAudit/" + fid + "/" + token + "/meta.json", {
           method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(meta)});
@@ -4962,16 +4963,18 @@
             attackerId:Number(a.attacker&&a.attacker.id||0),attackerName:String(a.attacker&&a.attacker.name||""),
             defenderId:Number(a.defender&&a.defender.id||0),defenderName:String(a.defender&&a.defender.name||""),
             ff:Number(a.fair_fight||0),result:String(a.result||""),successful:success,respect:gain,before,after:score,crossing,afterGoal,counts:success&&!afterGoal&&Number(a.fair_fight||0)>=minimumFf};});
-        const expectedFinalScore=Number(war.finalScore||0);
-        const result={factionId:fid,warKey:war.warKey,scoreGoal,start:war.start,end:war.end,hits,totalRespect:score,expectedFinalScore,
-          scoreMatches:expectedFinalScore>0?Math.abs(score-expectedFinalScore)<1:null,completedAt:nowTctEpochSec(),keySource:data.keySource||"unknown"};
+        const expectedFinalScore=war.active ? 0 : Number(war.finalScore||0);
+        const result={factionId:fid,warKey:war.warKey,scoreGoal,start:war.start,end:war.active ? 0 : war.end,
+          active:!!war.active,asOf:auditTo,hits,totalRespect:score,expectedFinalScore,
+          scoreMatches:!war.active && expectedFinalScore>0?Math.abs(score-expectedFinalScore)<1:null,
+          completedAt:nowTctEpochSec(),keySource:data.keySource||"unknown"};
         const saveRes=await fetch(base+"/hitAudit/"+fid+"/"+token+"/result.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(result)});
         if(!saveRes.ok)throw new Error("Audit retrieved, but shared Firebase save failed (HTTP "+saveRes.status+").");
         renderHitAuditResult(result);
         const ms=document.getElementById("hitAuditMetaStatus");
-        if(ms)ms.textContent=war.opponentName+" • "+new Date(war.start*1000).toLocaleString()+" • Score goal: "+scoreGoal.toLocaleString();
-        if(status)status.textContent="Legacy audit complete • "+hits.length+" ranked-war hits • saved for everyone in the alliance to view • "+
-          (result.scoreMatches===null?"final score unavailable for verification":result.scoreMatches?"respect matches Torn final score":"WARNING: reconstructed respect does not match Torn final score")+
+        if(ms)ms.textContent=war.opponentName+" • "+new Date(war.start*1000).toLocaleString()+" • "+(war.active ? "ACTIVE" : "Completed")+" • Score goal: "+scoreGoal.toLocaleString();
+        if(status)status.textContent=(war.active ? "Live audit updated" : "Audit complete")+" • "+hits.length+" ranked-war attacks through "+new Date(auditTo*1000).toLocaleString()+" • saved for everyone in the alliance to view • "+
+          (war.active ? "running respect; final-score verification will be available when the war ends" : result.scoreMatches===null?"final score unavailable for verification":result.scoreMatches?"respect matches Torn final score":"WARNING: reconstructed respect does not match Torn final score")+
           " • key source: "+result.keySource;
       } catch(e) {if(status)status.textContent="Audit not completed: "+(e&&e.message||"Unknown error");}
     }
