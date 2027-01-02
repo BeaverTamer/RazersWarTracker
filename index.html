@@ -433,9 +433,9 @@
     .hit-audit-pay-note { color:#888; font-size:.72rem; }
     .hit-audit-status { color:#aaa; font-size:.82rem; margin:8px 0; }
     .hit-audit-layout { display:flex; flex-direction:column; gap:12px; min-width:0; }
-    .hit-audit-layout.results-right { display:grid; grid-template-columns:max-content minmax(260px,460px); justify-content:start; align-items:start; gap:12px; width:max-content; max-width:100%; }
+    .hit-audit-layout.results-right { display:grid; grid-template-columns:max-content minmax(340px,560px); justify-content:start; align-items:start; gap:12px; width:max-content; max-width:100%; }
     .hit-audit-layout.results-right .hit-audit-hit-list { width:max-content; max-width:100%; min-width:0; }
-    .hit-audit-layout.results-right .hit-audit-results { width:max-content; max-width:460px; }
+    .hit-audit-layout.results-right .hit-audit-results { width:max-content; max-width:560px; }
     .hit-audit-results { min-width:0; background:#141414; border:1px solid #292929; border-radius:5px; padding:8px; }
     .hit-audit-layout.results-above .hit-audit-results { order:0; }
     .hit-audit-layout.results-above .hit-audit-hit-list { order:1; }
@@ -448,8 +448,10 @@
     .hit-audit-table-wrap { width:100%; overflow-x:auto; }
     /* Keep audit tables content-sized: each column fits its widest cell instead of
        stretching to fill the faction panel. Narrow screens scroll within the wrapper. */
-    .hit-audit-table,
-    .hit-audit-member-table { width:max-content; table-layout:auto; border-collapse:collapse; font-size:.76rem; }
+    .hit-audit-table { width:max-content; table-layout:auto; border-collapse:collapse; font-size:.76rem; }
+    .hit-audit-member-table { width:100%; table-layout:auto; border-collapse:collapse; font-size:.76rem; }
+    .hit-audit-member-table th:last-child,.hit-audit-member-table td:last-child { white-space:nowrap; text-align:right; }
+    .hit-audit-member-table th:first-child,.hit-audit-member-table td:first-child { white-space:normal; }
     .hit-audit-table th,.hit-audit-table td,
     .hit-audit-member-table th,.hit-audit-member-table td {
       padding:5px 7px;
@@ -1003,10 +1005,10 @@
       </div>
       <div class="hit-audit-toolbar-row hit-audit-pay-row">
         <label for="hitAuditPayPerHit" class="hit-audit-control-label">Pay Per Hit ($)</label>
-        <input type="number" id="hitAuditPayPerHit" min="0" step="0.01" value="0" oninput="updateHitAuditPayRates()" />
+        <input type="number" id="hitAuditPayPerHit" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" value="0" oninput="updateHitAuditPayRates()" />
         <label for="hitAuditPayPerRespect" class="hit-audit-control-label">Pay Per Respect ($)</label>
-        <input type="number" id="hitAuditPayPerRespect" min="0" step="0.000001" value="0" oninput="updateHitAuditPayRates()" />
-        <span class="hit-audit-pay-note">Rates are saved in this browser.</span>
+        <input type="number" id="hitAuditPayPerRespect" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" value="0" oninput="updateHitAuditPayRates()" />
+        <span class="hit-audit-pay-note">Rates Are Saved In This Browser.</span>
       </div>
     </div>
     <div class="hit-audit-status" id="hitAuditStatus">Retrieving attacks requires a valid Torn API key with Faction → Attacks permission for the faction being audited. A faction member can save that key once; after an audit is pulled and saved, everyone can view the shared results without an audit key.</div>
@@ -1022,10 +1024,10 @@
       <div class="hit-audit-results" id="hitAuditResults">
         <div class="hit-audit-summary" id="hitAuditSummary"></div>
         <div class="hit-audit-members" id="hitAuditMembers">
-      <h3>Participating faction members — countable hits</h3>
+      <h3>Participating Faction Members — Countable Hits</h3>
       <div class="hit-audit-table-wrap">
         <table class="hit-audit-member-table">
-          <thead><tr><th onclick="sortHitAuditTable('members','name')" title="Sort by member name">Member</th><th onclick="sortHitAuditTable('members','total')" title="Sort by total hits">Total hits</th><th onclick="sortHitAuditTable('members','countable')" title="Sort by countable hits">Countable hits</th><th onclick="sortHitAuditTable('members','respect')" title="Sort by countable respect">Countable respect</th><th onclick="sortHitAuditTable('members','earnings')" title="Sort by calculated payment">Earnings</th></tr></thead>
+          <thead><tr><th onclick="sortHitAuditTable('members','name')" title="Sort by member name">Member</th><th onclick="sortHitAuditTable('members','total')" title="Sort by total hits">Total Hits</th><th onclick="sortHitAuditTable('members','countable')" title="Sort by countable hits">Countable Hits</th><th onclick="sortHitAuditTable('members','respect')" title="Sort by countable respect">Countable Respect</th><th onclick="sortHitAuditTable('members','earnings')" title="Sort by calculated payment">Earnings</th></tr></thead>
           <tbody id="hitAuditMembersBody"><tr><td colspan="5" style="color:#777;">No audit loaded.</td></tr></tbody>
         </table>
       </div>
