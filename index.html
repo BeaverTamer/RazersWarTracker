@@ -992,7 +992,7 @@
     <div class="log-header">
       <h2 id="hitAuditHeading">War Hit Audit</h2>
     </div>
-    <div class="hit-audit-status" id="hitAuditMetaStatus">Choose a completed ranked war to view or audit its historical hits.</div>
+    <div class="hit-audit-status" id="hitAuditMetaStatus">Choose an active or completed ranked war to view or audit its hits.</div>
     <div class="hit-audit-toolbar">
       <div class="hit-audit-toolbar-row">
         <select id="hitAuditWarSelect" onchange="selectHitAuditWar()" style="min-width:260px;max-width:100%;">
@@ -4517,18 +4517,20 @@
           const opp = factions.find(x => Number(x && (x.id || x.faction_id) || 0) !== fid);
           const start = Number(w && (w.start || (w.war && w.war.start)) || 0);
           const end = Number(w && (w.end || (w.war && w.war.end)) || 0);
-          if (!ours || !opp || !start || !end || end > nowTctEpochSec()) return null;
+          const now = nowTctEpochSec();
+          if (!ours || !opp || !start) return null;
           const opponentId = Number(opp.id || opp.faction_id || 0);
+          const active = !end || end > now;
           return { factionId:fid, opponentId, opponentName:String(opp.name || "Opponent"),
-            factionName:String(ours.name || ""), start, end, finalScore:Number(ours.score || 0), target:Number(w.target || 0),
+            factionName:String(ours.name || ""), start, end, active, finalScore:active ? 0 : Number(ours.score || 0), target:Number(w.target || 0),
             warKey:"Ranked War_" + opponentId + "_" + start };
         }).filter(Boolean);
         for (const war of pageChoices) if (!hitAuditWarChoices.some(x => x.warKey === war.warKey)) hitAuditWarChoices.push(war);
         hitAuditWarChoices.sort((a,b)=>b.start-a.start);
         hitAuditWarOffset += rows.length;
-        select.innerHTML = '<option value="">Select a completed ranked war…</option>' + hitAuditWarChoices.map((w,i) =>
-          '<option value="' + i + '">' + escHtml(w.opponentName) + ' • ' + new Date(w.start*1000).toLocaleDateString() +
-          ' • ' + Number(w.finalScore||0).toLocaleString() + ' respect</option>').join("");
+        select.innerHTML = '<option value="">Select a ranked war…</option>' + hitAuditWarChoices.map((w,i) =>
+          '<option value="' + i + '">' + (w.active ? 'ACTIVE • ' : '') + escHtml(w.opponentName) + ' • ' + new Date(w.start*1000).toLocaleDateString() +
+          (w.active ? ' • In progress' : ' • ' + Number(w.finalScore||0).toLocaleString() + ' respect') + '</option>').join("");
         const more = document.querySelector('#hitAuditView button[onclick="loadLegacyHitAuditWars(true)"]');
         if (more) more.disabled = rows.length < 100;
         if (metaStatus) metaStatus.textContent = hitAuditWarChoices.length
@@ -4625,7 +4627,7 @@
         }
         if (result && Array.isArray(result.hits)) renderHitAuditResult(result);
         else {
-          if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No completed audit yet. Use Run / Refresh Audit when the war end and score goal are confirmed.</td></tr>';
+          if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No audit snapshot yet. Use Run / Refresh Audit to retrieve attacks recorded so far.</td></tr>';
           if (summary) summary.innerHTML = "";
         }
         if (status) {
@@ -4915,7 +4917,7 @@
       }
       if (!base) { alert("Shared audit storage is not available."); return; }
       if (!selectedHitAuditWar) {
-        if(status) status.textContent = "Load and select a completed ranked war first.";
+        if(status) status.textContent = "Load and select a ranked war first.";
         await loadLegacyHitAuditWars();
         return;
       }
@@ -4943,14 +4945,14 @@
           ? "Administrator access: retrieving this faction's attacks using its encrypted faction audit key…"
           : "Retrieving historical outgoing ranked-war attacks…";
         const auditRequest = {action:isAuditAdmin ? "audit-admin-fetch" : "audit-fetch",
-          player_id:String(currentUserId),faction_id:fid,from:Math.max(1,war.start-120),to:war.end+120};
+          player_id:String(currentUserId),faction_id:fid,from:Math.max(1,war.start-120),to:auditTo+120};
         if (isAuditAdmin) auditRequest.proofKey = String(keyInput.value || "").trim();
         const res = await fetch(TORN_PROXY_URL + "/audit", {method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify(auditRequest)});
         const data = await res.json().catch(()=>({}));
         if(!res.ok || data.error) throw new Error(data.error || ("Worker HTTP " + res.status));
         const minimumFf = getHitAuditMinFf();
-        const attacks=(Array.isArray(data.attacks)?data.attacks:[]).filter(a=>Number(a.started)>=war.start&&Number(a.started)<=war.end)
+        const attacks=(Array.isArray(data.attacks)?data.attacks:[]).filter(a=>Number(a.started)>=war.start&&Number(a.started)<=auditTo)
           .sort((a,b)=>Number(a.ended)-Number(b.ended)||Number(a.started)-Number(b.started)||Number(a.id)-Number(b.id));
         let score=0,goalReached=false;
         const hits=attacks.map(a=>{const success=["Attacked","Hospitalized","Mugged","Arrested","Looted","Assist","Special"].includes(String(a.result||""));
