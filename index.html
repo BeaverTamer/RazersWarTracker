@@ -4738,7 +4738,8 @@
       if (currentHitAuditResult) renderHitAuditResult(currentHitAuditResult);
     }
     function formatHitAuditMoney(value) {
-      return "$" + Number(value || 0).toLocaleString(undefined, { minimumFractionDigits:2, maximumFractionDigits:2 });
+      // Torn payouts are whole dollars only; round the member's total once.
+      return "$" + Math.round(Number(value || 0)).toLocaleString();
     }
 
     function renderHitAuditResult(result) {
