@@ -433,9 +433,9 @@
     .hit-audit-pay-note { color:#888; font-size:.72rem; }
     .hit-audit-status { color:#aaa; font-size:.82rem; margin:8px 0; }
     .hit-audit-layout { display:flex; flex-direction:column; gap:12px; min-width:0; }
-    .hit-audit-layout.results-right { display:grid; grid-template-columns:max-content minmax(340px,560px); justify-content:start; align-items:start; gap:12px; width:max-content; max-width:100%; }
+    .hit-audit-layout.results-right { display:grid; grid-template-columns:minmax(0,max-content) minmax(260px,480px); justify-content:start; align-items:start; gap:12px; width:fit-content; max-width:100%; }
     .hit-audit-layout.results-right .hit-audit-hit-list { width:max-content; max-width:100%; min-width:0; }
-    .hit-audit-layout.results-right .hit-audit-results { width:max-content; max-width:560px; }
+    .hit-audit-layout.results-right .hit-audit-results { width:max-content; max-width:480px; min-width:0; }
     .hit-audit-results { min-width:0; background:#141414; border:1px solid #292929; border-radius:5px; padding:8px; }
     .hit-audit-layout.results-above .hit-audit-results { order:0; }
     .hit-audit-layout.results-above .hit-audit-hit-list { order:1; }
@@ -448,7 +448,7 @@
     .hit-audit-table-wrap { width:100%; overflow-x:auto; }
     /* Keep audit tables content-sized: each column fits its widest cell instead of
        stretching to fill the faction panel. Narrow screens scroll within the wrapper. */
-    .hit-audit-table,
+    .hit-audit-table { width:max-content; table-layout:auto; border-collapse:collapse; font-size:.76rem; }
     .hit-audit-member-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:.72rem; }
     .hit-audit-member-table th,.hit-audit-member-table td { white-space:normal; overflow-wrap:anywhere; }
     .hit-audit-member-table th:nth-child(1),.hit-audit-member-table td:nth-child(1) { width:27%; }
