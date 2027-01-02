@@ -2590,8 +2590,11 @@
       const savedSnapshot = warKey ? bspSnapshotsByWar[snapshotKey] : null;
       if (savedSnapshot && savedSnapshot.checked) {
         const savedRecord = savedSnapshot.record || null;
-        const missStillFresh = !savedRecord && (nowTctEpochSec() - Number(savedSnapshot.checkedAt || 0)) < 300;
-        if (savedRecord || missStillFresh) {
+        // Shared BSP can be re-pulled by another member. Revalidate both positive
+        // and negative local snapshots periodically so every client sees the
+        // shared Firebase version without needing their own FFScouter key.
+        const snapshotStillFresh = (nowTctEpochSec() - Number(savedSnapshot.checkedAt || 0)) < 60;
+        if (snapshotStillFresh) {
           if (savedRecord) {
             bspRecordsByFaction[id] = savedRecord;
             latestBspRecord = Number(id) === Number(getTargetOpponentId()) ? savedRecord : latestBspRecord;
