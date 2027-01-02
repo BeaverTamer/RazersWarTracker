@@ -992,7 +992,7 @@
     <div class="log-header">
       <h2 id="hitAuditHeading">War Hit Audit</h2>
     </div>
-    <div class="hit-audit-status" id="hitAuditMetaStatus">Choose a completed ranked war to view or audit its historical hits.</div>
+    <div class="hit-audit-status" id="hitAuditMetaStatus">Choose an active or completed ranked war to view or audit its hits.</div>
     <div class="hit-audit-toolbar">
       <div class="hit-audit-toolbar-row">
         <select id="hitAuditWarSelect" onchange="selectHitAuditWar()" style="min-width:260px;max-width:100%;">
@@ -4517,23 +4517,42 @@
           const opp = factions.find(x => Number(x && (x.id || x.faction_id) || 0) !== fid);
           const start = Number(w && (w.start || (w.war && w.war.start)) || 0);
           const end = Number(w && (w.end || (w.war && w.war.end)) || 0);
-          if (!ours || !opp || !start || !end || end > nowTctEpochSec()) return null;
+          const now = nowTctEpochSec();
+          if (!ours || !opp || !start) return null;
           const opponentId = Number(opp.id || opp.faction_id || 0);
+          const active = !end || end > now;
           return { factionId:fid, opponentId, opponentName:String(opp.name || "Opponent"),
-            factionName:String(ours.name || ""), start, end, finalScore:Number(ours.score || 0), target:Number(w.target || 0),
+            factionName:String(ours.name || ""), start, end, active, finalScore:active ? 0 : Number(ours.score || 0), target:Number(w.target || 0),
             warKey:"Ranked War_" + opponentId + "_" + start };
         }).filter(Boolean);
+        // The live tracker already knows the current pairing. Include it even if
+        // Torn's ranked-war history response omits the in-progress entry.
+        if (activeWarFactionId === fid && activeWarInfo && activeWarInfo.type === "Ranked War" &&
+            Number(activeWarInfo.oppId) > 0 && Number(activeWarInfo.start) > 0) {
+          const liveOpponentId = Number(activeWarInfo.oppId);
+          const liveStart = Number(activeWarInfo.start);
+          const liveWarKey = "Ranked War_" + liveOpponentId + "_" + liveStart;
+          if (!pageChoices.some(x => x.warKey === liveWarKey)) {
+            pageChoices.unshift({
+              factionId:fid, opponentId:liveOpponentId,
+              opponentName:String(activeWarInfo.enemyName || "Opponent"),
+              factionName:String(activeWarInfo.allyName || (OUR_FACTIONS.find(x => x.id === fid) || {}).name || ""),
+              start:liveStart, end:0, active:true, finalScore:0,
+              target:Number(activeWarInfo.target || 0), warKey:liveWarKey
+            });
+          }
+        }
         for (const war of pageChoices) if (!hitAuditWarChoices.some(x => x.warKey === war.warKey)) hitAuditWarChoices.push(war);
         hitAuditWarChoices.sort((a,b)=>b.start-a.start);
         hitAuditWarOffset += rows.length;
-        select.innerHTML = '<option value="">Select a completed ranked war…</option>' + hitAuditWarChoices.map((w,i) =>
-          '<option value="' + i + '">' + escHtml(w.opponentName) + ' • ' + new Date(w.start*1000).toLocaleDateString() +
-          ' • ' + Number(w.finalScore||0).toLocaleString() + ' respect</option>').join("");
+        select.innerHTML = '<option value="">Select a ranked war…</option>' + hitAuditWarChoices.map((w,i) =>
+          '<option value="' + i + '">' + (w.active ? 'ACTIVE • ' : '') + escHtml(w.opponentName) + ' • ' + new Date(w.start*1000).toLocaleDateString() +
+          (w.active ? ' • In progress' : ' • ' + Number(w.finalScore||0).toLocaleString() + ' respect') + '</option>').join("");
         const more = document.querySelector('#hitAuditView button[onclick="loadLegacyHitAuditWars(true)"]');
         if (more) more.disabled = rows.length < 100;
         if (metaStatus) metaStatus.textContent = hitAuditWarChoices.length
-          ? "Loaded " + hitAuditWarChoices.length + " completed ranked wars. Use Load More Wars to go further back."
-          : "Torn returned no completed ranked wars for this faction.";
+          ? "Loaded " + hitAuditWarChoices.length + " ranked wars, including active wars. Use Load More Wars to go further back."
+          : "Torn returned no ranked wars for this faction.";
       } catch(e) {
         if(metaStatus) metaStatus.textContent = "Legacy war list failed: " + (e && e.message || "Torn API error");
       } finally { hitAuditWarListBusy = false; }
@@ -4625,7 +4644,7 @@
         }
         if (result && Array.isArray(result.hits)) renderHitAuditResult(result);
         else {
-          if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No completed audit yet. Use Run / Refresh Audit when the war end and score goal are confirmed.</td></tr>';
+          if (body) body.innerHTML = '<tr><td colspan="6" style="color:#777;">No audit snapshot yet. Use Run / Refresh Audit to retrieve attacks recorded so far.</td></tr>';
           if (summary) summary.innerHTML = "";
         }
         if (status) {
@@ -4915,11 +4934,12 @@
       }
       if (!base) { alert("Shared audit storage is not available."); return; }
       if (!selectedHitAuditWar) {
-        if(status) status.textContent = "Load and select a completed ranked war first.";
+        if(status) status.textContent = "Load and select a ranked war first.";
         await loadLegacyHitAuditWars();
         return;
       }
       const war = selectedHitAuditWar;
+      const auditTo = war.active ? nowTctEpochSec() : Number(war.end);
       const token = hitAuditWarToken(war.warKey);
       try {
         if(status) status.textContent = "Recovering historical terms and war metadata…";
@@ -4932,8 +4952,8 @@
         const scoreGoal = Number((meta && meta.scoreGoal) || (prior && prior.scoreGoal) || enteredGoal || 0);
         if (!(scoreGoal > 0)) throw new Error("Historical attacks are available, but no saved score goal was found. Enter the original war score goal to classify counted hits.");
         meta = {...(meta || {}), factionId:fid, opponentId:war.opponentId, opponentName:war.opponentName,
-          factionName:war.factionName, warKey:war.warKey, type:"Ranked War", start:war.start, end:war.end,
-          endKnown:true, finalScore:war.finalScore, target:war.target, scoreGoal,
+          factionName:war.factionName, warKey:war.warKey, type:"Ranked War", start:war.start, end:war.active ? 0 : war.end,
+          endKnown:!war.active, finalScore:war.active ? 0 : war.finalScore, target:war.target, scoreGoal,
           terms:String((meta && meta.terms) || (prior && prior.terms) || "")};
         const metaSave = await fetch(base + "/hitAudit/" + fid + "/" + token + "/meta.json", {
           method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(meta)});
@@ -4943,14 +4963,14 @@
           ? "Administrator access: retrieving this faction's attacks using its encrypted faction audit key…"
           : "Retrieving historical outgoing ranked-war attacks…";
         const auditRequest = {action:isAuditAdmin ? "audit-admin-fetch" : "audit-fetch",
-          player_id:String(currentUserId),faction_id:fid,from:Math.max(1,war.start-120),to:war.end+120};
+          player_id:String(currentUserId),faction_id:fid,from:Math.max(1,war.start-120),to:auditTo+120};
         if (isAuditAdmin) auditRequest.proofKey = String(keyInput.value || "").trim();
         const res = await fetch(TORN_PROXY_URL + "/audit", {method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify(auditRequest)});
         const data = await res.json().catch(()=>({}));
         if(!res.ok || data.error) throw new Error(data.error || ("Worker HTTP " + res.status));
         const minimumFf = getHitAuditMinFf();
-        const attacks=(Array.isArray(data.attacks)?data.attacks:[]).filter(a=>Number(a.started)>=war.start&&Number(a.started)<=war.end)
+        const attacks=(Array.isArray(data.attacks)?data.attacks:[]).filter(a=>Number(a.started)>=war.start&&Number(a.started)<=auditTo)
           .sort((a,b)=>Number(a.ended)-Number(b.ended)||Number(a.started)-Number(b.started)||Number(a.id)-Number(b.id));
         let score=0,goalReached=false;
         const hits=attacks.map(a=>{const success=["Attacked","Hospitalized","Mugged","Arrested","Looted","Assist","Special"].includes(String(a.result||""));
@@ -4960,16 +4980,18 @@
             attackerId:Number(a.attacker&&a.attacker.id||0),attackerName:String(a.attacker&&a.attacker.name||""),
             defenderId:Number(a.defender&&a.defender.id||0),defenderName:String(a.defender&&a.defender.name||""),
             ff:Number(a.fair_fight||0),result:String(a.result||""),successful:success,respect:gain,before,after:score,crossing,afterGoal,counts:success&&!afterGoal&&Number(a.fair_fight||0)>=minimumFf};});
-        const expectedFinalScore=Number(war.finalScore||0);
-        const result={factionId:fid,warKey:war.warKey,scoreGoal,start:war.start,end:war.end,hits,totalRespect:score,expectedFinalScore,
-          scoreMatches:expectedFinalScore>0?Math.abs(score-expectedFinalScore)<1:null,completedAt:nowTctEpochSec(),keySource:data.keySource||"unknown"};
+        const expectedFinalScore=war.active ? 0 : Number(war.finalScore||0);
+        const result={factionId:fid,warKey:war.warKey,scoreGoal,start:war.start,end:war.active ? 0 : war.end,
+          active:!!war.active,asOf:auditTo,hits,totalRespect:score,expectedFinalScore,
+          scoreMatches:!war.active && expectedFinalScore>0?Math.abs(score-expectedFinalScore)<1:null,
+          completedAt:nowTctEpochSec(),keySource:data.keySource||"unknown"};
         const saveRes=await fetch(base+"/hitAudit/"+fid+"/"+token+"/result.json",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(result)});
         if(!saveRes.ok)throw new Error("Audit retrieved, but shared Firebase save failed (HTTP "+saveRes.status+").");
         renderHitAuditResult(result);
         const ms=document.getElementById("hitAuditMetaStatus");
-        if(ms)ms.textContent=war.opponentName+" • "+new Date(war.start*1000).toLocaleString()+" • Score goal: "+scoreGoal.toLocaleString();
-        if(status)status.textContent="Legacy audit complete • "+hits.length+" ranked-war hits • saved for everyone in the alliance to view • "+
-          (result.scoreMatches===null?"final score unavailable for verification":result.scoreMatches?"respect matches Torn final score":"WARNING: reconstructed respect does not match Torn final score")+
+        if(ms)ms.textContent=war.opponentName+" • "+new Date(war.start*1000).toLocaleString()+" • "+(war.active ? "ACTIVE" : "Completed")+" • Score goal: "+scoreGoal.toLocaleString();
+        if(status)status.textContent=(war.active ? "Live audit updated" : "Audit complete")+" • "+hits.length+" ranked-war attacks through "+new Date(auditTo*1000).toLocaleString()+" • saved for everyone in the alliance to view • "+
+          (war.active ? "running respect; final-score verification will be available when the war ends" : result.scoreMatches===null?"final score unavailable for verification":result.scoreMatches?"respect matches Torn final score":"WARNING: reconstructed respect does not match Torn final score")+
           " • key source: "+result.keySource;
       } catch(e) {if(status)status.textContent="Audit not completed: "+(e&&e.message||"Unknown error");}
     }
