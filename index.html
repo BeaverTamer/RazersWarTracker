@@ -6166,6 +6166,10 @@
           else { myCityCode = detectCityCode((status.description || "") + " " + (status.details || "")); myLocBadgeEl.textContent = "Your Location: " + myCityCode; }
         }
         const activeFactionId = getActiveRosterFactionId();
+        // Terms are faction-scoped and must refresh immediately when the roster tab changes.
+        // The shared snapshot is intentionally throttled; do not leave the previous faction's
+        // Terms visible while waiting for its next 10-minute refresh.
+        if (termsLoadedFactionId !== activeFactionId) await syncTermsFromRemote();
         const allyData = await loadFactionCombined(activeFactionId, key);
         cachedData.ally = allyData;
         if (liveChainSnapshot) applyLiveChainSnapshot(liveChainSnapshot);
