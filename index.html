@@ -1253,6 +1253,9 @@
     }
     const BSP_WAR_SNAPSHOTS_KEY = "razers_bsp_war_snapshots_v1";
     let bspSnapshotsByWar = {};
+    // A missing record is remembered only in this page session. Successful
+    // war snapshots persist locally for the life of the shared war record.
+    const bspMissingSnapshotsThisSession = new Set();
     try {
       const saved = JSON.parse(localStorage.getItem(BSP_WAR_SNAPSHOTS_KEY) || "{}");
       if (saved && typeof saved === "object" && !Array.isArray(saved)) bspSnapshotsByWar = saved;
@@ -1265,11 +1268,16 @@
     }
     function storeBspWarSnapshot(warKey, facId, record) {
       if (!warKey || !facId) return;
-      bspSnapshotsByWar[bspWarSnapshotKey(warKey, facId)] = {
-        checked: true,
-        record: record && Array.isArray(record.allStats) && record.allStats.length ? record : null,
-        checkedAt: nowTctEpochSec()
-      };
+      const key = bspWarSnapshotKey(warKey, facId);
+      const validRecord = record && Array.isArray(record.allStats) && record.allStats.length ? record : null;
+      bspMissingSnapshotsThisSession.delete(key);
+      if (!validRecord) {
+        // Never persist a negative result: another member may publish the
+        // one-time war snapshot later. The session Set prevents repeat reads.
+        delete bspSnapshotsByWar[key];
+        return;
+      }
+      bspSnapshotsByWar[key] = { checked: true, record: validRecord };
       saveLocalBspWarSnapshots();
     }
     let latestBspRecord = null;
@@ -2588,23 +2596,16 @@
       const warKey = String(expectedWarKey || getCurrentWarKey(facId) || "");
       const snapshotKey = bspWarSnapshotKey(warKey, id);
       const savedSnapshot = warKey ? bspSnapshotsByWar[snapshotKey] : null;
-      if (savedSnapshot && savedSnapshot.checked) {
-        const savedRecord = savedSnapshot.record || null;
-        // Shared BSP can be re-pulled by another member. Revalidate both positive
-        // and negative local snapshots periodically so every client sees the
-        // shared Firebase version without needing their own FFScouter key.
-        const snapshotStillFresh = (nowTctEpochSec() - Number(savedSnapshot.checkedAt || 0)) < 60;
-        if (snapshotStillFresh) {
-          if (savedRecord) {
-            bspRecordsByFaction[id] = savedRecord;
-            latestBspRecord = Number(id) === Number(getTargetOpponentId()) ? savedRecord : latestBspRecord;
-            renderNegoRosterChart(getActiveRosterFactionId(), getTargetOpponentId());
-            renderBspTables();
-            if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) renderTablesIfChanged();
-          }
-          return savedRecord;
-        }
+      if (savedSnapshot && savedSnapshot.record) {
+        const savedRecord = savedSnapshot.record;
+        bspRecordsByFaction[id] = savedRecord;
+        latestBspRecord = Number(id) === Number(getTargetOpponentId()) ? savedRecord : latestBspRecord;
+        renderNegoRosterChart(getActiveRosterFactionId(), getTargetOpponentId());
+        renderBspTables();
+        if (selectedFactionId !== LOG_TAB_ID && selectedFactionId !== BSP_TAB_ID) renderTablesIfChanged();
+        return savedRecord;
       }
+      if (warKey && bspMissingSnapshotsThisSession.has(snapshotKey)) return null;
       // Migrate an already-downloaded legacy record only when it belongs to this exact war.
       const legacy = bspRecordsByFaction[id] || null;
       if (legacy && warKey && String(legacy.warKey || "") === warKey &&
@@ -2624,7 +2625,7 @@
           if (legacyData && String(legacyData.warKey || "") === warKey) data = legacyData;
         }
         if (!data || !Array.isArray(data.allStats) || !data.allStats.length) {
-          storeBspWarSnapshot(warKey, id, null);
+          if (warKey) bspMissingSnapshotsThisSession.add(snapshotKey);
           return null;
         }
         bspRecordsByFaction[id] = data;
@@ -4330,13 +4331,9 @@
         ...reviveIdsToDelete.map(uid => pushReviveToRemote(uid, null)),
         ...flightIdsToDelete.map(uid => pushFlightToRemote(uid, null))
       ];
-      // Shared BSP is cleared on war end so the next war needs a fresh pull.
-      if (factionId) {
-        tasks.push(deleteFfscouterRecord(factionId));
-      }
-      if (oppIdToClear) {
-        tasks.push(deleteFfscouterRecord(oppIdToClear));
-      }
+      // BSP and personal FF are war-scoped snapshots. Do not delete them
+      // merely because the timed war ended: the factions may remain paired.
+      // Cleanup belongs to confirmed partnership termination, not war end.
       if (warKeyToClear) {
         tasks.push(deleteUserFfCacheForWar(warKeyToClear));
       }
